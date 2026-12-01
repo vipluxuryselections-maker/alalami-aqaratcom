@@ -316,6 +316,11 @@ test('Socket.IO accepts a public status connection without opening live-room acc
     headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
     body: '41',
   });
+  await fetch(`${socketUrl}&sid=${encodeURIComponent(sessionId)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+    body: '1',
+  });
 });
 
 test('career applications require valid data and explicit privacy consent', async () => {

@@ -2946,6 +2946,47 @@ function updateDealCalculations() {
       `حصة السعاة الحالية ${shareTotal.toFixed(2)}%؛ المطلوب ${totals.brokerShareTarget.toFixed(2)}% بعد حصة المنصة. استخدم التوزيع المتساوي أو عدّل النسب.`;
     brokerStatus.dataset.state = 'error';
   }
+  const showcase = document.getElementById('deal-showcase');
+  if (!showcase.hidden) renderDealShowcase();
+}
+
+function renderDealShowcase() {
+  const showcase = document.getElementById('deal-showcase');
+  const content = document.getElementById('deal-showcase-content');
+  const totals = getDealTotals();
+  const saleType = document.getElementById('deal-sale-type');
+  const details = [
+    ['موضوع الصفقة', document.getElementById('deal-title').value.trim() || 'غير محدد'],
+    ['المواصفات والشروط', document.getElementById('deal-specifications').value.trim() || 'غير مدخلة'],
+    ['الموقع', document.getElementById('deal-location').value.trim() || 'غير محدد'],
+    ['التقييم العقاري', document.getElementById('deal-valuation').value.trim() || 'غير محدد'],
+    ['طريقة البيع', saleType.selectedOptions[0].textContent],
+    ['المالك / البائع', document.getElementById('deal-owner-name').value.trim() || 'غير محدد'],
+    ['المشتري', document.getElementById('deal-buyer-name').value.trim() || 'غير محدد'],
+    ['الجهة المنفذة', document.getElementById('deal-executing-entity').value.trim() || 'غير محدد'],
+    ['قيمة الصفقة', formatDealCurrency(totals.amount)],
+    ['نسبة السعي وإجماليه التقديري', `${Number(document.getElementById('deal-saei-rate').value)}% — ${formatDealCurrency(totals.fee)}`],
+    ['حصة المنصة المدرجة في المسودة', `${totals.platformShare}% — ${formatDealCurrency(totals.platformAmount)}`],
+  ];
+  content.replaceChildren();
+  for (const [label, value] of details) {
+    const paragraph = document.createElement('p');
+    const labelElement = document.createElement('strong');
+    labelElement.textContent = `${label}: `;
+    paragraph.append(labelElement, document.createTextNode(value));
+    content.append(paragraph);
+  }
+  const brokerHeading = document.createElement('h5');
+  brokerHeading.textContent = 'السعاة وتوزيع الحصص';
+  content.append(brokerHeading);
+  const brokerList = document.createElement('ul');
+  for (const [index, broker] of getDealBrokerRows().entries()) {
+    const item = document.createElement('li');
+    item.textContent = `${index + 1}. ${broker.name || 'اسم غير مدخل'} — الهوية / رخصة فال: ${broker.identity || 'غير مدخل'} — IBAN: ${broker.iban || 'غير مدخل'} — الحصة: ${broker.share.toFixed(6)}%`;
+    brokerList.append(item);
+  }
+  content.append(brokerList);
+  showcase.hidden = false;
 }
 
 function createDealBrokerRow() {
@@ -3070,9 +3111,12 @@ function buildDealDocument() {
       'نموذج إقرار ومسودة اتفاق بيع آجل — للمراجعة والتعبئة',
       `التاريخ المتوقع للتوقيع: ${addMonthsToDate(dateInput.value, 0)}`,
       `موضوع الصفقة: ${title}`,
+      `المواصفات والشروط: ${document.getElementById('deal-specifications').value.trim() || 'غير مدخلة'}`,
       `الموقع: ${location}`,
+      `شركة التقييم العقاري / التقرير: ${document.getElementById('deal-valuation').value.trim() || 'غير محدد'}`,
       `البائع / المالك: ${owner}`,
       `المشتري: ${buyer}`,
+      `الجهة المنفذة: ${document.getElementById('deal-executing-entity').value.trim() || 'غير محدد'}`,
       `قيمة الصفقة الإجمالية: ${formatDealCurrency(price)}`,
       '',
       'خطة السداد: خمس دفعات شهرية متساوية، قيمة كل دفعة 20% من إجمالي قيمة الصفقة:',
@@ -3085,7 +3129,7 @@ function buildDealDocument() {
       'نقر بأن البيانات والمواعيد الواردة أعلاه مسودة قابلة للمراجعة، ولا تصبح اتفاقاً ملزماً إلا بعد مراجعتها واعتمادها وتوقيع الأطراف وفق الأنظمة المنطبقة.',
       `البائع: ${owner} — التوقيع: ____________________`,
       `المشتري: ${buyer} — التوقيع: ____________________`,
-      'الجهة المنفذة: ____________________ — التوقيع: ____________________',
+      `${document.getElementById('deal-executing-entity').value.trim() || 'الجهة المنفذة'} — التوقيع: ____________________`,
       '',
       'تنبيه: هذا نموذج معلوماتي غير صادر عن جهة رسمية ولا يغني عن عقد يراجعه مختص قانوني.',
     ];
@@ -3104,9 +3148,12 @@ function buildDealDocument() {
       'إلى: إدارة البنك / الجهة المصرفية المختصة',
       'الموضوع: طلب مراجعة بيانات توزيع السعي المتعلقة بصفقة',
       `موضوع الصفقة ومواصفاتها: ${title}`,
+      `تفاصيل ومواصفات الصفقة: ${document.getElementById('deal-specifications').value.trim() || 'غير مدخلة'}`,
       `الموقع: ${location}`,
+      `شركة التقييم العقاري / التقرير: ${document.getElementById('deal-valuation').value.trim() || 'غير محدد'}`,
       `المالك / البائع: ${owner}`,
       `المشتري: ${buyer}`,
+      `الجهة المنفذة: ${document.getElementById('deal-executing-entity').value.trim() || 'غير محدد'}`,
       `قيمة الصفقة: ${formatDealCurrency(totals.amount)}`,
       `نسبة السعي المتفق عليها مبدئياً: ${Number(document.getElementById('deal-saei-rate').value)}% — إجمالي تقديري ${formatDealCurrency(totals.fee)}.`,
       `حصة المنصة الموثقة في هذه المسودة: ${totals.platformShare}% من السعي — ${formatDealCurrency(totals.platformAmount)}.`,
@@ -3138,6 +3185,47 @@ function initializeDealRoom() {
   }
   document.getElementById('deal-broker-add').addEventListener('click', createDealBrokerRow);
   document.getElementById('deal-broker-equal').addEventListener('click', distributeDealBrokerShares);
+  document.getElementById('deal-showcase-open').addEventListener('click', renderDealShowcase);
+  document.getElementById('deal-start-meeting').addEventListener('click', createLiveRoom);
+  for (const id of [
+    'deal-title',
+    'deal-specifications',
+    'deal-location',
+    'deal-valuation',
+    'deal-owner-name',
+    'deal-buyer-name',
+    'deal-executing-entity',
+    'deal-sale-type',
+  ]) {
+    document.getElementById(id).addEventListener('input', () => {
+      if (!document.getElementById('deal-showcase').hidden) renderDealShowcase();
+    });
+    document.getElementById(id).addEventListener('change', () => {
+      if (!document.getElementById('deal-showcase').hidden) renderDealShowcase();
+    });
+  }
+  const saleType = document.getElementById('deal-sale-type');
+  const rate = document.getElementById('deal-saei-rate');
+  const documentType = document.getElementById('deal-document-type');
+  const updateSaleTerms = () => {
+    const deferred = saleType.value === 'deferred';
+    rate.disabled = deferred;
+    if (deferred) {
+      rate.value = '5';
+      documentType.value = 'deferred';
+    } else if (documentType.value === 'deferred') {
+      documentType.value = 'commitment';
+    }
+    updateDealCalculations();
+  };
+  saleType.addEventListener('change', updateSaleTerms);
+  documentType.addEventListener('change', () => {
+    if (documentType.value === 'deferred' && saleType.value !== 'deferred') {
+      saleType.value = 'deferred';
+      updateSaleTerms();
+    }
+  });
+  updateSaleTerms();
   document.getElementById('deal-document-generate').addEventListener('click', buildDealDocument);
   document.getElementById('deal-document-editor').addEventListener('input', (event) => {
     document.getElementById('deal-document-preview').textContent = event.currentTarget.value;

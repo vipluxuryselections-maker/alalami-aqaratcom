@@ -198,6 +198,73 @@
         .footnote { margin: 12px 0 0; color: var(--text-muted); font-size: 12px; }
         .status-green { color: #34d399; font-weight: 700; }
         .status-amber { color: #fbbf24; font-weight: 700; }
+        .deal-room {
+            margin: 18px 0;
+            padding: 18px;
+            border: 1px solid #536a91;
+            border-radius: 12px;
+            background: #17243a;
+        }
+        .deal-room h3 { margin-bottom: 8px; }
+        .deal-table-wrap { overflow-x: auto; margin-top: 12px; }
+        .deal-broker-table { width: 100%; min-width: 760px; border-collapse: collapse; }
+        .deal-broker-table th, .deal-broker-table td {
+            padding: 7px;
+            border: 1px solid var(--border-color);
+            text-align: right;
+        }
+        .deal-broker-table th { background: #263750; }
+        .deal-broker-table input { min-width: 125px; }
+        .deal-room-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        .deal-room-actions button { margin-inline-end: 0; }
+        .deal-calculation {
+            min-height: 24px;
+            margin: 12px 0;
+            color: #a7f3d0;
+            font-weight: 700;
+        }
+        .deal-document-editor { min-height: 260px; font-family: inherit; }
+        .deal-document-preview { display: none; }
+        .affiliate-portals {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 10px;
+            margin: 16px 0;
+        }
+        .affiliate-portal {
+            padding: 13px;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            background: #152238;
+        }
+        .affiliate-portal a { color: #93c5fd; }
+        .affiliate-referral {
+            margin: 16px 0;
+            padding: 15px;
+            border: 1px dashed #d4af37;
+            border-radius: 10px;
+            background: #151d2b;
+        }
+        @media print {
+            body.deal-document-print * { visibility: hidden !important; }
+            body.deal-document-print #deal-document-print-area,
+            body.deal-document-print #deal-document-print-area * { visibility: visible !important; }
+            body.deal-document-print #deal-document-print-area {
+                position: absolute;
+                inset: 0;
+                width: 100%;
+                padding: 24px;
+                color: #111;
+                background: #fff;
+            }
+            body.deal-document-print #deal-document-editor { display: none; }
+            body.deal-document-print #deal-document-preview {
+                display: block;
+                white-space: pre-wrap;
+                color: #111;
+                font: 14px/1.8 Tahoma, sans-serif;
+            }
+        }
         .compliance-note {
             margin: 12px 0;
             padding: 12px;
@@ -452,6 +519,41 @@
             <p class="eyebrow">AFFILIATE MARKETPLACE</p>
             <h2 id="affiliate-heading">خيارات أخرى | التسويق بالعمولة والمنتجات التجارية</h2>
             <p class="muted">العمولة وحصة المنصة شروط معلنة من البائع للتوثيق المعلوماتي فقط؛ لا تُعالج المدفوعات أو تُنفذ التسويات داخل المنصة.</p>
+            <div class="affiliate-portals" aria-label="بوابات التسويق بالعمولة الخارجية">
+                <article class="affiliate-portal">
+                    <h3>أمازون السعودية</h3>
+                    <p class="muted">رابط تعريفي لبرنامج الشركاء؛ يلزم التسجيل لدى أمازون.</p>
+                    <a href="https://amazon.sa" target="_blank" rel="noopener noreferrer">زيارة Amazon.sa</a>
+                </article>
+                <article class="affiliate-portal">
+                    <h3>سلة</h3>
+                    <p class="muted">للتعرّف على منصة المتاجر وبرامج الشركاء المتاحة.</p>
+                    <a href="https://salla.com" target="_blank" rel="noopener noreferrer">زيارة سلة</a>
+                </article>
+                <article class="affiliate-portal">
+                    <h3>زد</h3>
+                    <p class="muted">للتعرّف على منصة زد وبرامج الشراكة المتاحة.</p>
+                    <a href="https://zid.sa" target="_blank" rel="noopener noreferrer">زيارة زد</a>
+                </article>
+                <article class="affiliate-portal">
+                    <h3>مخازن</h3>
+                    <p class="muted">رابط تعريفي لخدمات التجارة الإلكترونية.</p>
+                    <a href="https://makhazen.sa" target="_blank" rel="noopener noreferrer">زيارة مخازن</a>
+                </article>
+            </div>
+            <form class="affiliate-referral" id="affiliate-referral-form">
+                <h3>بوابة المشاهير والإعلاميين</h3>
+                <p class="muted">أنشئ رابط إحالة تعريفي باسم الشريك. الرابط لا يثبت شراكة أو عمولة ولا يحجز أو يضمن حصة للمنصة.</p>
+                <div class="grid-two">
+                    <div><label for="affiliate-partner-name">اسم المشهور أو الإعلامي</label><input id="affiliate-partner-name" maxlength="100" required></div>
+                    <div><label for="affiliate-partner-channel">الحساب أو القناة (اختياري)</label><input id="affiliate-partner-channel" maxlength="100" placeholder="TikTok أو Snapchat أو X"></div>
+                </div>
+                <button class="secondary-button" type="submit">إنشاء رابط الإحالة</button>
+                <label for="affiliate-link-result">رابط الإحالة</label>
+                <input id="affiliate-link-result" type="url" readonly aria-live="polite" placeholder="سيظهر الرابط هنا">
+                <button class="tool-button" id="affiliate-link-copy" type="button" disabled>نسخ الرابط</button>
+                <p class="footnote" id="affiliate-referral-status" role="status" aria-live="polite"></p>
+            </form>
             <div class="market-controls">
                 <label for="product-category-filter">التصنيف</label>
                 <select id="product-category-filter">
@@ -830,6 +932,64 @@
 
         <section class="section-box" id="market-section" aria-labelledby="market-heading">
             <h2 id="market-heading">🛒 بورصة تجارة الأصول المتعددة</h2>
+            <section class="deal-room" id="deal-room" aria-labelledby="deal-room-heading">
+                <h3 id="deal-room-heading">غرفة الصفقة والتفاوض الموحدة</h3>
+                <p class="muted">مساحة إعداد محلية لعرض بيانات الصفقة على المالك والمشتري والسعاة عند استخدام الجهاز نفسه. لا تُرسل البيانات أو تُحفظ في الخادم، ولا تستبدل عقداً أو تحققاً نظامياً.</p>
+                <div class="grid-two">
+                    <div><label for="deal-title">وصف الصفقة ومواصفاتها</label><input id="deal-title" maxlength="200" placeholder="مثال: بيع أرض تجارية"></div>
+                    <div><label for="deal-location">الموقع</label><input id="deal-location" maxlength="150"></div>
+                    <div><label for="deal-owner-name">المالك / البائع</label><input id="deal-owner-name" maxlength="120"></div>
+                    <div><label for="deal-buyer-name">المشتري</label><input id="deal-buyer-name" maxlength="120"></div>
+                    <div><label for="deal-price">قيمة الصفقة (ريال)</label><input id="deal-price" type="number" min="0" step="0.01" inputmode="decimal"></div>
+                    <div>
+                        <label for="deal-saei-rate">نسبة السعي</label>
+                        <select id="deal-saei-rate">
+                            <option value="1">1% — نسبة الإطلاق</option>
+                            <option value="2.5">2.5% — النسبة النظامية (وفق الاتفاق والأنظمة المنطبقة)</option>
+                            <option value="5">5% — البيع الآجل</option>
+                        </select>
+                    </div>
+                    <div><label for="deal-platform-share">حصة المنصة من إجمالي السعي (%)</label><input id="deal-platform-share" type="number" min="0" max="100" step="0.01" value="0"></div>
+                    <div><label for="deal-signing-date">تاريخ التوقيع المتوقع</label><input id="deal-signing-date" type="date"></div>
+                </div>
+                <div class="saei-live-view" aria-live="polite">
+                    <span>إجمالي السعي التقديري:</span><strong id="deal-fee-total">0 ريال</strong>
+                    <span>نصيب المنصة الموثق في المستند:</span><strong id="deal-platform-total">0 ريال (0%)</strong>
+                </div>
+                <h4>توزيع السعي على السعاة</h4>
+                <p class="muted">النسب أدناه حصص من إجمالي السعي، بعد خصم حصة المنصة. أضف ساعياً واحداً على الأقل؛ يمكن توسيع الجدول حتى 100 وسيط.</p>
+                <div class="deal-room-actions">
+                    <button class="secondary-button" id="deal-broker-add" type="button">إضافة ساعٍ</button>
+                    <button class="secondary-button" id="deal-broker-equal" type="button">التوزيع المتساوي</button>
+                </div>
+                <div class="deal-table-wrap">
+                    <table class="deal-broker-table">
+                        <thead><tr><th>اسم الساعي</th><th>رقم الهوية / رخصة فال</th><th>الآيبان IBAN</th><th>الحصة من السعي (%)</th><th>إزالة</th></tr></thead>
+                        <tbody id="deal-brokers-body"></tbody>
+                    </table>
+                </div>
+                <p class="deal-calculation" id="deal-broker-status" role="status" aria-live="polite"></p>
+                <div id="deal-document-print-area">
+                    <div class="grid-two">
+                        <div>
+                            <label for="deal-document-type">النموذج</label>
+                            <select id="deal-document-type">
+                                <option value="commitment">مسودة خطاب التزام وتوزيع السعي للبنك</option>
+                                <option value="deferred">نموذج إقرار البيع الآجل — خمس دفعات</option>
+                            </select>
+                        </div>
+                        <div class="deal-room-actions">
+                            <button class="secondary-button" id="deal-document-generate" type="button">توليد / تحديث المسودة</button>
+                            <button class="secondary-button" id="deal-document-copy" type="button">نسخ النص</button>
+                            <button class="secondary-button" id="deal-document-print" type="button">طباعة المسودة</button>
+                        </div>
+                    </div>
+                    <label for="deal-document-editor">النص قابل للتحرير قبل النسخ أو الطباعة</label>
+                    <textarea id="deal-document-editor" class="deal-document-editor" rows="12" maxlength="12000"></textarea>
+                    <pre id="deal-document-preview" class="deal-document-preview"></pre>
+                </div>
+                <p class="compliance-note">النماذج مسودات معلوماتية وليست صادرة عن بنك أو جهة رسمية، ولا تثبت اعتماداً أو استحقاقاً قانونياً. راجعها مع الأطراف ومختص قانوني والجهة المصرفية قبل التوقيع أو استخدامها. لا تُدخل بيانات مالية أو هوية حقيقية على جهاز عام.</p>
+            </section>
             <div class="locked-badge">
                 🔒 حماية الخصوصية: لا تعرض هذه الصفحة أرقام التواصل. يلزم تنفيذ التحقق والصلاحيات على الخادم قبل إتاحة أي بيانات خاصة.
             </div>
@@ -1033,6 +1193,6 @@
         <textarea id="assistant-transcript" rows="3" maxlength="2000"></textarea>
         <p id="assistant-status" role="status" aria-live="polite"></p>
     </aside>
-<script src="/deal-room.js" charset="utf-8" defer></script><script src="/affiliate-hub.js" charset="utf-8" defer></script></body>
+</body>
 </html>
 

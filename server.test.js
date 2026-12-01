@@ -6,13 +6,14 @@ process.env.NODE_ENV = 'test';
 process.env.COMPLIANCE_BYPASS_TOKEN = 'test-compliance-bypass-token';
 process.env.PLATFORM_ADMIN_TOKEN = 'test-platform-admin-token';
 process.env.SUPER_ADMIN_TOKEN = 'test-super-admin-token-with-32-characters';
-const { app, createFlexibleDeal } = require('./server');
+const { createFlexibleDeal, server: httpServer } = require('./server');
 
 let server;
 let baseUrl;
 
 before(async () => {
-  server = app.listen(0);
+  server = httpServer;
+  server.listen(0);
   await new Promise((resolve) => server.once('listening', resolve));
   baseUrl = `http://127.0.0.1:${server.address().port}`;
 });
@@ -55,6 +56,13 @@ test('website assets use same-origin CSP with an allowlisted Cairo font', async 
   assert.match(page, /id="story-viewer"/);
   assert.match(page, /id="affiliate-section"/);
   assert.match(page, /id="product-form"/);
+  assert.match(page, /id="affiliate-referral-form"/);
+  assert.match(page, /id="affiliate-partner-name"/);
+  assert.match(page, /id="deal-room"/);
+  assert.match(page, /id="deal-brokers-body"/);
+  assert.match(page, /id="deal-document-editor"/);
+  assert.match(page, /id="deal-document-print"/);
+  assert.doesNotMatch(page, /(?:deal-room|affiliate-hub)\.js/);
   assert.match(page, /id="invite-contacts"/);
   assert.match(page, /id="live-section"/);
   assert.match(page, /id="panorama-dialog"/);
@@ -121,6 +129,11 @@ test('website assets use same-origin CSP with an allowlisted Cairo font', async 
   assert.match(script, /function updateLiveClock/);
   assert.match(script, /function calculateMortgage/);
   assert.match(script, /function loadPartners/);
+  assert.match(script, /function initializeStatusSocket/);
+  assert.match(script, /متصل بالخادم السحابي/);
+  assert.match(script, /function distributeDealBrokerShares/);
+  assert.match(script, /function buildDealDocument/);
+  assert.match(script, /function generateAffiliateReferral/);
   assert.match(script, /\/api\/careers\/apply/);
   assert.match(script, /resumeReceived/);
   assert.match(script, /createTextNode/);
@@ -276,6 +289,32 @@ test('health endpoint reports the API as available', async () => {
   assert.deepEqual(await response.json(), {
     success: true,
     service: 'aqarat-app-api',
+  });
+});
+
+test('Socket.IO accepts a public status connection without opening live-room access', async () => {
+  const socketUrl = `${baseUrl}/socket.io/?EIO=4&transport=polling`;
+  const handshakeResponse = await fetch(`${socketUrl}&t=${Date.now()}`);
+  assert.equal(handshakeResponse.status, 200);
+  const handshakePacket = await handshakeResponse.text();
+  assert.match(handshakePacket, /^0\{/);
+  const sessionId = JSON.parse(handshakePacket.slice(1)).sid;
+
+  const connectResponse = await fetch(`${socketUrl}&sid=${encodeURIComponent(sessionId)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+    body: '40',
+  });
+  assert.equal(connectResponse.status, 200);
+
+  const namespaceResponse = await fetch(`${socketUrl}&sid=${encodeURIComponent(sessionId)}`);
+  assert.equal(namespaceResponse.status, 200);
+  assert.match(await namespaceResponse.text(), /^40\{"sid":/);
+
+  await fetch(`${socketUrl}&sid=${encodeURIComponent(sessionId)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+    body: '41',
   });
 });
 

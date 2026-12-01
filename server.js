@@ -950,6 +950,12 @@ io.use((socket, next) => {
   }
 
   const liveRoomId = socket.handshake.auth?.liveRoomId;
+  if (liveRoomId === undefined || liveRoomId === null || liveRoomId === '') {
+    socket.data.isStatusClient = true;
+    next();
+    return;
+  }
+
   const liveRoom = liveRooms.get(liveRoomId);
   if (
     typeof liveRoomId !== 'string' ||

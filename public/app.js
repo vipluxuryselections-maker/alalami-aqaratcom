@@ -72,6 +72,11 @@ let superAdminAccessToken = '';
 let weatherRequestSequence = 0;
 let liveRoomId = null;
 let liveSocket = null;
+let statusSocket = null;
+let apiHealthAvailable = false;
+let apiHealthChecked = false;
+let statusSocketConnected = false;
+let statusSocketChecked = false;
 let liveLocalStream = null;
 const livePeerConnections = new Map();
 let panoramaYaw = 0;
@@ -340,7 +345,7 @@ function parseSmartSearch(value) {
   ]);
   const terms = [...new Set(text.split(/[^\u0600-\u06FFa-z0-9]+/i)
     .map((term) => term.replace(/^(?:لل|ال|و)/, '').replace(/[هة]$/, ''))
-    .filter((term) => term.length > 1 && !ignored.has(term))]
+    .filter((term) => term.length > 1 && !ignored.has(term)))]
   .map((term) => ({
     alternatives: term === 'ارض' || term === 'اراضي' ? ['ارض', 'اراضي'] : [term],
   }));
@@ -2820,6 +2825,50 @@ function appendMessage(text, kind, statusText) {
   return message;
 }
 
+function renderApiStatus() {
+  if (apiHealthAvailable && statusSocketConnected) {
+    apiStatus.textContent = 'متصل بالخادم السحابي';
+    apiStatus.dataset.state = 'online';
+  } else if (apiHealthChecked && statusSocketChecked) {
+    apiStatus.textContent = 'الخادم غير متصل';
+    apiStatus.dataset.state = 'offline';
+  } else {
+    apiStatus.textContent = 'جارٍ الاتصال بالخادم';
+    apiStatus.dataset.state = 'checking';
+  }
+}
+
+function initializeStatusSocket() {
+  if (typeof window.io !== 'function') {
+    statusSocketChecked = true;
+    renderApiStatus();
+    console.error('Socket.IO client is unavailable.');
+    return;
+  }
+
+  statusSocket = window.io({
+    reconnection: true,
+    reconnectionAttempts: Infinity,
+    timeout: 5000,
+  });
+  statusSocket.on('connect', () => {
+    statusSocketConnected = true;
+    statusSocketChecked = true;
+    renderApiStatus();
+  });
+  statusSocket.on('disconnect', () => {
+    statusSocketConnected = false;
+    statusSocketChecked = true;
+    renderApiStatus();
+  });
+  statusSocket.on('connect_error', (error) => {
+    statusSocketConnected = false;
+    statusSocketChecked = true;
+    console.error('Socket.IO status connection failed:', error);
+    renderApiStatus();
+  });
+}
+
 async function checkApiHealth() {
   try {
     const response = await fetch('/api/health', {
@@ -2833,13 +2882,315 @@ async function checkApiHealth() {
     if (data.success !== true) {
       throw new Error('Health check returned an unsuccessful status');
     }
-
-    apiStatus.textContent = 'الخادم متصل';
-    apiStatus.dataset.state = 'online';
+    apiHealthAvailable = true;
   } catch (error) {
     console.error('API health check failed:', error);
-    apiStatus.textContent = 'الخادم غير متصل';
-    apiStatus.dataset.state = 'offline';
+    apiHealthAvailable = false;
+  } finally {
+    apiHealthChecked = true;
+    renderApiStatus();
+  }
+}
+
+function formatDealCurrency(value) {
+  return `${new Intl.NumberFormat('ar-SA', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Number.isFinite(value) ? value : 0)} ريال`;
+}
+
+function getDealPlatformShare() {
+  const value = Number(document.getElementById('deal-platform-share').value);
+  return Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 0;
+}
+
+function getDealBrokerRows() {
+  return [...document.querySelectorAll('#deal-brokers-body tr')].map((row) => ({
+    row,
+    name: row.querySelector('[data-broker-field="name"]').value.trim(),
+    identity: row.querySelector('[data-broker-field="identity"]').value.trim(),
+    iban: row.querySelector('[data-broker-field="iban"]').value.trim(),
+    share: Number(row.querySelector('[data-broker-field="share"]').value) || 0,
+  }));
+}
+
+function getDealTotals(rate = Number(document.getElementById('deal-saei-rate').value)) {
+  const price = Number(document.getElementById('deal-price').value);
+  const amount = Number.isFinite(price) && price > 0 ? price : 0;
+  const fee = amount * (Number.isFinite(rate) ? rate : 0) / 100;
+  const platformShare = getDealPlatformShare();
+  return {
+    amount,
+    fee,
+    platformShare,
+    platformAmount: fee * platformShare / 100,
+    brokerShareTarget: Math.max(0, 100 - platformShare),
+  };
+}
+
+function updateDealCalculations() {
+  const totals = getDealTotals();
+  const rows = getDealBrokerRows();
+  const shareTotal = rows.reduce((total, row) => total + row.share, 0);
+  const difference = totals.brokerShareTarget - shareTotal;
+  document.getElementById('deal-fee-total').textContent = formatDealCurrency(totals.fee);
+  document.getElementById('deal-platform-total').textContent =
+    `${formatDealCurrency(totals.platformAmount)} (${totals.platformShare}%)`;
+  const brokerStatus = document.getElementById('deal-broker-status');
+  if (Math.abs(difference) <= 0.01) {
+    brokerStatus.textContent =
+      `توزيع متوازن: حصة السعاة ${shareTotal.toFixed(2)}% من السعي، وحصة المنصة ${totals.platformShare.toFixed(2)}%.`;
+    brokerStatus.dataset.state = 'success';
+  } else {
+    brokerStatus.textContent =
+      `حصة السعاة الحالية ${shareTotal.toFixed(2)}%؛ المطلوب ${totals.brokerShareTarget.toFixed(2)}% بعد حصة المنصة. استخدم التوزيع المتساوي أو عدّل النسب.`;
+    brokerStatus.dataset.state = 'error';
+  }
+}
+
+function createDealBrokerRow() {
+  const body = document.getElementById('deal-brokers-body');
+  if (body.rows.length >= 100) {
+    document.getElementById('deal-broker-status').textContent = 'الحد الأقصى للجدول 100 ساعٍ.';
+    return;
+  }
+
+  const row = document.createElement('tr');
+  const fields = [
+    { key: 'name', label: 'اسم الساعي', maxLength: 120 },
+    { key: 'identity', label: 'رقم الهوية أو رخصة فال', maxLength: 100 },
+    { key: 'iban', label: 'الآيبان IBAN', maxLength: 34 },
+    { key: 'share', label: 'حصة الساعي من السعي (%)', type: 'number', min: '0', max: '100', step: '0.000001', value: '0' },
+  ];
+  for (const field of fields) {
+    const cell = document.createElement('td');
+    const input = document.createElement('input');
+    input.type = field.type || 'text';
+    if (field.type !== 'number') input.maxLength = field.maxLength;
+    if (field.min) input.min = field.min;
+    if (field.max) input.max = field.max;
+    if (field.step) input.step = field.step;
+    input.value = field.value || '';
+    input.setAttribute('aria-label', field.label);
+    input.dataset.brokerField = field.key;
+    input.addEventListener('input', updateDealCalculations);
+    cell.append(input);
+    row.append(cell);
+  }
+
+  const removeCell = document.createElement('td');
+  const removeButton = document.createElement('button');
+  removeButton.type = 'button';
+  removeButton.className = 'tool-button';
+  removeButton.textContent = 'إزالة';
+  removeButton.setAttribute('aria-label', 'إزالة الساعي');
+  removeButton.addEventListener('click', () => {
+    if (body.rows.length > 1) {
+      row.remove();
+    } else {
+      row.querySelectorAll('input').forEach((input) => { input.value = ''; });
+    }
+    updateDealCalculations();
+  });
+  removeCell.append(removeButton);
+  row.append(removeCell);
+  body.append(row);
+  updateDealCalculations();
+}
+
+function distributeDealBrokerShares() {
+  const rows = getDealBrokerRows();
+  if (rows.length === 0) return;
+  const target = getDealTotals().brokerShareTarget;
+  const eachShare = Math.floor((target / rows.length) * 1000000) / 1000000;
+  let assigned = 0;
+  rows.forEach((broker, index) => {
+    const share = index === rows.length - 1
+      ? Math.max(0, target - assigned)
+      : eachShare;
+    broker.row.querySelector('[data-broker-field="share"]').value = share.toFixed(6);
+    assigned += share;
+  });
+  updateDealCalculations();
+}
+
+function getDealDocumentContext(rate) {
+  const totals = getDealTotals(rate);
+  let allocated = 0;
+  const rows = getDealBrokerRows().map((broker, index, brokers) => {
+    const amount = index === brokers.length - 1
+      ? Math.max(0, totals.fee - totals.platformAmount - allocated)
+      : Math.round(totals.fee * broker.share / 100 * 100) / 100;
+    allocated += amount;
+    return { ...broker, amount };
+  });
+  return { ...totals, rows };
+}
+
+function getLocalDateValue() {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
+function addMonthsToDate(dateValue, months) {
+  const [year, month, day] = dateValue.split('-').map(Number);
+  const targetMonth = month - 1 + months;
+  const lastDay = new Date(year, targetMonth + 1, 0).getDate();
+  const date = new Date(year, targetMonth, Math.min(day, lastDay), 12);
+  return new Intl.DateTimeFormat('ar-SA', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  }).format(date);
+}
+
+function buildDealDocument() {
+  const documentType = document.getElementById('deal-document-type').value;
+  const dateInput = document.getElementById('deal-signing-date');
+  if (!dateInput.value) dateInput.value = getLocalDateValue();
+  const title = document.getElementById('deal-title').value.trim() || 'صفقة بيع';
+  const location = document.getElementById('deal-location').value.trim() || 'غير محدد';
+  const owner = document.getElementById('deal-owner-name').value.trim() || 'غير محدد';
+  const buyer = document.getElementById('deal-buyer-name').value.trim() || 'غير محدد';
+  const price = Number(document.getElementById('deal-price').value) || 0;
+  let lines;
+
+  if (documentType === 'deferred') {
+    const totals = getDealDocumentContext(5);
+    const installmentAmount = Math.floor((price / 5) * 100) / 100;
+    let paid = 0;
+    const installments = Array.from({ length: 5 }, (_, index) => {
+      const amount = index === 4 ? Math.round((price - paid) * 100) / 100 : installmentAmount;
+      paid += amount;
+      return `الدفعة ${index + 1}: 20% — ${formatDealCurrency(amount)}، تستحق ${index === 0 ? 'عند التوقيع' : `في ${addMonthsToDate(dateInput.value, index)}`}.`;
+    });
+    lines = [
+      'نموذج إقرار ومسودة اتفاق بيع آجل — للمراجعة والتعبئة',
+      `التاريخ المتوقع للتوقيع: ${addMonthsToDate(dateInput.value, 0)}`,
+      `موضوع الصفقة: ${title}`,
+      `الموقع: ${location}`,
+      `البائع / المالك: ${owner}`,
+      `المشتري: ${buyer}`,
+      `قيمة الصفقة الإجمالية: ${formatDealCurrency(price)}`,
+      '',
+      'خطة السداد: خمس دفعات شهرية متساوية، قيمة كل دفعة 20% من إجمالي قيمة الصفقة:',
+      ...installments,
+      '',
+      `السعي للجهة المنفذة بنسبة 5% من قيمة الصفقة: ${formatDealCurrency(totals.fee)}.`,
+      'تحدد هوية الجهة المنفذة واستحقاق السعي وموعد سداده باتفاق مكتوب مستقل بين الأطراف.',
+      '',
+      'إقرار الأطراف:',
+      'نقر بأن البيانات والمواعيد الواردة أعلاه مسودة قابلة للمراجعة، ولا تصبح اتفاقاً ملزماً إلا بعد مراجعتها واعتمادها وتوقيع الأطراف وفق الأنظمة المنطبقة.',
+      `البائع: ${owner} — التوقيع: ____________________`,
+      `المشتري: ${buyer} — التوقيع: ____________________`,
+      'الجهة المنفذة: ____________________ — التوقيع: ____________________',
+      '',
+      'تنبيه: هذا نموذج معلوماتي غير صادر عن جهة رسمية ولا يغني عن عقد يراجعه مختص قانوني.',
+    ];
+  } else {
+    const totals = getDealDocumentContext();
+    const shareTotal = totals.rows.reduce((sum, broker) => sum + broker.share, 0);
+    if (Math.abs(shareTotal - totals.brokerShareTarget) > 0.01) {
+      const status = document.getElementById('deal-broker-status');
+      status.textContent = 'لا يمكن توليد خطاب التوزيع قبل توازن حصص السعاة مع حصة المنصة. راجع النسب أو استخدم التوزيع المتساوي.';
+      status.dataset.state = 'error';
+      return;
+    }
+    lines = [
+      'مسودة خطاب التزام وتوزيع سعي — موجهة إلى البنك للمراجعة',
+      `التاريخ: ${addMonthsToDate(dateInput.value, 0)}`,
+      'إلى: إدارة البنك / الجهة المصرفية المختصة',
+      'الموضوع: طلب مراجعة بيانات توزيع السعي المتعلقة بصفقة',
+      `موضوع الصفقة ومواصفاتها: ${title}`,
+      `الموقع: ${location}`,
+      `المالك / البائع: ${owner}`,
+      `المشتري: ${buyer}`,
+      `قيمة الصفقة: ${formatDealCurrency(totals.amount)}`,
+      `نسبة السعي المتفق عليها مبدئياً: ${Number(document.getElementById('deal-saei-rate').value)}% — إجمالي تقديري ${formatDealCurrency(totals.fee)}.`,
+      `حصة المنصة الموثقة في هذه المسودة: ${totals.platformShare}% من السعي — ${formatDealCurrency(totals.platformAmount)}.`,
+      '',
+      'بيانات السعاة وحصصهم من إجمالي السعي:',
+      ...totals.rows.map((broker, index) =>
+        `${index + 1}. الاسم: ${broker.name || 'غير مدخل'} | الهوية / رخصة فال: ${broker.identity || 'غير مدخل'} | IBAN: ${broker.iban || 'غير مدخل'} | الحصة: ${broker.share.toFixed(6)}% | المبلغ التقديري: ${formatDealCurrency(broker.amount)}.`,
+      ),
+      '',
+      'نرجو مراجعة هذه البيانات والإفادة بمتطلباتكم وإجراءاتكم. لا يمثل هذا الخطاب أمراً بتحويل الأموال ولا تفويضاً بالخصم.',
+      `ممثل الأطراف: ${owner} / ${buyer} — التوقيع: ____________________`,
+      '',
+      'تنبيه: هذه مسودة معلوماتية غير صادرة عن البنك ولا تثبت اعتماده أو التزامه أو صحة بيانات الحسابات. تخضع أي عمولة لاتفاق الأطراف والأنظمة المنطبقة.',
+    ];
+  }
+
+  const editor = document.getElementById('deal-document-editor');
+  editor.value = lines.join('\n');
+  document.getElementById('deal-document-preview').textContent = editor.value;
+}
+
+function initializeDealRoom() {
+  const dateInput = document.getElementById('deal-signing-date');
+  dateInput.value = getLocalDateValue();
+  createDealBrokerRow();
+  for (const id of ['deal-price', 'deal-platform-share', 'deal-saei-rate']) {
+    document.getElementById(id).addEventListener('input', updateDealCalculations);
+    document.getElementById(id).addEventListener('change', updateDealCalculations);
+  }
+  document.getElementById('deal-broker-add').addEventListener('click', createDealBrokerRow);
+  document.getElementById('deal-broker-equal').addEventListener('click', distributeDealBrokerShares);
+  document.getElementById('deal-document-generate').addEventListener('click', buildDealDocument);
+  document.getElementById('deal-document-editor').addEventListener('input', (event) => {
+    document.getElementById('deal-document-preview').textContent = event.currentTarget.value;
+  });
+  document.getElementById('deal-document-copy').addEventListener('click', async () => {
+    const editor = document.getElementById('deal-document-editor');
+    if (!editor.value) buildDealDocument();
+    if (!editor.value) return;
+    try {
+      await navigator.clipboard.writeText(editor.value);
+      document.getElementById('deal-broker-status').textContent = 'تم نسخ المسودة إلى الحافظة.';
+    } catch (error) {
+      console.error('Deal document clipboard operation failed:', error);
+      document.getElementById('deal-broker-status').textContent = 'تعذر النسخ تلقائياً؛ حدّد النص وانسخه يدوياً.';
+    }
+  });
+  document.getElementById('deal-document-print').addEventListener('click', () => {
+    const editor = document.getElementById('deal-document-editor');
+    if (!editor.value) buildDealDocument();
+    if (!editor.value) return;
+    document.getElementById('deal-document-preview').textContent = editor.value;
+    document.body.classList.add('deal-document-print');
+    window.print();
+  });
+  window.addEventListener('afterprint', () => {
+    document.body.classList.remove('deal-document-print');
+  });
+  updateDealCalculations();
+}
+
+function generateAffiliateReferral(event) {
+  event.preventDefault();
+  const name = document.getElementById('affiliate-partner-name').value.trim();
+  const channel = document.getElementById('affiliate-partner-channel').value.trim();
+  const url = new URL('/', window.location.href);
+  url.searchParams.set('ref', name);
+  if (channel) url.searchParams.set('channel', channel);
+  document.getElementById('affiliate-link-result').value = url.href;
+  document.getElementById('affiliate-link-copy').disabled = false;
+  document.getElementById('affiliate-referral-status').textContent =
+    'تم إنشاء الرابط. لا يضمن هذا الرابط تتبع إحالة أو استحقاق عمولة.';
+}
+
+async function copyAffiliateReferral() {
+  const link = document.getElementById('affiliate-link-result').value;
+  if (!link) return;
+  try {
+    await navigator.clipboard.writeText(link);
+    document.getElementById('affiliate-referral-status').textContent = 'تم نسخ رابط الإحالة.';
+  } catch (error) {
+    console.error('Affiliate referral clipboard operation failed:', error);
+    document.getElementById('affiliate-referral-status').textContent =
+      'تعذر النسخ تلقائياً؛ حدّد الرابط وانسخه يدوياً.';
   }
 }
 
@@ -3148,7 +3499,12 @@ refreshListingsButton.addEventListener('click', loadLedgerListings);
 loadPartners();
 loadPlatformInfo();
 loadLedgerListings();
+initializeStatusSocket();
 checkApiHealth();
+window.setInterval(checkApiHealth, 30000);
+initializeDealRoom();
+document.getElementById('affiliate-referral-form').addEventListener('submit', generateAffiliateReferral);
+document.getElementById('affiliate-link-copy').addEventListener('click', copyAffiliateReferral);
 setupAiAssistant();
 document.getElementById('analyze-listing').addEventListener('click', analyzeListingText);
 careerForm.addEventListener('submit', submitCareerApplication);

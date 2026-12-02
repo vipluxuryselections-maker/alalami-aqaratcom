@@ -352,6 +352,79 @@
         .platform-info-links a { color: #60a5fa; }
         .platform-info-status { margin: 0; color: var(--text-muted); }
         .platform-info-notice { margin-bottom: 12px; }
+        body { padding-bottom: 96px; }
+        .v7-section { scroll-margin-top: 20px; }
+        .v7-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+        .v7-card, .v7-stat {
+            min-width: 0;
+            padding: 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            background: rgb(15 23 42 / 65%);
+        }
+        .v7-card h3, .v7-stat strong { margin-bottom: 6px; }
+        .v7-card p:last-child { margin-bottom: 0; }
+        .v7-toolbar, .v7-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        .v7-toolbar > *, .v7-actions > * { flex: 1 1 130px; }
+        .v7-toolbar button, .v7-actions button { min-height: 42px; }
+        .v7-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+        .v7-tabs button[aria-pressed="true"], .v7-tabs button.is-active {
+            border-color: #60a5fa;
+            background: #1e3a8a;
+        }
+        .v7-status { min-height: 24px; color: #a7f3d0; }
+        .v7-chart { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: end; gap: 8px; min-height: 150px; }
+        .v7-chart-month { display: flex; height: 140px; flex-direction: column; justify-content: flex-end; gap: 5px; text-align: center; font-size: 11px; }
+        .v7-chart-bar { min-height: 3px; border-radius: 6px 6px 0 0; background: linear-gradient(#60a5fa, #1d4ed8); }
+        .v7-task-list { display: grid; gap: 8px; padding: 0; list-style: none; }
+        .v7-task-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px; border-bottom: 1px solid var(--border-color); }
+        .v7-task-list button { min-height: 36px; }
+        .v7-empty { color: var(--text-muted); }
+        .v7-plan { border-color: #405578; }
+        .v7-plan[data-selected="true"] { border-color: #60a5fa; box-shadow: 0 0 0 1px #60a5fa; }
+        .v7-bottom-nav {
+            position: fixed;
+            inset-inline: 50%;
+            bottom: max(10px, env(safe-area-inset-bottom));
+            z-index: 900;
+            display: grid;
+            width: min(760px, calc(100% - 20px));
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 5px;
+            padding: 7px;
+            border: 1px solid #536a91;
+            border-radius: 16px;
+            background: rgb(15 23 42 / 96%);
+            box-shadow: 0 8px 30px rgb(0 0 0 / 40%);
+            transform: translateX(50%);
+            backdrop-filter: blur(12px);
+        }
+        .v7-bottom-nav a {
+            display: grid;
+            min-height: 48px;
+            place-content: center;
+            padding: 5px 3px;
+            border-radius: 10px;
+            color: #dce5f2;
+            font-size: clamp(10px, 2.5vw, 13px);
+            font-weight: 700;
+            text-align: center;
+            text-decoration: none;
+        }
+        .v7-bottom-nav a:hover, .v7-bottom-nav a:focus-visible { background: #1e3a8a; outline: 2px solid #93c5fd; }
+        .v7-bottom-nav a.add-link { background: #2563eb; color: white; }
+        .v7-code-output { overflow-wrap: anywhere; }
+        @media print {
+            body { padding: 0; background: white; color: black; }
+            .v7-bottom-nav, .v7-actions, .home-nav { display: none !important; }
+            .v7-section { break-inside: avoid; }
+        }
+        @media print {
+            body.poster-print main.container > :not(#poster-generator),
+            body.poster-print header,
+            body.poster-print footer { display: none !important; }
+            body.poster-print #poster-generator { border: 0; background: white; color: black; box-shadow: none; }
+        }
         .contract-modal-actions { display: flex; gap: 10px; margin-top: 20px; }
         .contract-modal-actions button { flex: 1; margin: 0; }
         .cancel-button { background: #b91c1c; }
@@ -888,11 +961,16 @@
                 <label for="listing-sort">ترتيب النتائج</label>
                 <select id="listing-sort">
                     <option value="newest">الأحدث</option>
-                    <option value="oldest">الأقدم</option>
-                    <option value="serious">الأكثر جدية</option>
+                    <option value="investment-first">طلبات الاستثمار أولاً</option>
+                    <option value="serious">الطلبات الجادة أولاً</option>
                     <option value="price-desc">الأعلى سعراً</option>
-                    <option value="price-asc">الأقل سعراً</option>
                     <option value="area-desc">الأكبر مساحة</option>
+                    <option value="most-recommended">الأكثر توصية</option>
+                    <option value="city-asc">المدينة (أ-ي)</option>
+                    <option value="category-asc">نوع العقار (أ-ي)</option>
+                    <option value="oldest">الأقدم</option>
+                    <option value="price-asc">الأقل سعراً</option>
+                    <option value="area-asc">الأصغر مساحة</option>
                     <option value="interactions-desc">الأكثر تفاعلاً</option>
                 </select>
             </div>
@@ -932,6 +1010,25 @@
 
         <section class="section-box" id="market-section" aria-labelledby="market-heading">
             <h2 id="market-heading">🛒 بورصة تجارة الأصول المتعددة</h2>
+            <div class="v7-tabs" role="group" aria-label="أقسام السوق">
+                <button class="tool-button" type="button" data-market-filter="request">الطلبات</button>
+                <button class="tool-button" type="button" data-market-filter="listing">الإعلانات</button>
+                <button class="tool-button" type="button" data-market-filter="broker">عقارات الوسطاء</button>
+                <button class="tool-button" type="button" data-market-filter="owner">عقارات الملاك</button>
+                <button class="tool-button" type="button" data-market-filter="developer">عقارات المطورين</button>
+                <button class="tool-button" type="button" data-market-filter="broker-deal">صفقات وسطاء المنصة</button>
+            </div>
+            <div class="v7-toolbar">
+                <label for="market-type-filter">نوع العقار
+                    <select id="market-type-filter">
+                        <option value="">كل الأنواع</option><option value="real-estate">عقار</option><option value="asset">أصل أو منشأة</option>
+                    </select>
+                </label>
+                <button class="secondary-button" id="market-map-open" type="button">خريطة النتائج</button>
+                <button class="secondary-button" id="market-use-location" type="button">موقعي</button>
+            </div>
+            <div id="market-map-results" class="v7-grid" aria-live="polite"></div>
+            <p id="market-map-status" class="v7-status" role="status" aria-live="polite"></p>
             <section class="deal-room" id="deal-room" aria-labelledby="deal-room-heading">
                 <h3 id="deal-room-heading">غرفة الصفقة والتفاوض الموحدة</h3>
                 <p class="muted">مساحة إعداد محلية لعرض بيانات الصفقة على المالك والمشتري والسعاة عند استخدام الجهاز نفسه. لا تُرسل البيانات أو تُحفظ في الخادم، ولا تستبدل عقداً أو تحققاً نظامياً.</p>
@@ -1172,7 +1269,215 @@
                 <p class="platform-info-status">جارٍ تحميل قنوات التواصل...</p>
             </div>
         </section>
+
+        <section class="section-box v7-section" id="account-section" aria-labelledby="account-heading">
+            <p class="eyebrow">MY ACCOUNT</p>
+            <h2 id="account-heading">حسابي | My account</h2>
+            <p class="muted">إعدادات هذا العرض تحفظ محلياً على جهازك فقط. لا توجد هنا معالجة دفع أو تفعيل اشتراك.</p>
+            <div class="grid-two">
+                <div>
+                    <label for="account-role">الصفة</label>
+                    <select id="account-role">
+                        <option>وسيط عقاري مرخص</option><option>مالك</option><option>مستثمر</option>
+                        <option>باحث عن عقار</option><option>شركة</option>
+                    </select>
+                </div>
+                <div class="v7-card">
+                    <strong>صفقاتي المنفذة</strong>
+                    <p class="muted">تظهر الصفقات المحفوظة في حسابك بعد ربط الحساب بالخادم.</p>
+                </div>
+                <div class="v7-card">
+                    <strong>رصيد المكافآت</strong>
+                    <p><span id="account-reward-points">0</span> نقطة</p>
+                </div>
+                <div class="v7-card">
+                    <strong>حساب منشأة</strong>
+                    <p class="muted">أدوات المنشآت تتطلب تفعيل الحساب والتحقق من بياناته خادمياً.</p>
+                    <button class="secondary-button" type="button" disabled>إدارة حساب المنشأة غير متاحة بعد</button>
+                </div>
+            </div>
+            <h3>الاشتراكات والباقات</h3>
+            <div class="v7-grid" id="subscription-plans">
+                <article class="v7-card v7-plan" data-plan="free">
+                    <h3>الباقة المجانية</h3><p>استعراض الأدوات الأساسية.</p>
+                    <button class="secondary-button" type="button" data-select-plan="free">اختيار الباقة</button>
+                </article>
+                <article class="v7-card v7-plan" data-plan="professional">
+                    <h3>باقة وسيط محترف</h3><p>خيارات موسعة للوسيط العقاري.</p>
+                    <button class="secondary-button" type="button" data-select-plan="professional">اختيار الباقة</button>
+                </article>
+                <article class="v7-card v7-plan" data-plan="enterprise">
+                    <h3>باقة منشأة VIP</h3><p>مزايا منشآت وفق التفعيل والاتفاق.</p>
+                    <button class="secondary-button" type="button" data-select-plan="enterprise">اختيار الباقة</button>
+                </article>
+            </div>
+            <p class="footnote">العروض الترويجية المعلنة قد تتضمن خصم 20%-35% أو شهراً مجانياً للاشتراك السنوي؛ لا يعتمد أي خصم قبل التحقق من الرمز وشروطه على الخادم.</p>
+            <form id="account-promo-form">
+                <label for="account-promo-code">كود الخصم الترويجي</label>
+                <div class="v7-toolbar">
+                    <input id="account-promo-code" maxlength="64" autocomplete="off" placeholder="أدخل الرمز للتحقق">
+                    <button class="secondary-button" type="submit">التحقق من الرمز</button>
+                </div>
+                <p id="account-promo-status" class="v7-status" role="status" aria-live="polite"></p>
+            </form>
+            <div class="v7-tabs" aria-label="خدمات الحساب">
+                <button class="tool-button" type="button" data-account-action="payments">المدفوعات</button>
+                <button class="tool-button" type="button" data-account-action="search">سجل البحث</button>
+                <button class="tool-button" type="button" data-account-action="archive">الأرشيف</button>
+                <button class="tool-button" type="button" data-account-action="feedback">الاقتراحات والشكاوى</button>
+                <button class="tool-button" id="language-toggle" type="button" aria-pressed="false">العربية / English</button>
+            </div>
+            <p id="account-action-status" class="v7-status" role="status" aria-live="polite"></p>
+            <p class="trust-notice">رخصة فال المعروضة: <strong>1100305757</strong>. عرض الرقم لا يعني التحقق من صاحبه أو صلاحية الترخيص.</p>
+            <details>
+                <summary>السياسات والأحكام</summary>
+                <p><a href="/privacy.html">سياسة الخصوصية</a> · المعلومات المعروضة لا تنشئ عقداً أو التزاماً مالياً.</p>
+            </details>
+        </section>
+
+        <section class="section-box v7-section" id="office-dashboard" aria-labelledby="office-dashboard-heading">
+            <p class="eyebrow">OFFICE &amp; LEDGER</p>
+            <h2 id="office-dashboard-heading">إدارة المكتب والدفتر</h2>
+            <div class="v7-grid">
+                <article class="v7-card">
+                    <h3>هوية الوسيط / المنشأة</h3>
+                    <p>الصفة: غير مرتبطة بحساب مسجل · شارة فال: بانتظار التحقق</p>
+                    <p class="muted">لا تعرض هذه الواجهة شارة اعتماد أو هوية غير متحقق منهما.</p>
+                    <a href="#account-section">إدارة الصفة والحساب</a>
+                </article>
+                <article class="v7-card">
+                    <h3>فرص العقاريين للتعاون</h3>
+                    <p class="muted">تُعرض فرص التعاون عند توفر سجلات مطابقة من الخادم.</p>
+                    <a href="#market-section">استعراض السوق</a>
+                </article>
+            </div>
+            <div class="v7-tabs" aria-label="اختصارات المكتب">
+                <a class="tool-button" href="#office-ledger">📒 الدفتر</a>
+                <a class="tool-button" href="#task-manager">✅ المهام</a>
+                <a class="tool-button" href="#listing-section">📨 طلباتي</a>
+                <a class="tool-button" href="#listing-section">📣 إعلاناتي</a>
+            </div>
+            <div class="locked-badge" id="office-match-banner" role="status" aria-live="polite">
+                أحدث الطلبات المطابقة: جارٍ تحميل السجلات...
+                <a href="#market-section">توجه</a>
+            </div>
+            <div class="v7-actions">
+                <button class="secondary-button" id="office-share-link" type="button">رابط المكتب — نسخ للمشاركة</button>
+            </div>
+            <p id="office-share-status" class="v7-status" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="section-box v7-section" id="office-ledger" aria-labelledby="ledger-heading">
+            <h2 id="ledger-heading">إحصائيات الدفتر</h2>
+            <p class="muted">الإحصائيات محسوبة من السجلات الظاهرة في هذا المتصفح، والسعي تقديري وليس استحقاقاً مالياً.</p>
+            <div class="v7-tabs" role="group" aria-label="نوع سجلات الدفتر">
+                <button class="tool-button is-active" type="button" data-ledger-kind="all" aria-pressed="true">الكل</button>
+                <button class="tool-button" type="button" data-ledger-kind="offers" aria-pressed="false">العروض</button>
+                <button class="tool-button" type="button" data-ledger-kind="requests" aria-pressed="false">الطلبات</button>
+            </div>
+            <div class="grid-two">
+                <div><label for="ledger-status-filter">حالة السجل</label>
+                    <select id="ledger-status-filter">
+                        <option value="">الكل</option><option>النشطة</option><option>جديد</option><option>التعاقد</option>
+                        <option>البحث</option><option>الموافقة</option><option>تمت الصفقة</option><option>ملغاة</option><option>معلقة</option>
+                    </select>
+                </div>
+                <div><label for="ledger-city-filter">المدينة</label><select id="ledger-city-filter"><option value="">كل المدن</option></select></div>
+                <div><label for="ledger-category-filter">نوع العقار</label><select id="ledger-category-filter"><option value="">كل الأنواع</option></select></div>
+            </div>
+            <div class="v7-grid">
+                <div class="v7-stat"><strong>عدد الفرص</strong><p id="ledger-opportunity-count">0</p></div>
+                <div class="v7-stat"><strong>قيمة الفرص</strong><p id="ledger-opportunity-value">0 ريال</p></div>
+                <div class="v7-stat"><strong>السعي التقديري (1% / 2.5%)</strong><p id="ledger-opportunity-fee">0 ريال</p></div>
+            </div>
+            <h3>حركة آخر ستة أشهر</h3>
+            <div class="v7-chart" id="ledger-monthly-chart" aria-label="رسم بياني شهري للفرص"></div>
+            <h3>التوصيات الملائمة</h3>
+            <div id="ledger-recommendations" aria-live="polite"><p class="v7-empty">لا توجد توصيات حتى تحميل السجلات.</p></div>
+        </section>
+
+        <section class="section-box v7-section" id="task-manager" aria-labelledby="task-manager-heading">
+            <h2 id="task-manager-heading">مدير المهام والملاحظات</h2>
+            <p class="muted">قائمة محلية على هذا الجهاز فقط؛ لا تتم مزامنة مهام العملاء مع الخادم.</p>
+            <form id="office-task-form">
+                <div class="grid-two">
+                    <div><label for="office-task-title">المهمة</label><input id="office-task-title" maxlength="180" required></div>
+                    <div><label for="office-task-client">الطلب / العميل المرتبط (اختياري)</label><input id="office-task-client" maxlength="120"></div>
+                    <div><label for="office-task-due">الموعد</label><input id="office-task-due" type="date"></div>
+                    <div><label for="office-task-note">ملاحظة</label><input id="office-task-note" maxlength="500"></div>
+                </div>
+                <button class="primary-button" type="submit">إضافة مهمة</button>
+            </form>
+            <div class="v7-grid" id="office-task-groups"></div>
+        </section>
+
+        <section class="section-box v7-section" id="poster-generator" aria-labelledby="poster-heading">
+            <h2 id="poster-heading">مولّد بوستر «عقار صيدة»</h2>
+            <p class="muted">أنشئ نصاً تسويقياً قابلاً للمراجعة؛ البيانات لا تُنشر تلقائياً.</p>
+            <form id="poster-form">
+                <div class="grid-two">
+                    <div><label for="poster-title">عنوان العقار</label><input id="poster-title" maxlength="160" required></div>
+                    <div><label for="poster-city">المدينة</label><input id="poster-city" maxlength="100" required></div>
+                    <div><label for="poster-plan">المخطط</label><input id="poster-plan" maxlength="100"></div>
+                    <div><label for="poster-block">البلوك</label><input id="poster-block" maxlength="60"></div>
+                    <div><label for="poster-plot">رقم القطعة</label><input id="poster-plot" maxlength="60"></div>
+                    <div><label for="poster-area">المساحة (م²)</label><input id="poster-area" type="number" min="0" step="0.01"></div>
+                    <div><label for="poster-use">الاستخدام</label><input id="poster-use" maxlength="100"></div>
+                    <div><label for="poster-bid">آخر سومة (ريال)</label><input id="poster-bid" type="number" min="0" step="0.01"></div>
+                    <div><label for="poster-owner-price">حد المالك المطلوب (ريال)</label><input id="poster-owner-price" type="number" min="0" step="0.01"></div>
+                </div>
+                <button class="primary-button" type="submit">إنشاء البوستر</button>
+            </form>
+            <label for="poster-preview">معاينة النص</label>
+            <textarea id="poster-preview" rows="8" maxlength="3000" readonly></textarea>
+            <div class="v7-actions">
+                <button class="secondary-button" id="poster-copy" type="button">نسخ</button>
+                <button class="secondary-button" id="poster-print" type="button">طباعة</button>
+                <button class="secondary-button" id="poster-share" type="button">مشاركة</button>
+            </div>
+            <p id="poster-status" class="v7-status" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="section-box v7-section" id="notifications-section" aria-labelledby="notifications-heading">
+            <h2 id="notifications-heading">الإشعارات ومطابقة الطلبات</h2>
+            <div class="v7-tabs" role="group" aria-label="تصفية الإشعارات">
+                <button class="tool-button is-active" type="button" data-notification-tab="all" aria-pressed="true">كل الإشعارات</button>
+                <button class="tool-button" type="button" data-notification-tab="starred" aria-pressed="false">إشعارات مميزة ⭐</button>
+            </div>
+            <div id="notification-list" aria-live="polite"><p class="v7-empty">لا توجد إشعارات محملة. ستظهر المطابقات عند تفعيل خدمة الإشعارات الخادمية.</p></div>
+            <button class="secondary-button" id="notification-settings" type="button" aria-pressed="false">⚙️ إعدادات الإشعارات</button>
+            <p id="notification-status" class="v7-status" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="section-box v7-section" id="conversations-section" aria-labelledby="conversations-heading">
+            <h2 id="conversations-heading">المحادثات وجهات الاتصال</h2>
+            <div class="v7-tabs" role="group" aria-label="المحادثات وجهات الاتصال">
+                <button class="tool-button is-active" type="button" data-contact-tab="conversations" aria-pressed="true">المحادثات</button>
+                <button class="tool-button" type="button" data-contact-tab="contacts" aria-pressed="false">جهات الاتصال</button>
+            </div>
+            <label for="contact-search">بحث بالاسم أو المنشأة أو المدينة</label>
+            <input id="contact-search" type="search" autocomplete="off">
+            <div id="conversation-panel">
+                <p class="v7-empty">لا توجد محادثات محفوظة في هذا العرض.</p>
+                <div class="v7-actions">
+                    <button class="tool-button" type="button" data-quick-reply="شكراً لتواصلكم، سنعود إليكم قريباً.">رد سريع: شكراً</button>
+                    <button class="tool-button" type="button" data-quick-reply="يرجى تزويدنا بتفاصيل العقار والمدينة.">رد سريع: التفاصيل</button>
+                    <a class="tool-button" href="#chat-heading">فتح أداة فحص الرسائل</a>
+                </div>
+            </div>
+            <div id="contacts-panel" hidden>
+                <p class="v7-empty">لا توجد جهات اتصال محملة. لن يتم عرض بيانات شخصية دون صلاحيات مناسبة.</p>
+            </div>
+            <p class="footnote">شارة فال واسم المنشأة والمدينة لا تعرض هنا لعدم وجود سجل اتصال متحقق منه.</p>
+        </section>
     </main>
+    <nav class="v7-bottom-nav" aria-label="التنقل السفلي">
+        <a href="#office-dashboard">المكتب</a>
+        <a href="#market-section">السوق</a>
+        <a class="add-link" href="#listing-section">+ إضافة</a>
+        <a href="#notifications-section">طلبات تهمك</a>
+        <a href="#conversations-section">المحادثات</a>
+    </nav>
     <footer class="site-footer">
         <span>© بورصة العالمي الدولية للأصول والعقارات VIP</span>
         <a href="/privacy.html">سياسة الخصوصية | Privacy Policy</a>

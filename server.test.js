@@ -59,6 +59,13 @@ test('website assets use same-origin CSP with an allowlisted Cairo font', async 
   assert.match(page, /id="affiliate-referral-form"/);
   assert.match(page, /id="affiliate-partner-name"/);
   assert.match(page, /id="deal-room"/);
+  assert.match(page, /class="v7-bottom-nav"/);
+  assert.match(page, /id="account-section"/);
+  assert.match(page, /id="office-ledger"/);
+  assert.match(page, /id="task-manager"/);
+  assert.match(page, /id="poster-generator"/);
+  assert.match(page, /id="notifications-section"/);
+  assert.match(page, /id="conversations-section"/);
   assert.match(page, /id="deal-brokers-body"/);
   assert.match(page, /id="deal-document-editor"/);
   assert.match(page, /id="deal-document-print"/);
@@ -85,6 +92,8 @@ test('website assets use same-origin CSP with an allowlisted Cairo font', async 
   assert.ok(contentSecurityPolicy?.includes('https://fonts.googleapis.com'));
   assert.ok(contentSecurityPolicy?.includes('https://fonts.gstatic.com'));
   assert.ok(contentSecurityPolicy?.includes('https://api.open-meteo.com'));
+  assert.ok(contentSecurityPolicy?.includes('ws:'));
+  assert.ok(contentSecurityPolicy?.includes('wss:'));
   assert.ok(contentSecurityPolicy?.includes('blob:'));
   assert.equal(scriptResponse.status, 200);
   assert.equal(stylesResponse.status, 200);
@@ -286,6 +295,7 @@ test('health endpoint reports the API as available', async () => {
   const response = await fetch(`${baseUrl}/api/health`);
 
   assert.equal(response.status, 200);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
   assert.deepEqual(await response.json(), {
     success: true,
     service: 'aqarat-app-api',
@@ -294,7 +304,9 @@ test('health endpoint reports the API as available', async () => {
 
 test('Socket.IO accepts a public status connection without opening live-room access', async () => {
   const socketUrl = `${baseUrl}/socket.io/?EIO=4&transport=polling`;
-  const handshakeResponse = await fetch(`${socketUrl}&t=${Date.now()}`);
+  const handshakeResponse = await fetch(`${socketUrl}&t=${Date.now()}`, {
+    headers: { origin: baseUrl },
+  });
   assert.equal(handshakeResponse.status, 200);
   const handshakePacket = await handshakeResponse.text();
   assert.match(handshakePacket, /^0\{/);
@@ -321,6 +333,15 @@ test('Socket.IO accepts a public status connection without opening live-room acc
     headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
     body: '1',
   });
+});
+
+test('Socket.IO rejects a cross-origin status connection not in the allowlist', async () => {
+  const socketUrl = `${baseUrl}/socket.io/?EIO=4&transport=polling&t=${Date.now()}`;
+  const response = await fetch(socketUrl, {
+    headers: { origin: 'https://untrusted.example' },
+  });
+
+  assert.ok(response.status >= 400 && response.status < 500);
 });
 
 test('career applications require valid data and explicit privacy consent', async () => {

@@ -57,7 +57,9 @@ let modalPreviousFocus = null;
 let activeContractAsset = null;
 let ledgerItems = [];
 let selectedMarketFilter = 'all';
+let selectedMarketType = '';
 let selectedMarketLocation = '';
+let marketOriginCoordinates = null;
 let smartSearchCriteria = null;
 let assistantTarget = null;
 let voiceRecognition = null;
@@ -555,14 +557,25 @@ function renderLedgerListings() {
       selectedMarketLocation &&
       !String(item.location || '').includes(selectedMarketLocation)
     ) return false;
+    if (selectedMarketType) {
+      const categories = listingCategories[selectedMarketType];
+      if (categories && !categories.includes(String(item.asset_category || ''))) return false;
+    }
     const type = String(item.item_type || '');
     switch (selectedMarketFilter) {
       case 'request':
         return type.includes('طلب');
       case 'listing':
         return type.includes('إعلان');
+      case 'broker':
+        return type.includes('وسيط') || String(item.owner_type || '').includes('وسيط');
       case 'owner':
         return type.includes('مالك') || String(item.owner_type || '').includes('مالك');
+      case 'developer':
+        return type.includes('مطور') || String(item.owner_type || '').includes('مطور');
+      case 'broker-deal':
+        return (type.includes('صفقة') || type.includes('فرصة')) &&
+          (type.includes('وسيط') || String(item.owner_type || '').includes('وسيط') || Boolean(item.co_broker_name));
       case 'opportunity':
         return type.includes('فرصة') || type.includes('صفقة');
       case 'featured':
@@ -570,18 +583,45 @@ function renderLedgerListings() {
       case 'favorites':
         return favoriteIds.has(String(item.id));
       default:
-        return true;
+        break;
     }
+    return true;
   });
 
   const sorters = {
     newest: (a, b) => new Date(b.created_at) - new Date(a.created_at),
     oldest: (a, b) => new Date(a.created_at) - new Date(b.created_at),
     serious: (a, b) => Number(b.seriousness_score || 0) - Number(a.seriousness_score || 0),
+    'investment-first': (a, b) =>
+      Number(String(b.deal_type || '').includes('استثمار')) -
+      Number(String(a.deal_type || '').includes('استثمار')),
     'price-desc': (a, b) => Number(b.price || 0) - Number(a.price || 0),
     'price-asc': (a, b) => Number(a.price || 0) - Number(b.price || 0),
     'area-desc': (a, b) => Number(b.area || 0) - Number(a.area || 0),
+    'area-asc': (a, b) => Number(a.area || 0) - Number(b.area || 0),
+    'most-recommended': (a, b) => Number(b.recommendations_count || 0) - Number(a.recommendations_count || 0),
     'interactions-desc': (a, b) => Number(b.interactions_count || 0) - Number(a.interactions_count || 0),
+    'city-asc': (a, b) => String(a.location || '').localeCompare(String(b.location || ''), 'ar'),
+    'category-asc': (a, b) => String(a.asset_category || '').localeCompare(String(b.asset_category || ''), 'ar'),
+    nearest: (a, b) => {
+      const distance = (item) => {
+        const latitude = Number(item.latitude);
+        const longitude = Number(item.longitude);
+        if (!marketOriginCoordinates || !Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+          return Number.POSITIVE_INFINITY;
+        }
+        const radians = (degrees) => degrees * Math.PI / 180;
+        const [originLatitude, originLongitude] = marketOriginCoordinates;
+        const deltaLatitude = radians(latitude - originLatitude);
+        const deltaLongitude = radians(longitude - originLongitude);
+        const haversine =
+          Math.sin(deltaLatitude / 2) ** 2 +
+          Math.cos(radians(originLatitude)) * Math.cos(radians(latitude)) *
+          Math.sin(deltaLongitude / 2) ** 2;
+        return 6371 * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine));
+      };
+      return distance(a) - distance(b);
+    },
   };
   filtered.sort(sorters[marketSort.value] || sorters.newest);
   if (filtered.length === 0) {
@@ -591,6 +631,7 @@ function renderLedgerListings() {
       ? 'لم تضف إعلانات إلى المفضلة على هذا الجهاز بعد.'
       : 'لا توجد نتائج مطابقة لهذا التصنيف.';
     listingResults.append(emptyState);
+    renderOfficeDashboard();
     return;
   }
 
@@ -623,6 +664,20 @@ function renderLedgerListings() {
       item.asset_category || 'تصنيف غير محدد',
       item.deal_type || 'غرض غير محدد',
     ].join(' • ');
+    const badges = document.createElement('div');
+    badges.className = 'v7-tabs';
+    if (Number(item.seriousness_score || 0) >= 8) {
+      const seriousBadge = document.createElement('span');
+      seriousBadge.className = 'listing-kind-badge';
+      seriousBadge.textContent = '👑 طلب جاد';
+      badges.append(seriousBadge);
+    }
+    if (item.subscribers_only === true || item.subscribersOnly === true) {
+      const subscriberBadge = document.createElement('span');
+      subscriberBadge.className = 'listing-kind-badge';
+      subscriberBadge.textContent = '🔑 للمشتركين فقط';
+      badges.append(subscriberBadge);
+    }
     const title = document.createElement('h4');
     title.textContent = item.title || 'إعلان بدون عنوان';
     const location = document.createElement('p');
@@ -634,7 +689,9 @@ function renderLedgerListings() {
     const contactNote = document.createElement('p');
     contactNote.className = 'footnote';
     contactNote.textContent = 'بيانات التواصل خاصة؛ لا تُعرض قبل تسجيل الدخول والتحقق من الصلاحيات.';
-    card.append(favorite, badge, title, location, price, area, contactNote);
+    card.append(favorite, badge);
+    if (badges.childElementCount > 0) card.append(badges);
+    card.append(title, location, price, area, contactNote);
     for (const media of item.media || []) {
       const mediaUrl = `/api/listing-media/${encodeURIComponent(media.id)}`;
       if (media.isPanorama && media.contentType.startsWith('image/')) {
@@ -674,6 +731,7 @@ function renderLedgerListings() {
     card.append(livePreview);
     listingResults.append(card);
   }
+  renderOfficeDashboard();
 }
 
 async function loadLedgerListings() {
@@ -701,6 +759,7 @@ async function loadLedgerListings() {
         ? 'تعذر الاتصال بالخادم؛ لم يتم تحميل سجلات محلية بديلة.'
         : error.message;
     listingResults.replaceChildren(errorMessage);
+    renderOfficeDashboard();
   }
 }
 
@@ -2873,6 +2932,7 @@ async function checkApiHealth() {
   try {
     const response = await fetch('/api/health', {
       headers: { Accept: 'application/json' },
+      cache: 'no-store',
     });
     if (!response.ok) {
       throw new Error(`Health check failed with HTTP ${response.status}`);
@@ -2889,6 +2949,233 @@ async function checkApiHealth() {
   } finally {
     apiHealthChecked = true;
     renderApiStatus();
+  }
+}
+
+const v7StorageKeys = Object.freeze({
+  role: 'aqarat-v7-account-role',
+  plan: 'aqarat-v7-selected-plan',
+  tasks: 'aqarat-v7-office-tasks',
+  notificationSettings: 'aqarat-v7-notification-settings',
+  language: 'aqarat-v7-language',
+});
+
+function readV7Storage(key, fallback) {
+  try {
+    const saved = localStorage.getItem(key);
+    return saved === null ? fallback : JSON.parse(saved);
+  } catch (error) {
+    console.warn(`Could not read ${key} from local storage:`, error);
+    return fallback;
+  }
+}
+
+function writeV7Storage(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch (error) {
+    console.error(`Could not save ${key} to local storage:`, error);
+    return false;
+  }
+}
+
+function formatV7Currency(value) {
+  return `${new Intl.NumberFormat('ar-SA', { maximumFractionDigits: 2 }).format(value)} ريال`;
+}
+
+function getV7LedgerItems() {
+  const kind = document.querySelector('[data-ledger-kind][aria-pressed="true"]')?.dataset.ledgerKind || 'all';
+  const status = document.getElementById('ledger-status-filter').value;
+  const city = document.getElementById('ledger-city-filter').value;
+  const category = document.getElementById('ledger-category-filter').value;
+  return ledgerItems.filter((item) => {
+    if (kind === 'offers' && String(item.item_type || '').includes('طلب')) return false;
+    if (kind === 'requests' && !String(item.item_type || '').includes('طلب')) return false;
+    if (status && String(item.status || '') !== status) return false;
+    if (city && String(item.location || '') !== city) return false;
+    if (category && String(item.asset_category || '') !== category) return false;
+    return true;
+  });
+}
+
+function updateLedgerFilterOptions(selectId, values, placeholder) {
+  const select = document.getElementById(selectId);
+  const selected = select.value;
+  const options = [...new Set(values.filter(Boolean).map(String))]
+    .sort((a, b) => a.localeCompare(b, 'ar'));
+  select.replaceChildren();
+  addSelectOption(select, '', placeholder);
+  for (const value of options) addSelectOption(select, value, value);
+  if (options.includes(selected)) select.value = selected;
+}
+
+function renderOfficeDashboard() {
+  updateLedgerFilterOptions('ledger-city-filter', ledgerItems.map((item) => item.location), 'كل المدن');
+  updateLedgerFilterOptions('ledger-category-filter', ledgerItems.map((item) => item.asset_category), 'كل الأنواع');
+  const items = getV7LedgerItems();
+  const totalValue = items.reduce((sum, item) => sum + Math.max(0, Number(item.price) || 0), 0);
+  const numberFormat = new Intl.NumberFormat('ar-SA');
+  document.getElementById('ledger-opportunity-count').textContent = numberFormat.format(items.length);
+  document.getElementById('ledger-opportunity-value').textContent = formatV7Currency(totalValue);
+  document.getElementById('ledger-opportunity-fee').textContent =
+    `${formatV7Currency(totalValue * 0.01)} (1%) / ${formatV7Currency(totalValue * 0.025)} (2.5%)`;
+
+  const chart = document.getElementById('ledger-monthly-chart');
+  chart.replaceChildren();
+  const now = new Date();
+  const months = Array.from({ length: 6 }, (_, index) =>
+    new Date(now.getFullYear(), now.getMonth() - 5 + index, 1),
+  );
+  const counts = months.map((month) => items.filter((item) => {
+    const date = new Date(item.created_at);
+    return Number.isFinite(date.getTime()) &&
+      date.getFullYear() === month.getFullYear() &&
+      date.getMonth() === month.getMonth();
+  }).length);
+  const maxCount = Math.max(1, ...counts);
+  months.forEach((month, index) => {
+    const column = document.createElement('div');
+    column.className = 'v7-chart-month';
+    const value = document.createElement('span');
+    value.textContent = numberFormat.format(counts[index]);
+    const bar = document.createElement('span');
+    bar.className = 'v7-chart-bar';
+    bar.style.height = `${Math.max(3, counts[index] / maxCount * 100)}%`;
+    bar.setAttribute('aria-hidden', 'true');
+    const label = document.createElement('span');
+    label.textContent = new Intl.DateTimeFormat('ar-SA', { month: 'short' }).format(month);
+    column.append(value, bar, label);
+    chart.append(column);
+  });
+
+  const recommendations = document.getElementById('ledger-recommendations');
+  recommendations.replaceChildren();
+  if (items.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'v7-empty';
+    empty.textContent = 'لا توجد سجلات مطابقة للفلاتر المحددة.';
+    recommendations.append(empty);
+  } else {
+    const list = document.createElement('ul');
+    for (const item of items.slice(0, 5)) {
+      const entry = document.createElement('li');
+      entry.textContent = `${item.title || 'فرصة بدون عنوان'} — ${item.location || 'مدينة غير محددة'} — ${item.asset_category || 'نوع غير محدد'}`;
+      list.append(entry);
+    }
+    recommendations.append(list);
+  }
+
+  const latestRequest = ledgerItems.find((item) => String(item.item_type || '').includes('طلب'));
+  const banner = document.getElementById('office-match-banner');
+  banner.replaceChildren(
+    document.createTextNode(latestRequest
+      ? `أحدث طلب مطابق: ${latestRequest.title || 'طلب بدون عنوان'} — ${latestRequest.location || 'موقع غير محدد'} `
+      : `طلبات مطابقة متاحة: ${ledgerItems.filter((item) => String(item.item_type || '').includes('طلب')).length} `),
+  );
+  const goToMarket = document.createElement('a');
+  goToMarket.href = '#market-section';
+  goToMarket.textContent = 'توجه';
+  banner.append(goToMarket);
+}
+
+function loadOfficeTasks() {
+  const tasks = readV7Storage(v7StorageKeys.tasks, []);
+  return Array.isArray(tasks)
+    ? tasks.filter((task) => task && typeof task.title === 'string')
+    : [];
+}
+
+function renderOfficeTasks() {
+  const host = document.getElementById('office-task-groups');
+  const tasks = loadOfficeTasks();
+  const today = new Date();
+  const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const groups = [
+    { title: 'مهام اليوم', select: (task) => !task.done && task.due === todayKey },
+    { title: 'مهام فائتة', select: (task) => !task.done && task.due && task.due < todayKey },
+    { title: 'مهام قادمة', select: (task) => !task.done && task.due && task.due > todayKey },
+    { title: 'مهام غير مرتبطة بموعد', select: (task) => !task.done && !task.due },
+    { title: 'مهام منجزة', select: (task) => task.done },
+  ];
+  host.replaceChildren();
+  for (const group of groups) {
+    const section = document.createElement('section');
+    section.className = 'v7-card';
+    const heading = document.createElement('h3');
+    heading.textContent = group.title;
+    const list = document.createElement('ul');
+    list.className = 'v7-task-list';
+    const matching = tasks.filter(group.select);
+    if (matching.length === 0) {
+      const empty = document.createElement('li');
+      empty.className = 'v7-empty';
+      empty.textContent = 'لا توجد مهام.';
+      list.append(empty);
+    }
+    for (const task of matching) {
+      const row = document.createElement('li');
+      const description = document.createElement('span');
+      description.textContent = `${task.title}${task.client ? ` — ${task.client}` : ''}${task.note ? ` (${task.note})` : ''}`;
+      const actions = document.createElement('span');
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'tool-button';
+      toggle.textContent = task.done ? 'إعادة فتح' : 'إنجاز';
+      toggle.addEventListener('click', () => {
+        const updated = loadOfficeTasks().map((entry) =>
+          entry.id === task.id ? { ...entry, done: !entry.done } : entry,
+        );
+        if (writeV7Storage(v7StorageKeys.tasks, updated)) renderOfficeTasks();
+      });
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'tool-button';
+      remove.textContent = 'حذف';
+      remove.addEventListener('click', () => {
+        const updated = loadOfficeTasks().filter((entry) => entry.id !== task.id);
+        if (writeV7Storage(v7StorageKeys.tasks, updated)) renderOfficeTasks();
+      });
+      actions.append(toggle, remove);
+      row.append(description, actions);
+      list.append(row);
+    }
+    section.append(heading, list);
+    host.append(section);
+  }
+}
+
+function getPosterText() {
+  const fields = [
+    ['العقار', 'poster-title'],
+    ['المدينة', 'poster-city'],
+    ['المخطط', 'poster-plan'],
+    ['البلوك', 'poster-block'],
+    ['رقم القطعة', 'poster-plot'],
+    ['المساحة', 'poster-area'],
+    ['الاستخدام', 'poster-use'],
+    ['آخر سومة', 'poster-bid'],
+    ['حد المالك المطلوب', 'poster-owner-price'],
+  ];
+  return [
+    'عقار صيدة | فرصة عقارية',
+    ...fields.map(([label, id]) => {
+      const value = document.getElementById(id).value.trim();
+      return value ? `${label}: ${value}${id === 'poster-area' ? ' م²' : ''}` : null;
+    }).filter(Boolean),
+    'للاستفسار، يرجى التواصل عبر القنوات الرسمية والتحقق من التفاصيل قبل أي التزام.',
+  ].join('\n');
+}
+
+async function copyV7Text(text, status, message) {
+  try {
+    await navigator.clipboard.writeText(text);
+    status.textContent = message;
+    status.dataset.state = 'success';
+  } catch (error) {
+    console.error('V7 clipboard operation failed:', error);
+    status.textContent = 'تعذر النسخ تلقائياً؛ حدّد النص وانسخه يدوياً.';
+    status.dataset.state = 'error';
   }
 }
 
@@ -3689,8 +3976,9 @@ document.querySelectorAll('[data-market-filter]').forEach((button) => {
   button.addEventListener('click', () => {
     selectedMarketFilter = button.dataset.marketFilter;
     document.querySelectorAll('[data-market-filter]').forEach((tab) => {
-      tab.classList.toggle('is-active', tab === button);
-      tab.setAttribute('aria-pressed', String(tab === button));
+      const active = tab.dataset.marketFilter === selectedMarketFilter;
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-pressed', String(active));
     });
     renderLedgerListings();
   });
@@ -3816,6 +4104,260 @@ for (const eventName of ['pointerup', 'pointercancel', 'lostpointercapture']) {
 document.getElementById('offer-ticker').addEventListener('click', (event) => {
   event.currentTarget.classList.toggle('is-paused');
 });
+
+const accountRoleSelect = document.getElementById('account-role');
+const savedRole = readV7Storage(v7StorageKeys.role, '');
+if ([...accountRoleSelect.options].some((option) => option.value === savedRole || option.textContent === savedRole)) {
+  accountRoleSelect.value = savedRole;
+}
+accountRoleSelect.addEventListener('change', () => {
+  writeV7Storage(v7StorageKeys.role, accountRoleSelect.value);
+});
+
+for (const button of document.querySelectorAll('[data-select-plan]')) {
+  button.addEventListener('click', () => {
+    const plan = button.dataset.selectPlan;
+    if (!writeV7Storage(v7StorageKeys.plan, plan)) return;
+    document.querySelectorAll('.v7-plan').forEach((card) => {
+      card.dataset.selected = String(card.dataset.plan === plan);
+    });
+    document.getElementById('account-action-status').textContent =
+      'تم حفظ اختيارك على هذا الجهاز فقط؛ لم يتم إنشاء اشتراك أو تحصيل دفعة.';
+  });
+}
+const selectedPlan = readV7Storage(v7StorageKeys.plan, '');
+document.querySelectorAll('.v7-plan').forEach((card) => {
+  card.dataset.selected = String(card.dataset.plan === selectedPlan);
+});
+
+document.getElementById('account-promo-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const code = document.getElementById('account-promo-code').value.trim();
+  const status = document.getElementById('account-promo-status');
+  status.textContent = code
+    ? 'لا يمكن اعتماد الرمز أو تطبيق الخصم قبل ربط خدمة التحقق والاشتراكات بالخادم.'
+    : 'أدخل كود الخصم أولاً.';
+  status.dataset.state = code ? 'pending' : 'error';
+});
+document.querySelectorAll('[data-account-action]').forEach((button) => {
+  button.addEventListener('click', () => {
+    document.getElementById('account-action-status').textContent =
+      `قسم ${button.textContent.trim()} يحتاج إلى حساب مسجل وخدمة خادمية؛ لم يتم حفظ بيانات إضافية.`;
+  });
+});
+document.getElementById('language-toggle').addEventListener('click', (event) => {
+  const button = event.currentTarget;
+  const english = button.getAttribute('aria-pressed') !== 'true';
+  button.setAttribute('aria-pressed', String(english));
+  writeV7Storage(v7StorageKeys.language, english ? 'en' : 'ar');
+  const navLabels = english
+    ? ['Office', 'Market', '+ Add', 'For you', 'Messages']
+    : ['المكتب', 'السوق', '+ إضافة', 'طلبات تهمك', 'المحادثات'];
+  document.querySelectorAll('.v7-bottom-nav a').forEach((link, index) => {
+    link.textContent = navLabels[index];
+  });
+  document.getElementById('account-action-status').textContent = english
+    ? 'Bottom navigation is in English; the rest of the application remains Arabic.'
+    : 'تمت إعادة شريط التنقل إلى العربية؛ بقية التطبيق ما زالت بالعربية.';
+});
+if (readV7Storage(v7StorageKeys.language, 'ar') === 'en') {
+  document.getElementById('language-toggle').click();
+}
+
+document.getElementById('office-share-link').addEventListener('click', async () => {
+  const url = `${window.location.origin}/#office-dashboard`;
+  await copyV7Text(url, document.getElementById('office-share-status'), 'تم نسخ رابط عرض المكتب العام.');
+});
+
+document.getElementById('office-task-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const title = document.getElementById('office-task-title').value.trim();
+  const task = {
+    id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+    title,
+    client: document.getElementById('office-task-client').value.trim(),
+    due: document.getElementById('office-task-due').value,
+    note: document.getElementById('office-task-note').value.trim(),
+    done: false,
+  };
+  if (writeV7Storage(v7StorageKeys.tasks, [...loadOfficeTasks(), task])) {
+    event.currentTarget.reset();
+    renderOfficeTasks();
+  }
+});
+renderOfficeTasks();
+
+for (const button of document.querySelectorAll('[data-ledger-kind]')) {
+  button.addEventListener('click', () => {
+    document.querySelectorAll('[data-ledger-kind]').forEach((tab) => {
+      const active = tab === button;
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-pressed', String(active));
+    });
+    renderOfficeDashboard();
+  });
+}
+for (const id of ['ledger-status-filter', 'ledger-city-filter', 'ledger-category-filter']) {
+  document.getElementById(id).addEventListener('change', renderOfficeDashboard);
+}
+
+document.getElementById('poster-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  document.getElementById('poster-preview').value = getPosterText();
+  document.getElementById('poster-status').textContent = 'تم إنشاء معاينة نصية محلية. راجع البيانات قبل مشاركتها.';
+});
+document.getElementById('poster-copy').addEventListener('click', () => {
+  const preview = document.getElementById('poster-preview');
+  if (!preview.value) {
+    document.getElementById('poster-status').textContent = 'أنشئ المعاينة أولاً.';
+    return;
+  }
+  copyV7Text(preview.value, document.getElementById('poster-status'), 'تم نسخ نص البوستر.');
+});
+document.getElementById('poster-print').addEventListener('click', () => {
+  if (!document.getElementById('poster-preview').value) {
+    document.getElementById('poster-status').textContent = 'أنشئ المعاينة أولاً.';
+    return;
+  }
+  document.body.classList.add('poster-print');
+  window.print();
+});
+window.addEventListener('afterprint', () => document.body.classList.remove('poster-print'));
+document.getElementById('poster-share').addEventListener('click', async () => {
+  const preview = document.getElementById('poster-preview');
+  const status = document.getElementById('poster-status');
+  if (!preview.value) {
+    status.textContent = 'أنشئ المعاينة أولاً.';
+    return;
+  }
+  if (typeof navigator.share !== 'function') {
+    await copyV7Text(preview.value, status, 'تم نسخ النص للمشاركة.');
+    return;
+  }
+  try {
+    await navigator.share({ title: 'عقار صيدة', text: preview.value });
+    status.textContent = 'تم فتح قائمة المشاركة.';
+  } catch (error) {
+    console.error('Poster sharing failed:', error);
+    status.textContent = 'تعذرت المشاركة من هذا الجهاز؛ يمكنك نسخ النص يدوياً.';
+    status.dataset.state = 'error';
+  }
+});
+
+document.getElementById('notification-settings').addEventListener('click', (event) => {
+  const button = event.currentTarget;
+  const enabled = button.getAttribute('aria-pressed') !== 'true';
+  button.setAttribute('aria-pressed', String(enabled));
+  writeV7Storage(v7StorageKeys.notificationSettings, enabled);
+  button.textContent = enabled ? '⚙️ إيقاف إعداد الإشعارات المحلية' : '⚙️ إعدادات الإشعارات';
+  document.getElementById('notification-status').textContent =
+    enabled
+      ? 'تم حفظ التفضيل محلياً؛ لا تُرسل إشعارات فعلية قبل تهيئة خدمة الخادم.'
+      : 'تم إيقاف التفضيل المحلي.';
+});
+document.getElementById('notification-settings').setAttribute(
+  'aria-pressed',
+  String(readV7Storage(v7StorageKeys.notificationSettings, false) === true),
+);
+if (readV7Storage(v7StorageKeys.notificationSettings, false) === true) {
+  document.getElementById('notification-settings').textContent = '⚙️ إيقاف إعداد الإشعارات المحلية';
+}
+for (const button of document.querySelectorAll('[data-notification-tab]')) {
+  button.addEventListener('click', () => {
+    document.querySelectorAll('[data-notification-tab]').forEach((tab) => {
+      const active = tab === button;
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-pressed', String(active));
+    });
+    document.getElementById('notification-list').textContent =
+      button.dataset.notificationTab === 'starred'
+        ? 'لا توجد إشعارات مميزة محفوظة.'
+        : 'لا توجد إشعارات محملة. ستظهر المطابقات عند تفعيل خدمة الإشعارات الخادمية.';
+  });
+}
+
+for (const button of document.querySelectorAll('[data-contact-tab]')) {
+  button.addEventListener('click', () => {
+    const conversations = button.dataset.contactTab === 'conversations';
+    document.getElementById('conversation-panel').hidden = !conversations;
+    document.getElementById('contacts-panel').hidden = conversations;
+    document.querySelectorAll('[data-contact-tab]').forEach((tab) => {
+      const active = tab === button;
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-pressed', String(active));
+    });
+  });
+}
+document.getElementById('contact-search').addEventListener('input', (event) => {
+  const query = event.currentTarget.value.trim();
+  if (!query) return;
+  const panel = document.getElementById('contacts-panel').hidden
+    ? document.getElementById('conversation-panel')
+    : document.getElementById('contacts-panel');
+  const empty = panel.querySelector('.v7-empty');
+  if (empty) empty.textContent = 'لا توجد بيانات مطابقة؛ لم يتم تحميل جهات اتصال إلى هذا العرض.';
+});
+document.querySelectorAll('[data-quick-reply]').forEach((button) => {
+  button.addEventListener('click', () => {
+    chatInput.value = button.dataset.quickReply;
+    chatInput.focus();
+    chatForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+});
+
+document.getElementById('market-type-filter').addEventListener('change', (event) => {
+  selectedMarketType = event.currentTarget.value;
+  renderLedgerListings();
+});
+document.getElementById('market-map-open').addEventListener('click', () => {
+  const host = document.getElementById('market-map-results');
+  const status = document.getElementById('market-map-status');
+  host.replaceChildren();
+  const located = ledgerItems.filter((item) =>
+    Number.isFinite(Number(item.latitude)) && Number.isFinite(Number(item.longitude)),
+  );
+  if (located.length === 0) {
+    status.textContent = 'لا توجد إحداثيات محفوظة للسجلات لعرضها على الخريطة.';
+    return;
+  }
+  for (const item of located.slice(0, 20)) {
+    const link = document.createElement('a');
+    link.className = 'v7-card';
+    link.href = `https://maps.google.com/?q=${encodeURIComponent(`${item.latitude},${item.longitude}`)}`;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = `${item.title || 'فرصة عقارية'} — ${item.location || 'موقع غير محدد'}`;
+    host.append(link);
+  }
+  status.textContent = `روابط خريطة لـ ${located.length} سجل؛ تفتح عند اختيار الرابط.`;
+});
+document.getElementById('market-use-location').addEventListener('click', () => {
+  const status = document.getElementById('market-map-status');
+  if (!navigator.geolocation) {
+    status.textContent = 'تحديد الموقع غير مدعوم في هذا المتصفح.';
+    status.dataset.state = 'error';
+    return;
+  }
+  status.textContent = 'بانتظار إذن الموقع من المتصفح...';
+  navigator.geolocation.getCurrentPosition(
+    ({ coords }) => {
+      marketOriginCoordinates = [coords.latitude, coords.longitude];
+      marketSort.value = 'nearest';
+      renderLedgerListings();
+      status.textContent = 'تم ترتيب النتائج حسب الأقرب إلى موقعك. لم تُرسل إحداثياتك إلى الخادم.';
+      status.dataset.state = 'success';
+    },
+    (error) => {
+      console.warn('Market location request failed:', error);
+      status.textContent = error.code === error.PERMISSION_DENIED
+        ? 'لم يُسمح بالوصول إلى موقعك؛ لم تُحفظ إحداثيات.'
+        : 'تعذر تحديد الموقع. أعد المحاولة أو استخدم فلتر المدينة.';
+      status.dataset.state = 'error';
+    },
+    { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
+  );
+});
+
 initializeAccessibilityTools();
 initializeGeography();
 restoreLiveRoomFromUrl();

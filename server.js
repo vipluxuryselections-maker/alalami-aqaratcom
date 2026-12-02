@@ -493,8 +493,19 @@ async function recordSecurityEvent(req, eventType, details = {}) {
 
 const io = new Server(server, {
   cors: {
-    origin: [...allowedOrigins],
+    origin: true,
     methods: ['GET', 'POST'],
+  },
+  allowRequest(request, callback) {
+    const origin = request.headers.origin;
+    const forwardedProtocol = request.headers['x-forwarded-proto'];
+    const protocol = typeof forwardedProtocol === 'string'
+      ? forwardedProtocol.split(',')[0].trim()
+      : request.socket.encrypted
+        ? 'https'
+        : 'http';
+    const requestOrigin = `${protocol}://${request.headers.host}`;
+    callback(null, !origin || origin === requestOrigin || allowedOrigins.has(origin));
   },
 });
 
@@ -505,7 +516,7 @@ app.use(
       directives: {
         styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
         fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-        connectSrc: ["'self'", 'https://api.open-meteo.com'],
+        connectSrc: ["'self'", 'ws:', 'wss:', 'https://api.open-meteo.com'],
         imgSrc: ["'self'", 'data:', 'blob:'],
         mediaSrc: ["'self'", 'blob:'],
       },
@@ -1084,7 +1095,10 @@ io.on('connection', (socket) => {
 });
 
 app.get('/api/health', (req, res) => {
-  res.json({ success: true, service: 'aqarat-app-api' });
+  res.set('Cache-Control', 'no-store').json({
+    success: true,
+    service: 'aqarat-app-api',
+  });
 });
 
 app.post('/api/live/rooms', (req, res) => {

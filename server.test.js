@@ -2,6 +2,8 @@
 
 const { after, before, test } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 process.env.NODE_ENV = 'test';
 process.env.COMPLIANCE_BYPASS_TOKEN = 'test-compliance-bypass-token';
 process.env.PLATFORM_ADMIN_TOKEN = 'test-platform-admin-token';
@@ -10,6 +12,42 @@ const { createFlexibleDeal, server: httpServer } = require('./server');
 
 let server;
 let baseUrl;
+
+test('V8 interface includes CSP-safe localized collaboration, calendar, amount and contact flows', () => {
+  const page = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+  const script = fs.readFileSync(path.join(__dirname, 'public', 'app.js'), 'utf8');
+  const ids = [...page.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
+  const duplicateIds = ids.filter((id, index) => ids.indexOf(id) !== index);
+
+  assert.deepEqual(duplicateIds, []);
+  for (const id of [
+    'connection-center',
+    'connection-participants',
+    'connection-summary',
+    'agenda-form',
+    'agenda-items',
+    'contacts-import-form',
+    'contacts-list',
+    'deal-signing-date-hijri',
+    'office-task-due-hijri',
+  ]) {
+    assert.ok(ids.includes(id), `Missing V8 element: ${id}`);
+  }
+  for (const language of ['ar', 'en', 'fr', 'es', 'tr', 'ur', 'zh']) {
+    assert.ok(page.includes(`value="${language}"`), `Missing language selector option: ${language}`);
+  }
+  assert.match(page, /<script src="\/app\.js" defer><\/script>/);
+  assert.doesNotMatch(page, /onclick=/i);
+  for (const helper of [
+    'function hijriToGregorianDate',
+    'function parseAmountInWords',
+    'function parseVCardContacts',
+    'function renderAgendaItems',
+    'function renderConnectionSummary',
+  ]) {
+    assert.ok(script.includes(helper), `Missing V8 behavior: ${helper}`);
+  }
+});
 
 before(async () => {
   server = httpServer;

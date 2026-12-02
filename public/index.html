@@ -414,6 +414,25 @@
         .v7-bottom-nav a:hover, .v7-bottom-nav a:focus-visible { background: #1e3a8a; outline: 2px solid #93c5fd; }
         .v7-bottom-nav a.add-link { background: #2563eb; color: white; }
         .v7-code-output { overflow-wrap: anywhere; }
+        .connection-engine { border-color: #4b6c9d; background: linear-gradient(145deg, #182f52, #17243a); }
+        .connection-tabs { display: flex; flex-wrap: wrap; gap: 7px; margin: 12px 0; }
+        .connection-tabs button[aria-selected="true"] { border-color: #93c5fd; background: #1e3a8a; }
+        .connection-panel[hidden] { display: none; }
+        .connection-actions, .connection-shortcuts { display: flex; flex-wrap: wrap; gap: 8px; }
+        .connection-actions button, .connection-shortcuts a { flex: 1 1 190px; text-align: center; }
+        .connection-breakdown { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+        .connection-breakdown > div { padding: 12px; border: 1px solid var(--border-color); border-radius: 10px; background: #0f172a; }
+        .connection-table-wrap { overflow-x: auto; margin: 12px 0; }
+        .connection-table { width: 100%; min-width: 620px; border-collapse: collapse; }
+        .connection-table th, .connection-table td { padding: 7px; border: 1px solid var(--border-color); text-align: right; }
+        .connection-table input, .connection-table select { min-width: 120px; }
+        .amount-words { margin: 7px 0 12px; padding: 10px; border-inline-start: 3px solid #60a5fa; background: rgb(15 23 42 / 70%); }
+        .amount-words output { display: block; color: #bfdbfe; overflow-wrap: anywhere; }
+        .v8-contact-list { display: grid; gap: 8px; max-height: 360px; overflow: auto; }
+        .v8-contact-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 9px; border-bottom: 1px solid var(--border-color); }
+        .agenda-entry { padding: 10px; border-bottom: 1px solid var(--border-color); }
+        .agenda-entry time { display: block; color: #93c5fd; }
+        [dir="ltr"] .connection-table th, [dir="ltr"] .connection-table td { text-align: left; }
         @media print {
             body { padding: 0; background: white; color: black; }
             .v7-bottom-nav, .v7-actions, .home-nav { display: none !important; }
@@ -461,6 +480,14 @@
             <div id="api-status" class="api-status" data-state="checking" role="status" aria-live="polite">
                 جارٍ الاتصال بالخادم
             </div>
+            <label class="language-picker" for="language-select-header">
+                <span class="sr-only">لغة الواجهة</span>
+                <select id="language-select-header" data-language-selector aria-label="لغة الواجهة">
+                    <option value="ar">العربية</option><option value="en">English</option>
+                    <option value="fr">Français</option><option value="es">Español</option>
+                    <option value="tr">Türkçe</option><option value="ur">اردو</option><option value="zh">中文</option>
+                </select>
+            </label>
         </header>
 
         <section class="utility-bar" aria-label="أدوات الوقت وإمكانية الوصول">
@@ -498,6 +525,77 @@
             <a href="#invite-section">دعوة جهات الاتصال</a>
             <a href="#contact-section">تواصل معنا</a>
         </nav>
+
+        <section class="section-box connection-engine v7-section" id="connection-center" aria-labelledby="connection-center-heading">
+            <p class="eyebrow">ANY-TO-ANY PARTNERSHIP</p>
+            <h2 id="connection-center-heading" data-i18n="connectionHeading">مركز الترابط الحي والملخص السريع</h2>
+            <p class="muted" data-i18n="connectionIntro">اختر العلاقة، ثم وزّع النسب من المتبقي بعد تثبيت نصيب المنصة والمالك. هذا ملخص حسابي محلي، وليس عقداً أو اعتماداً أو تحصيلاً.</p>
+            <div class="connection-tabs" role="tablist" aria-label="خطوات الترابط">
+                <button class="tool-button" type="button" role="tab" data-connection-tab="relationship" aria-selected="true">العلاقة والفرصة</button>
+                <button class="tool-button" type="button" role="tab" data-connection-tab="allocation" aria-selected="false">الحصص والأطراف</button>
+                <button class="tool-button" type="button" role="tab" data-connection-tab="summary" aria-selected="false">ملخص وانتقال</button>
+            </div>
+            <section class="connection-panel" data-connection-panel="relationship" role="tabpanel">
+                <label for="connection-relation">العلاقة بين الأطراف</label>
+                <select id="connection-relation">
+                    <option value="owner-owner">مالك ⇄ مالك</option>
+                    <option value="owner-investor">مالك ⇄ مستثمر</option>
+                    <option value="owner-developer">مالك ⇄ مطور</option>
+                    <option value="broker-marketer">وسيط ⇄ مسوق بعقد وساطة إضافي</option>
+                    <option value="developer-marketers">مطور ⇄ مسوقين بنسب</option>
+                    <option value="company-marketers">شركات ⇄ مسوقين بنسب</option>
+                    <option value="all-parties">جميع الأطراف معاً</option>
+                </select>
+                <div class="connection-breakdown">
+                    <div><strong>مسار التسويق</strong><p id="connection-route-label">عروض تسويق بنسب من الوسطاء</p></div>
+                    <div><strong>خيارات متاحة</strong><div id="connection-actions" class="connection-actions"></div></div>
+                </div>
+                <p id="connection-action-status" class="v7-status" role="status" aria-live="polite"></p>
+            </section>
+            <section class="connection-panel" data-connection-panel="allocation" role="tabpanel" hidden>
+                <div class="grid-two">
+                    <div><label for="connection-title">المشروع / العقار / الصفقة</label><input id="connection-title" maxlength="180"></div>
+                    <div><label for="connection-location">المدينة أو المركز</label><input id="connection-location" list="saudi-location-options" maxlength="150"></div>
+                    <div><label for="connection-price">قيمة الصفقة (ريال)</label><input id="connection-price" type="number" min="0" max="9999999999999.99" step="0.01" inputmode="decimal"></div>
+                    <div><label for="connection-rate">السعي التقديري (%)</label>
+                        <select id="connection-rate"><option value="1">1%</option><option value="2.5">2.5%</option><option value="5">5% للبيع الآجل</option></select>
+                    </div>
+                    <div><label for="connection-platform-share">حصة المنصة من إجمالي السعي (%)</label><input id="connection-platform-share" type="number" min="0" max="100" step="0.01" value="0"></div>
+                    <div><label for="connection-owner-share">حصة المالك الأعلى من إجمالي السعي (%)</label><input id="connection-owner-share" type="number" min="0" max="100" step="0.01" value="0"></div>
+                </div>
+                <div class="connection-table-wrap">
+                    <table class="connection-table">
+                        <thead><tr><th>الطرف</th><th>الصفة</th><th>نسبة من المتبقي (%)</th><th>المبلغ التقديري</th><th>إزالة</th></tr></thead>
+                        <tbody id="connection-participants"></tbody>
+                    </table>
+                </div>
+                <div class="v7-actions">
+                    <button class="secondary-button" id="connection-add-party" type="button">إضافة طرف</button>
+                    <button class="secondary-button" id="connection-equal-split" type="button">توزيع المتبقي بالتساوي</button>
+                    <button class="secondary-button" id="connection-lock-shares" type="button" aria-pressed="false">تثبيت نسب المنصة والمالك</button>
+                </div>
+                <div class="connection-breakdown" aria-live="polite">
+                    <div><strong>إجمالي السعي</strong><p id="connection-fee-total">0 ريال</p></div>
+                    <div><strong>حصة المنصة المحمية</strong><p id="connection-platform-total">0 ريال</p></div>
+                    <div><strong>حصة المالك المحمية</strong><p id="connection-owner-total">0 ريال</p></div>
+                    <div><strong>المتبقي للأطراف</strong><p id="connection-party-total">0 ريال</p></div>
+                </div>
+                <p id="connection-share-status" class="v7-status" role="status" aria-live="polite"></p>
+            </section>
+            <section class="connection-panel" data-connection-panel="summary" role="tabpanel" hidden>
+                <h3>الملخص السريع</h3>
+                <div id="connection-summary" class="v7-card" aria-live="polite">أدخل بيانات الفرصة والأطراف لعرض الملخص.</div>
+                <div class="connection-shortcuts">
+                    <a class="tool-button" href="#deal-room">توثيق العقد وخطاب البنك</a>
+                    <a class="tool-button" href="#live-section">اتصال مرئي / سمعي / نصي</a>
+                    <button class="tool-button" id="connection-review-deal" type="button">إغلاق / مراجعة الصفقة</button>
+                    <a class="tool-button" href="#market-section">السوق</a>
+                    <a class="tool-button" href="#office-ledger">الدفتر</a>
+                    <a class="tool-button" href="#account-section">حسابي</a>
+                </div>
+                <p id="connection-close-status" class="v7-status" role="status" aria-live="polite"></p>
+            </section>
+        </section>
 
         <section class="section-box ai-search" aria-label="البحث الذكي">
             <label for="ai-search-input">ابحث في السوق <span class="muted">(Ctrl/⌘ + K)</span></label>
@@ -572,18 +670,18 @@
 
         <section class="section-box about-grid" aria-label="نبذة المنصة ورؤيتها">
             <article id="about-section">
-                <h2>نبذة عنا | About Us</h2>
-                <p>منصة رقمية لعرض فرص العقارات والأصول وتسهيل الوصول إلى المعلومات المتاحة، مع إبقاء التحقق والتعاقد والقرارات المالية على عاتق الأطراف والجهات المختصة.</p>
+                <h2 data-i18n="aboutHeading">نبذة عنا | About Us</h2>
+                <p data-i18n="aboutText">منصة رقمية لعرض فرص العقارات والأصول وتسهيل الوصول إلى المعلومات المتاحة، مع إبقاء التحقق والتعاقد والقرارات المالية على عاتق الأطراف والجهات المختصة.</p>
                 <p lang="en" dir="ltr">A digital marketplace for discovering real-estate and asset opportunities. Listings are informational and require independent verification.</p>
             </article>
             <article>
-                <h2>الرؤية | Vision</h2>
-                <p>أن نسهّل الوصول المنظم إلى الفرص العقارية والاستثمارية، وندعم اتخاذ قرارات واعية مبنية على معلومات قابلة للتحقق.</p>
+                <h2 data-i18n="visionHeading">الرؤية | Vision</h2>
+                <p data-i18n="visionText">أن نسهّل الوصول المنظم إلى الفرص العقارية والاستثمارية، وندعم اتخاذ قرارات واعية مبنية على معلومات قابلة للتحقق.</p>
                 <p lang="en" dir="ltr">To make real-estate and investment opportunities easier to discover through clear, verifiable information.</p>
             </article>
             <article>
-                <h2>الهدف | Mission</h2>
-                <p>ربط أصحاب الفرص والمهتمين بها بأدوات رقمية مسؤولة، مع احترام الخصوصية والأنظمة المحلية.</p>
+                <h2 data-i18n="missionHeading">الهدف | Mission</h2>
+                <p data-i18n="missionText">ربط أصحاب الفرص والمهتمين بها بأدوات رقمية مسؤولة، مع احترام الخصوصية والأنظمة المحلية.</p>
                 <p lang="en" dir="ltr">Our mission is to connect opportunity owners and interested parties through responsible digital tools that respect privacy and local regulations.</p>
             </article>
         </section>
@@ -953,7 +1051,10 @@
                     <button class="market-tab is-active" data-market-filter="all" type="button">الكل</button>
                     <button class="market-tab" data-market-filter="request" type="button">الطلبات</button>
                     <button class="market-tab" data-market-filter="listing" type="button">الإعلانات</button>
+                    <button class="market-tab" data-market-filter="broker" type="button">عقارات الوسطاء</button>
                     <button class="market-tab" data-market-filter="owner" type="button">الملاك</button>
+                    <button class="market-tab" data-market-filter="developer" type="button">عقارات المطورين</button>
+                    <button class="market-tab" data-market-filter="broker-deal" type="button">صفقات الوسطاء</button>
                     <button class="market-tab" data-market-filter="opportunity" type="button">الفرص</button>
                     <button class="market-tab" data-market-filter="featured" type="button">المميزة</button>
                     <button class="market-tab" data-market-filter="favorites" type="button">المفضلة</button>
@@ -1034,7 +1135,7 @@
                 <p class="muted">مساحة إعداد محلية لعرض بيانات الصفقة على المالك والمشتري والسعاة عند استخدام الجهاز نفسه. لا تُرسل البيانات أو تُحفظ في الخادم، ولا تستبدل عقداً أو تحققاً نظامياً.</p>
                 <div class="grid-two">
                     <div><label for="deal-title">موضوع الصفقة</label><input id="deal-title" maxlength="200" placeholder="مثال: بيع أرض تجارية"></div>
-                    <div><label for="deal-location">الموقع</label><input id="deal-location" maxlength="150"></div>
+                    <div><label for="deal-location">الموقع</label><input id="deal-location" list="saudi-location-options" maxlength="150"></div>
                     <div><label for="deal-valuation">شركة التقييم العقاري وتاريخ التقرير (اختياري)</label><input id="deal-valuation" maxlength="200"></div>
                     <div><label for="deal-owner-name">المالك / البائع</label><input id="deal-owner-name" maxlength="120"></div>
                     <div><label for="deal-buyer-name">المشتري</label><input id="deal-buyer-name" maxlength="120"></div>
@@ -1056,8 +1157,12 @@
                         </select>
                     </div>
                     <div><label for="deal-platform-share">حصة المنصة من إجمالي السعي (%)</label><input id="deal-platform-share" type="number" min="0" max="100" step="0.01" value="0"></div>
-                    <div><label for="deal-signing-date">تاريخ التوقيع المتوقع</label><input id="deal-signing-date" type="date"></div>
+                    <div><label for="deal-owner-share">حصة المالك الأعلى من إجمالي السعي (%)</label><input id="deal-owner-share" type="number" min="0" max="100" step="0.01" value="0"></div>
+                    <div><label for="deal-signing-date">تاريخ التوقيع المتوقع (ميلادي)</label><input id="deal-signing-date" type="date"></div>
+                    <div><label for="deal-signing-date-hijri">تاريخ التوقيع المتوقع (هجري - أم القرى)</label><input id="deal-signing-date-hijri" type="text" inputmode="numeric" placeholder="1448-01-01" pattern="\d{4}-\d{2}-\d{2}"></div>
                 </div>
+                <button class="secondary-button" id="deal-lock-shares" type="button" aria-pressed="false">تثبيت نسب المنصة والمالك محلياً</button>
+                <p id="deal-share-lock-status" class="v7-status" role="status" aria-live="polite"></p>
                 <label for="deal-specifications">تفاصيل ومواصفات الصفقة وشروط الأطراف</label>
                 <textarea id="deal-specifications" maxlength="3000" rows="3" placeholder="المساحة، مواصفات الأصل، الشروط والملاحظات التي يرغب الأطراف بعرضها"></textarea>
                 <div class="deal-room-actions">
@@ -1072,6 +1177,7 @@
                 <div class="saei-live-view" aria-live="polite">
                     <span>إجمالي السعي التقديري:</span><strong id="deal-fee-total">0 ريال</strong>
                     <span>نصيب المنصة الموثق في المستند:</span><strong id="deal-platform-total">0 ريال (0%)</strong>
+                    <span>نصيب المالك الأعلى في المسودة:</span><strong id="deal-owner-total">0 ريال (0%)</strong>
                 </div>
                 <h4>توزيع السعي على السعاة</h4>
                 <p class="muted">النسب أدناه حصص من إجمالي السعي، بعد خصم حصة المنصة. أضف ساعياً واحداً على الأقل؛ يمكن توسيع الجدول حتى 100 وسيط.</p>
@@ -1272,14 +1378,15 @@
 
         <section class="section-box v7-section" id="account-section" aria-labelledby="account-heading">
             <p class="eyebrow">MY ACCOUNT</p>
-            <h2 id="account-heading">حسابي | My account</h2>
+            <h2 id="account-heading" data-i18n="accountHeading">حسابي | My account</h2>
             <p class="muted">إعدادات هذا العرض تحفظ محلياً على جهازك فقط. لا توجد هنا معالجة دفع أو تفعيل اشتراك.</p>
             <div class="grid-two">
                 <div>
                     <label for="account-role">الصفة</label>
                     <select id="account-role">
-                        <option>وسيط عقاري مرخص</option><option>مالك</option><option>مستثمر</option>
-                        <option>باحث عن عقار</option><option>شركة</option>
+                        <option>وسيط عقاري مرخص - فال</option><option>مسوق عقاري</option>
+                        <option>مستقل - وثيقة عمل حر</option><option>مالك</option><option>مستثمر</option>
+                        <option>مطور/منشأة</option><option>باحث عن عقار</option><option>شركة</option>
                     </select>
                 </div>
                 <div class="v7-card">
@@ -1325,12 +1432,18 @@
                 <button class="tool-button" type="button" data-account-action="search">سجل البحث</button>
                 <button class="tool-button" type="button" data-account-action="archive">الأرشيف</button>
                 <button class="tool-button" type="button" data-account-action="feedback">الاقتراحات والشكاوى</button>
-                <button class="tool-button" id="language-toggle" type="button" aria-pressed="false">العربية / English</button>
+                <label for="language-select-account">لغة الواجهة</label>
+                <select id="language-select-account" data-language-selector aria-label="لغة الواجهة">
+                    <option value="ar">العربية</option><option value="en">English</option>
+                    <option value="fr">Français</option><option value="es">Español</option>
+                    <option value="tr">Türkçe</option><option value="ur">اردو</option><option value="zh">中文</option>
+                </select>
+                <p class="footnote">المحول يترجم النصوص الأساسية فقط دون إرسال بياناتك إلى خدمة خارجية؛ يلزم إعداد ومراجعة ترجمات بقية الصفحات والقوالب.</p>
             </div>
             <p id="account-action-status" class="v7-status" role="status" aria-live="polite"></p>
             <p class="trust-notice">رخصة فال المعروضة: <strong>1100305757</strong>. عرض الرقم لا يعني التحقق من صاحبه أو صلاحية الترخيص.</p>
             <details>
-                <summary>السياسات والأحكام</summary>
+                <summary data-i18n="policiesHeading">السياسات والأحكام</summary>
                 <p><a href="/privacy.html">سياسة الخصوصية</a> · المعلومات المعروضة لا تنشئ عقداً أو التزاماً مالياً.</p>
             </details>
         </section>
@@ -1403,12 +1516,45 @@
                 <div class="grid-two">
                     <div><label for="office-task-title">المهمة</label><input id="office-task-title" maxlength="180" required></div>
                     <div><label for="office-task-client">الطلب / العميل المرتبط (اختياري)</label><input id="office-task-client" maxlength="120"></div>
-                    <div><label for="office-task-due">الموعد</label><input id="office-task-due" type="date"></div>
+                    <div><label for="office-task-due">الموعد الميلادي</label><input id="office-task-due" type="date"></div>
+                    <div><label for="office-task-due-hijri">الموعد الهجري (أم القرى)</label><input id="office-task-due-hijri" type="text" inputmode="numeric" placeholder="1448-01-01" pattern="\d{4}-\d{2}-\d{2}"></div>
                     <div><label for="office-task-note">ملاحظة</label><input id="office-task-note" maxlength="500"></div>
                 </div>
                 <button class="primary-button" type="submit">إضافة مهمة</button>
             </form>
             <div class="v7-grid" id="office-task-groups"></div>
+        </section>
+
+        <section class="section-box v7-section" id="smart-agenda" aria-labelledby="smart-agenda-heading">
+            <h2 id="smart-agenda-heading">جدول أعمالي الذكي</h2>
+            <p class="muted">المواعيد تحفظ محلياً. اختيار التاريخ الهجري يستخدم تقويم أم القرى المتاح في المتصفح، ويعرض المقابل الميلادي.</p>
+            <div class="v7-tabs" role="group" aria-label="نوع الاجتماع">
+                <a class="tool-button" href="#live-section">🎙️ صوتي</a>
+                <a class="tool-button" href="#live-section">🎥 مرئي</a>
+                <a class="tool-button" href="#conversations-section">✍️ نصي</a>
+            </div>
+            <form id="agenda-form">
+                <div class="grid-two">
+                    <div><label for="agenda-title">عنوان الموعد</label><input id="agenda-title" maxlength="180" required></div>
+                    <div><label for="agenda-period">التصنيف الزمني</label>
+                        <select id="agenda-period"><option value="daily">يومي</option><option value="weekly">أسبوعي</option><option value="monthly">شهري</option><option value="yearly">سنوي</option></select>
+                    </div>
+                    <div><label for="agenda-date-gregorian">التاريخ الميلادي</label><input id="agenda-date-gregorian" type="date" required></div>
+                    <div><label for="agenda-date-hijri">التاريخ الهجري (أم القرى)</label><input id="agenda-date-hijri" type="text" inputmode="numeric" placeholder="1448-01-01" pattern="\d{4}-\d{2}-\d{2}"></div>
+                    <div><label for="agenda-client">الطلب / العميل المرتبط</label><input id="agenda-client" maxlength="120"></div>
+                    <div><label for="agenda-note">ملاحظات</label><input id="agenda-note" maxlength="500"></div>
+                </div>
+                <button class="primary-button" type="submit">حفظ الموعد</button>
+            </form>
+            <div id="agenda-reminder" class="v7-status" role="status" aria-live="polite"></div>
+            <div class="v7-tabs" role="group" aria-label="تصفية جدول الأعمال">
+                <button class="tool-button is-active" type="button" data-agenda-period="all" aria-pressed="true">الكل</button>
+                <button class="tool-button" type="button" data-agenda-period="daily" aria-pressed="false">يومي</button>
+                <button class="tool-button" type="button" data-agenda-period="weekly" aria-pressed="false">أسبوعي</button>
+                <button class="tool-button" type="button" data-agenda-period="monthly" aria-pressed="false">شهري</button>
+                <button class="tool-button" type="button" data-agenda-period="yearly" aria-pressed="false">سنوي</button>
+            </div>
+            <div id="agenda-items" aria-live="polite"></div>
         </section>
 
         <section class="section-box v7-section" id="poster-generator" aria-labelledby="poster-heading">
@@ -1417,7 +1563,7 @@
             <form id="poster-form">
                 <div class="grid-two">
                     <div><label for="poster-title">عنوان العقار</label><input id="poster-title" maxlength="160" required></div>
-                    <div><label for="poster-city">المدينة</label><input id="poster-city" maxlength="100" required></div>
+                    <div><label for="poster-city">المدينة</label><input id="poster-city" list="saudi-location-options" maxlength="100" required></div>
                     <div><label for="poster-plan">المخطط</label><input id="poster-plan" maxlength="100"></div>
                     <div><label for="poster-block">البلوك</label><input id="poster-block" maxlength="60"></div>
                     <div><label for="poster-plot">رقم القطعة</label><input id="poster-plot" maxlength="60"></div>
@@ -1466,17 +1612,41 @@
                 </div>
             </div>
             <div id="contacts-panel" hidden>
-                <p class="v7-empty">لا توجد جهات اتصال محملة. لن يتم عرض بيانات شخصية دون صلاحيات مناسبة.</p>
+                <div class="grid-two">
+                    <form id="contact-add-form">
+                        <h3>إضافة جهة اتصال</h3>
+                        <label for="contact-name">الاسم</label><input id="contact-name" maxlength="120" required>
+                        <label for="contact-phone">رقم الهاتف</label><input id="contact-phone" type="tel" maxlength="30" required>
+                        <label for="contact-company">المنشأة (اختياري)</label><input id="contact-company" maxlength="120">
+                        <label for="contact-city">المدينة (اختياري)</label><input id="contact-city" list="saudi-location-options" maxlength="120">
+                        <label for="contact-group">المجموعة</label><input id="contact-group" maxlength="60" value="جهات الاتصال">
+                        <button class="secondary-button" type="submit">حفظ على هذا الجهاز</button>
+                    </form>
+                    <form id="contacts-import-form">
+                        <h3>استيراد vCard / CSV</h3>
+                        <label for="contacts-import-file">اختر ملفاً (بحد أقصى 1 ميغابايت)</label>
+                        <input id="contacts-import-file" type="file" accept=".vcf,.vcard,.csv,text/vcard,text/csv">
+                        <p class="footnote">تتم قراءة الملف محلياً فقط. لا رفع ولا إرسال جماعي. صلاحية الإدارة واستيراد جهات الغير تتطلب تحققاً خادمياً غير متاح هنا.</p>
+                        <button class="secondary-button" type="submit">استيراد جهات الاتصال</button>
+                        <p id="contacts-import-status" class="v7-status" role="status" aria-live="polite"></p>
+                    </form>
+                </div>
+                <label for="contact-group-filter">تصفية حسب المجموعة</label><select id="contact-group-filter"><option value="">كل المجموعات</option></select>
+                <div class="grid-two">
+                    <div><label for="contact-message-text">رسالة للفتح مع جهة واحدة (تراجع قبل الإرسال)</label><textarea id="contact-message-text" rows="3" maxlength="1000"></textarea></div>
+                    <div><p class="footnote">الإرسال متاح يدوياً لجهة واحدة عبر تطبيق المراسلة؛ لا توجد صلاحية إرسال جماعي.</p><button class="secondary-button" id="contact-message-selected" type="button">فتح رسالة للجهة المحددة</button></div>
+                </div>
+                <div id="contacts-list" class="v8-contact-list" aria-live="polite"><p class="v7-empty">لا توجد جهات اتصال محفوظة.</p></div>
             </div>
-            <p class="footnote">شارة فال واسم المنشأة والمدينة لا تعرض هنا لعدم وجود سجل اتصال متحقق منه.</p>
+            <p class="footnote">بيانات المنشأة والمدينة المستوردة غير موثقة. لا تُعرض شارة فال دون تحقق خادمي.</p>
         </section>
     </main>
     <nav class="v7-bottom-nav" aria-label="التنقل السفلي">
-        <a href="#office-dashboard">المكتب</a>
-        <a href="#market-section">السوق</a>
-        <a class="add-link" href="#listing-section">+ إضافة</a>
-        <a href="#notifications-section">طلبات تهمك</a>
-        <a href="#conversations-section">المحادثات</a>
+        <a href="#office-dashboard" data-i18n="navOffice">المكتب</a>
+        <a href="#market-section" data-i18n="navMarket">السوق</a>
+        <a class="add-link" href="#listing-section" data-i18n="navAdd">+ إضافة</a>
+        <a href="#notifications-section" data-i18n="navForYou">طلبات تهمك</a>
+        <a href="#conversations-section" data-i18n="navMessages">المحادثات</a>
     </nav>
     <footer class="site-footer">
         <span>© بورصة العالمي الدولية للأصول والعقارات VIP</span>

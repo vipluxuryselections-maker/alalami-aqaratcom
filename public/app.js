@@ -72,6 +72,9 @@ let accessibilityScale = 1;
 let staffAccessToken = null;
 let superAdminAccessToken = '';
 let weatherRequestSequence = 0;
+let saudiLocalities = [];
+let currentUiLanguage = 'ar';
+let hijriPartsFormatter = null;
 let liveRoomId = null;
 let liveSocket = null;
 let statusSocket = null;
@@ -114,12 +117,15 @@ const listingCategories = Object.freeze({
   'real-estate': [
     'فلل',
     'أراضي',
+    'أراضي خام',
+    'مخططات',
     'شقق',
     'دور',
     'كمباوند',
     'أبراج',
     'قصور',
     'عمائر',
+    'فنادق',
     'محلات',
     'أسواق تجارية',
     'مولات تجارية',
@@ -127,9 +133,15 @@ const listingCategories = Object.freeze({
     'شركات',
     'استراحات',
     'مزارع',
+    'مستودعات',
+    'مصانع',
+    'محطات وقود',
+    'مشاريع قائمة',
   ],
   asset: [
+    'أسهم',
     'ذهب',
+    'معادن ثمينة',
     'فضة',
     'نحاس',
     'حديد',
@@ -137,9 +149,25 @@ const listingCategories = Object.freeze({
     'ألمنيوم',
     'مستودع',
     'مصنع',
+    'محطة وقود',
+    'مشروع قائم',
     'بضائع مستوردة',
   ],
 });
+
+function getSaudiLocalityRecord(region, province, locality) {
+  const [name, latitude, longitude] = Array.isArray(locality)
+    ? locality
+    : [locality.name, locality.latitude, locality.longitude];
+  return {
+    name: String(name || ''),
+    latitude: Number(latitude),
+    longitude: Number(longitude),
+    region: region.name,
+    province: province.name,
+    label: `${region.name} / ${province.name} / ${name || ''}`,
+  };
+}
 
 function addSelectOption(select, value, label, dataset = {}) {
   const option = document.createElement('option');
@@ -171,9 +199,10 @@ function populateGeographyPicker(regionSelect, provinceSelect, citySelect, onCha
     const province = region?.provinces.find((entry) => entry.name === provinceSelect.value);
     citySelect.replaceChildren();
     for (const city of province?.localities ?? []) {
-      addSelectOption(citySelect, city.name, city.name, {
-        latitude: String(city.latitude),
-        longitude: String(city.longitude),
+      const locality = getSaudiLocalityRecord(region, province, city);
+      addSelectOption(citySelect, locality.name, locality.name, {
+        latitude: String(locality.latitude),
+        longitude: String(locality.longitude),
         region: region.name,
         province: province.name,
       });
@@ -211,19 +240,14 @@ function initializeGeography() {
     updateWeather,
   );
 
-  const allLocalities = window.SAUDI_REGIONS.flatMap((region) =>
+  saudiLocalities = window.SAUDI_REGIONS.flatMap((region) =>
     region.provinces.flatMap((province) =>
-      province.localities.map((locality) => ({
-        region: region.name,
-        province: province.name,
-        ...locality,
-        label: `${region.name} / ${province.name} / ${locality.name}`,
-      })),
+      province.localities.map((locality) => getSaudiLocalityRecord(region, province, locality)),
     ),
   );
   const locationOptions = document.getElementById('saudi-location-options');
   const seenLocationOptions = new Set();
-  for (const locality of allLocalities) {
+  for (const locality of saudiLocalities) {
     for (const value of [locality.label, locality.name, locality.province, locality.region]) {
       if (seenLocationOptions.has(value)) continue;
       seenLocationOptions.add(value);
@@ -234,7 +258,7 @@ function initializeGeography() {
   const selectMatchingLocation = (searchValue, regionSelect, provinceSelect, citySelect) => {
     const query = searchValue.trim();
     if (!query) return false;
-    const locality = allLocalities.find((entry) =>
+    const locality = saudiLocalities.find((entry) =>
       entry.label === query || entry.name === query,
     );
     if (locality) {
@@ -686,12 +710,20 @@ function renderLedgerListings() {
     price.textContent = `السعر: ${formatPrice.format(Number(item.price) || 0)} ريال`;
     const area = document.createElement('p');
     area.textContent = `المساحة: ${formatPrice.format(Number(item.area) || 0)} م²`;
+    const createdAt = item.created_at ? new Date(item.created_at) : null;
+    const createdDate = document.createElement('time');
+    if (createdAt && Number.isFinite(createdAt.getTime())) {
+      createdDate.dateTime = createdAt.toISOString();
+      createdDate.textContent = `تاريخ التسجيل: ${formatDualDate(createdAt)}`;
+    }
     const contactNote = document.createElement('p');
     contactNote.className = 'footnote';
     contactNote.textContent = 'بيانات التواصل خاصة؛ لا تُعرض قبل تسجيل الدخول والتحقق من الصلاحيات.';
     card.append(favorite, badge);
     if (badges.childElementCount > 0) card.append(badges);
-    card.append(title, location, price, area, contactNote);
+    card.append(title, location, price, area);
+    if (createdDate.textContent) card.append(createdDate);
+    card.append(contactNote);
     for (const media of item.media || []) {
       const mediaUrl = `/api/listing-media/${encodeURIComponent(media.id)}`;
       if (media.isPanorama && media.contentType.startsWith('image/')) {
@@ -961,22 +993,17 @@ function extractMapCoordinates(text) {
 
 function selectLocationFromText(text) {
   const regions = window.SAUDI_REGIONS;
-  const localityMatch = regions
-    .flatMap((region) =>
-      region.provinces.flatMap((province) =>
-        province.localities.map((locality) => ({ region, province, locality })),
-      ),
-    )
-    .sort((a, b) => b.locality.name.length - a.locality.name.length)
-    .find(({ locality }) => text.includes(locality.name));
+  const localityMatch = [...saudiLocalities]
+    .sort((a, b) => b.name.length - a.name.length)
+    .find((locality) => locality.name && text.includes(locality.name));
   if (localityMatch) {
-    listingRegionSelect.value = localityMatch.region.name;
+    listingRegionSelect.value = localityMatch.region;
     listingRegionSelect.dispatchEvent(new Event('change'));
-    listingProvinceSelect.value = localityMatch.province.name;
+    listingProvinceSelect.value = localityMatch.province;
     listingProvinceSelect.dispatchEvent(new Event('change'));
-    listingCitySelect.value = localityMatch.locality.name;
+    listingCitySelect.value = localityMatch.name;
     listingCitySelect.dispatchEvent(new Event('change'));
-    return localityMatch.locality.name;
+    return localityMatch.name;
   }
 
   const provinceMatch = regions
@@ -2548,21 +2575,34 @@ async function shareInvite() {
   }
 }
 
+function getIntlLocale() {
+  return ({
+    ar: 'ar-SA',
+    en: 'en-US',
+    fr: 'fr-FR',
+    es: 'es-ES',
+    tr: 'tr-TR',
+    ur: 'ur-PK',
+    zh: 'zh-CN',
+  })[currentUiLanguage] || 'ar-SA';
+}
+
 function updateLiveClock() {
   const now = new Date();
-  document.getElementById('live-clock').textContent = new Intl.DateTimeFormat('ar-SA', {
+  const locale = getIntlLocale();
+  document.getElementById('live-clock').textContent = new Intl.DateTimeFormat(locale, {
     timeZone: 'Asia/Riyadh',
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
   }).format(now);
-  const gregorian = new Intl.DateTimeFormat('ar-SA', {
+  const gregorian = new Intl.DateTimeFormat(locale, {
     timeZone: 'Asia/Riyadh',
     dateStyle: 'medium',
   }).format(now);
   let hijri = '';
   try {
-    hijri = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', {
+    hijri = new Intl.DateTimeFormat(`${locale}-u-ca-islamic-umalqura`, {
       timeZone: 'Asia/Riyadh',
       dateStyle: 'medium',
     }).format(now);
@@ -2956,6 +2996,7 @@ const v7StorageKeys = Object.freeze({
   role: 'aqarat-v7-account-role',
   plan: 'aqarat-v7-selected-plan',
   tasks: 'aqarat-v7-office-tasks',
+  agenda: 'aqarat-v8-smart-agenda',
   notificationSettings: 'aqarat-v7-notification-settings',
   language: 'aqarat-v7-language',
 });
@@ -3011,7 +3052,11 @@ function updateLedgerFilterOptions(selectId, values, placeholder) {
 }
 
 function renderOfficeDashboard() {
-  updateLedgerFilterOptions('ledger-city-filter', ledgerItems.map((item) => item.location), 'كل المدن');
+  updateLedgerFilterOptions(
+    'ledger-city-filter',
+    [...saudiLocalities.map((locality) => locality.name), ...ledgerItems.map((item) => item.location)],
+    'كل المدن',
+  );
   updateLedgerFilterOptions('ledger-category-filter', ledgerItems.map((item) => item.asset_category), 'كل الأنواع');
   const items = getV7LedgerItems();
   const totalValue = items.reduce((sum, item) => sum + Math.max(0, Number(item.price) || 0), 0);
@@ -3060,7 +3105,8 @@ function renderOfficeDashboard() {
     const list = document.createElement('ul');
     for (const item of items.slice(0, 5)) {
       const entry = document.createElement('li');
-      entry.textContent = `${item.title || 'فرصة بدون عنوان'} — ${item.location || 'مدينة غير محددة'} — ${item.asset_category || 'نوع غير محدد'}`;
+      const createdDate = item.created_at ? ` — ${formatDualDate(item.created_at)}` : '';
+      entry.textContent = `${item.title || 'فرصة بدون عنوان'} — ${item.location || 'مدينة غير محددة'} — ${item.asset_category || 'نوع غير محدد'}${createdDate}`;
       list.append(entry);
     }
     recommendations.append(list);
@@ -3116,7 +3162,10 @@ function renderOfficeTasks() {
     for (const task of matching) {
       const row = document.createElement('li');
       const description = document.createElement('span');
-      description.textContent = `${task.title}${task.client ? ` — ${task.client}` : ''}${task.note ? ` (${task.note})` : ''}`;
+      const dateSummary = task.due
+        ? ` — ${formatDualDate(task.due)}${task.dueHijri ? ` (${task.dueHijri} هـ)` : ''}`
+        : '';
+      description.textContent = `${task.title}${task.client ? ` — ${task.client}` : ''}${dateSummary}${task.note ? ` (${task.note})` : ''}`;
       const actions = document.createElement('span');
       const toggle = document.createElement('button');
       toggle.type = 'button';
@@ -3191,6 +3240,11 @@ function getDealPlatformShare() {
   return Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 0;
 }
 
+function getDealOwnerShare() {
+  const value = Number(document.getElementById('deal-owner-share').value);
+  return Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 0;
+}
+
 function getDealBrokerRows() {
   return [...document.querySelectorAll('#deal-brokers-body tr')].map((row) => ({
     row,
@@ -3206,12 +3260,15 @@ function getDealTotals(rate = Number(document.getElementById('deal-saei-rate').v
   const amount = Number.isFinite(price) && price > 0 ? price : 0;
   const fee = amount * (Number.isFinite(rate) ? rate : 0) / 100;
   const platformShare = getDealPlatformShare();
+  const ownerShare = getDealOwnerShare();
   return {
     amount,
     fee,
     platformShare,
     platformAmount: fee * platformShare / 100,
-    brokerShareTarget: Math.max(0, 100 - platformShare),
+    ownerShare,
+    ownerAmount: fee * ownerShare / 100,
+    brokerShareTarget: Math.max(0, 100 - platformShare - ownerShare),
   };
 }
 
@@ -3223,8 +3280,13 @@ function updateDealCalculations() {
   document.getElementById('deal-fee-total').textContent = formatDealCurrency(totals.fee);
   document.getElementById('deal-platform-total').textContent =
     `${formatDealCurrency(totals.platformAmount)} (${totals.platformShare}%)`;
+  document.getElementById('deal-owner-total').textContent =
+    `${formatDealCurrency(totals.ownerAmount)} (${totals.ownerShare}%)`;
   const brokerStatus = document.getElementById('deal-broker-status');
-  if (Math.abs(difference) <= 0.01) {
+  if (totals.platformShare + totals.ownerShare > 100) {
+    brokerStatus.textContent = 'مجموع حصتي المنصة والمالك يجب ألا يتجاوز 100% من السعي.';
+    brokerStatus.dataset.state = 'error';
+  } else if (Math.abs(difference) <= 0.01) {
     brokerStatus.textContent =
       `توزيع متوازن: حصة السعاة ${shareTotal.toFixed(2)}% من السعي، وحصة المنصة ${totals.platformShare.toFixed(2)}%.`;
     brokerStatus.dataset.state = 'success';
@@ -3254,6 +3316,8 @@ function renderDealShowcase() {
     ['قيمة الصفقة', formatDealCurrency(totals.amount)],
     ['نسبة السعي وإجماليه التقديري', `${Number(document.getElementById('deal-saei-rate').value)}% — ${formatDealCurrency(totals.fee)}`],
     ['حصة المنصة المدرجة في المسودة', `${totals.platformShare}% — ${formatDealCurrency(totals.platformAmount)}`],
+    ['حصة المالك الأعلى المدرجة في المسودة', `${totals.ownerShare}% — ${formatDealCurrency(totals.ownerAmount)}`],
+    ['تاريخ التوقيع المتوقع', formatDualDate(document.getElementById('deal-signing-date').value)],
   ];
   content.replaceChildren();
   for (const [label, value] of details) {
@@ -3344,10 +3408,10 @@ function distributeDealBrokerShares() {
 
 function getDealDocumentContext(rate) {
   const totals = getDealTotals(rate);
-  let allocated = 0;
+  let allocated = totals.platformAmount + totals.ownerAmount;
   const rows = getDealBrokerRows().map((broker, index, brokers) => {
     const amount = index === brokers.length - 1
-      ? Math.max(0, totals.fee - totals.platformAmount - allocated)
+      ? Math.max(0, totals.fee - allocated)
       : Math.round(totals.fee * broker.share / 100 * 100) / 100;
     allocated += amount;
     return { ...broker, amount };
@@ -3367,11 +3431,7 @@ function addMonthsToDate(dateValue, months) {
   const targetMonth = month - 1 + months;
   const lastDay = new Date(year, targetMonth + 1, 0).getDate();
   const date = new Date(year, targetMonth, Math.min(day, lastDay), 12);
-  return new Intl.DateTimeFormat('ar-SA', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  }).format(date);
+  return formatDualDate(date);
 }
 
 function buildDealDocument() {
@@ -3383,6 +3443,13 @@ function buildDealDocument() {
   const owner = document.getElementById('deal-owner-name').value.trim() || 'غير محدد';
   const buyer = document.getElementById('deal-buyer-name').value.trim() || 'غير محدد';
   const price = Number(document.getElementById('deal-price').value) || 0;
+  const initialTotals = getDealTotals(documentType === 'deferred' ? 5 : undefined);
+  if (initialTotals.platformShare + initialTotals.ownerShare > 100) {
+    const status = document.getElementById('deal-broker-status');
+    status.textContent = 'لا يمكن توليد المسودة قبل ضبط مجموع حصتي المنصة والمالك إلى 100% أو أقل.';
+    status.dataset.state = 'error';
+    return;
+  }
   let lines;
 
   if (documentType === 'deferred') {
@@ -3410,6 +3477,8 @@ function buildDealDocument() {
       ...installments,
       '',
       `السعي للجهة المنفذة بنسبة 5% من قيمة الصفقة: ${formatDealCurrency(totals.fee)}.`,
+      `حصة المنصة المدرجة في المسودة: ${totals.platformShare}% — ${formatDealCurrency(totals.platformAmount)}.`,
+      `حصة المالك الأعلى المدرجة في المسودة: ${totals.ownerShare}% — ${formatDealCurrency(totals.ownerAmount)}.`,
       'تحدد هوية الجهة المنفذة واستحقاق السعي وموعد سداده باتفاق مكتوب مستقل بين الأطراف.',
       '',
       'إقرار الأطراف:',
@@ -3444,6 +3513,7 @@ function buildDealDocument() {
       `قيمة الصفقة: ${formatDealCurrency(totals.amount)}`,
       `نسبة السعي المتفق عليها مبدئياً: ${Number(document.getElementById('deal-saei-rate').value)}% — إجمالي تقديري ${formatDealCurrency(totals.fee)}.`,
       `حصة المنصة الموثقة في هذه المسودة: ${totals.platformShare}% من السعي — ${formatDealCurrency(totals.platformAmount)}.`,
+      `حصة المالك الأعلى المدرجة في هذه المسودة: ${totals.ownerShare}% من السعي — ${formatDealCurrency(totals.ownerAmount)}.`,
       '',
       'بيانات السعاة وحصصهم من إجمالي السعي:',
       ...totals.rows.map((broker, index) =>
@@ -3465,8 +3535,23 @@ function buildDealDocument() {
 function initializeDealRoom() {
   const dateInput = document.getElementById('deal-signing-date');
   dateInput.value = getLocalDateValue();
+  syncDualDateInputs(dateInput, document.getElementById('deal-signing-date-hijri'));
+  const shareLockButton = document.getElementById('deal-lock-shares');
+  shareLockButton.addEventListener('click', () => {
+    const locked = shareLockButton.getAttribute('aria-pressed') !== 'true';
+    for (const id of ['deal-platform-share', 'deal-owner-share']) {
+      document.getElementById(id).readOnly = locked;
+    }
+    shareLockButton.setAttribute('aria-pressed', String(locked));
+    shareLockButton.textContent = locked
+      ? 'إلغاء تثبيت النسب المحلية'
+      : 'تثبيت نسب المنصة والمالك محلياً';
+    document.getElementById('deal-share-lock-status').textContent = locked
+      ? 'تم تثبيت القيم على هذا الجهاز فقط؛ لم يتم اعتمادها أو قفلها خادمياً.'
+      : 'أصبحت النسب قابلة للتعديل في هذه المسودة المحلية.';
+  });
   createDealBrokerRow();
-  for (const id of ['deal-price', 'deal-platform-share', 'deal-saei-rate']) {
+  for (const id of ['deal-price', 'deal-platform-share', 'deal-owner-share', 'deal-saei-rate']) {
     document.getElementById(id).addEventListener('input', updateDealCalculations);
     document.getElementById(id).addEventListener('change', updateDealCalculations);
   }
@@ -3483,6 +3568,8 @@ function initializeDealRoom() {
     'deal-buyer-name',
     'deal-executing-entity',
     'deal-sale-type',
+    'deal-signing-date',
+    'deal-signing-date-hijri',
   ]) {
     document.getElementById(id).addEventListener('input', () => {
       if (!document.getElementById('deal-showcase').hidden) renderDealShowcase();
@@ -4145,25 +4232,6 @@ document.querySelectorAll('[data-account-action]').forEach((button) => {
       `قسم ${button.textContent.trim()} يحتاج إلى حساب مسجل وخدمة خادمية؛ لم يتم حفظ بيانات إضافية.`;
   });
 });
-document.getElementById('language-toggle').addEventListener('click', (event) => {
-  const button = event.currentTarget;
-  const english = button.getAttribute('aria-pressed') !== 'true';
-  button.setAttribute('aria-pressed', String(english));
-  writeV7Storage(v7StorageKeys.language, english ? 'en' : 'ar');
-  const navLabels = english
-    ? ['Office', 'Market', '+ Add', 'For you', 'Messages']
-    : ['المكتب', 'السوق', '+ إضافة', 'طلبات تهمك', 'المحادثات'];
-  document.querySelectorAll('.v7-bottom-nav a').forEach((link, index) => {
-    link.textContent = navLabels[index];
-  });
-  document.getElementById('account-action-status').textContent = english
-    ? 'Bottom navigation is in English; the rest of the application remains Arabic.'
-    : 'تمت إعادة شريط التنقل إلى العربية؛ بقية التطبيق ما زالت بالعربية.';
-});
-if (readV7Storage(v7StorageKeys.language, 'ar') === 'en') {
-  document.getElementById('language-toggle').click();
-}
-
 document.getElementById('office-share-link').addEventListener('click', async () => {
   const url = `${window.location.origin}/#office-dashboard`;
   await copyV7Text(url, document.getElementById('office-share-status'), 'تم نسخ رابط عرض المكتب العام.');
@@ -4177,6 +4245,7 @@ document.getElementById('office-task-form').addEventListener('submit', (event) =
     title,
     client: document.getElementById('office-task-client').value.trim(),
     due: document.getElementById('office-task-due').value,
+    dueHijri: document.getElementById('office-task-due-hijri').value.trim(),
     note: document.getElementById('office-task-note').value.trim(),
     done: false,
   };
@@ -4289,13 +4358,7 @@ for (const button of document.querySelectorAll('[data-contact-tab]')) {
   });
 }
 document.getElementById('contact-search').addEventListener('input', (event) => {
-  const query = event.currentTarget.value.trim();
-  if (!query) return;
-  const panel = document.getElementById('contacts-panel').hidden
-    ? document.getElementById('conversation-panel')
-    : document.getElementById('contacts-panel');
-  const empty = panel.querySelector('.v7-empty');
-  if (empty) empty.textContent = 'لا توجد بيانات مطابقة؛ لم يتم تحميل جهات اتصال إلى هذا العرض.';
+  if (!document.getElementById('contacts-panel').hidden) renderV8Contacts();
 });
 document.querySelectorAll('[data-quick-reply]').forEach((button) => {
   button.addEventListener('click', () => {
@@ -4368,3 +4431,992 @@ updateLiveClock();
 window.setInterval(updateLiveClock, 1000);
 updateListingCategories();
 updateEstimate();
+
+const connectionRelationConfig = Object.freeze({
+  'owner-owner': {
+    route: 'تبادل عروض الملاك',
+    actions: ['عرض عقار أو صفقة جديدة', 'تبادل المعلومات بموافقة الأطراف'],
+  },
+  'owner-investor': {
+    route: 'فرص استثمار الملاك',
+    actions: ['عرض فرصة استثمارية', 'تبادل المعلومات بموافقة الأطراف'],
+  },
+  'owner-developer': {
+    route: 'تطوير مشاريع الملاك',
+    actions: ['عرض مشروع قابل للتطوير', 'طلب عرض من مطورين'],
+  },
+  'broker-marketer': {
+    route: 'عروض تسويق بنسب من الوسطاء',
+    actions: ['عرض عقد وساطة إضافي', 'عرض عقار أو صفقة جديدة'],
+  },
+  'developer-marketers': {
+    route: 'تسويق مشاريع المطورين بنسب',
+    actions: ['عرض مشروع مطور', 'إضافة مسوقين إلى مسودة التوزيع'],
+  },
+  'company-marketers': {
+    route: 'تسويق الشركات بنسب',
+    actions: ['عرض مشروع أو أصل للشركة', 'إضافة مسوقين إلى مسودة التوزيع'],
+  },
+  'all-parties': {
+    route: 'عرض موحد لجميع الأطراف',
+    actions: ['عرض مشروع أو عقار أو صفقة جديدة', 'تبادل المعلومات بموافقة الأطراف'],
+  },
+});
+let activeConnectionAction = '';
+let connectionPartyCounter = 0;
+let connectionSharesLocked = false;
+let activeAgendaPeriod = 'all';
+const v8ContactsStorageKey = 'aqarat-v8-local-contacts';
+
+function boundedPercent(input) {
+  const value = Number(input.value);
+  return Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 0;
+}
+
+function createConnectionPartyRow() {
+  const body = document.getElementById('connection-participants');
+  if (body.rows.length >= 100) {
+    document.getElementById('connection-share-status').textContent = 'الحد الأقصى للعرض المحلي 100 طرف.';
+    return;
+  }
+  connectionPartyCounter += 1;
+  const row = document.createElement('tr');
+  row.dataset.partyId = String(connectionPartyCounter);
+  const nameCell = document.createElement('td');
+  const name = document.createElement('input');
+  name.type = 'text';
+  name.maxLength = 100;
+  name.placeholder = 'اسم الطرف';
+  name.setAttribute('aria-label', 'اسم الطرف');
+  name.dataset.connectionPartyField = 'name';
+  name.addEventListener('input', renderConnectionSummary);
+  nameCell.append(name);
+
+  const roleCell = document.createElement('td');
+  const role = document.createElement('select');
+  role.setAttribute('aria-label', 'صفة الطرف');
+  role.dataset.connectionPartyField = 'role';
+  for (const value of ['وسيط', 'مسوق', 'مالك', 'مستثمر', 'مطور', 'شركة', 'ساعٍ', 'طرف آخر']) {
+    addSelectOption(role, value, value);
+  }
+  role.addEventListener('change', renderConnectionSummary);
+  roleCell.append(role);
+
+  const shareCell = document.createElement('td');
+  const share = document.createElement('input');
+  share.type = 'number';
+  share.min = '0';
+  share.max = '100';
+  share.step = '0.0001';
+  share.value = '0';
+  share.setAttribute('aria-label', 'نسبة الطرف من المتبقي');
+  share.dataset.connectionPartyField = 'share';
+  share.addEventListener('input', renderConnectionSummary);
+  shareCell.append(share);
+
+  const amountCell = document.createElement('td');
+  amountCell.dataset.connectionPartyAmount = '';
+  amountCell.textContent = '0 ريال';
+  const removeCell = document.createElement('td');
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.className = 'tool-button';
+  remove.textContent = 'إزالة';
+  remove.setAttribute('aria-label', 'إزالة الطرف');
+  remove.addEventListener('click', () => {
+    if (body.rows.length > 1) row.remove();
+    else {
+      name.value = '';
+      share.value = '0';
+    }
+    renderConnectionSummary();
+  });
+  removeCell.append(remove);
+  row.append(nameCell, roleCell, shareCell, amountCell, removeCell);
+  body.append(row);
+  renderConnectionSummary();
+}
+
+function getConnectionTotals() {
+  const price = Number(document.getElementById('connection-price').value);
+  const value = Number.isFinite(price) && price > 0 ? price : 0;
+  const rate = Number(document.getElementById('connection-rate').value);
+  const fee = value * (Number.isFinite(rate) ? rate : 0) / 100;
+  const platformShare = boundedPercent(document.getElementById('connection-platform-share'));
+  const ownerShare = boundedPercent(document.getElementById('connection-owner-share'));
+  const remainingPercent = Math.max(0, 100 - platformShare - ownerShare);
+  const platformAmount = fee * platformShare / 100;
+  const ownerAmount = fee * ownerShare / 100;
+  const partyPool = fee * remainingPercent / 100;
+  return { value, rate, fee, platformShare, ownerShare, remainingPercent, platformAmount, ownerAmount, partyPool };
+}
+
+function renderConnectionSummary() {
+  const totals = getConnectionTotals();
+  const rows = [...document.querySelectorAll('#connection-participants tr')];
+  const partyShareTotal = rows.reduce((sum, row) => {
+    const share = row.querySelector('[data-connection-party-field="share"]');
+    return sum + boundedPercent(share);
+  }, 0);
+  document.getElementById('connection-fee-total').textContent = formatV7Currency(totals.fee);
+  document.getElementById('connection-platform-total').textContent = formatV7Currency(totals.platformAmount);
+  document.getElementById('connection-owner-total').textContent = formatV7Currency(totals.ownerAmount);
+  document.getElementById('connection-party-total').textContent = formatV7Currency(totals.partyPool);
+
+  for (const row of rows) {
+    const share = boundedPercent(row.querySelector('[data-connection-party-field="share"]'));
+    row.querySelector('[data-connection-party-amount]').textContent =
+      formatV7Currency(totals.partyPool * share / 100);
+  }
+
+  const status = document.getElementById('connection-share-status');
+  const fixedTotal = totals.platformShare + totals.ownerShare;
+  if (fixedTotal > 100) {
+    status.textContent = 'مجموع حصتي المنصة والمالك لا يمكن أن يتجاوز 100% من السعي.';
+    status.dataset.state = 'error';
+  } else if (Math.abs(partyShareTotal - 100) > 0.01 && totals.remainingPercent > 0) {
+    status.textContent = `توزيع الأطراف ${partyShareTotal.toFixed(4)}% من المتبقي؛ المطلوب 100%. هذا تقدير محلي غير معتمد.`;
+    status.dataset.state = 'pending';
+  } else {
+    status.textContent = 'توزيع الأطراف متوازن حسابياً. النسب غير موثقة ولا تنشئ استحقاقاً.';
+    status.dataset.state = 'success';
+  }
+
+  const relation = document.getElementById('connection-relation');
+  const title = document.getElementById('connection-title').value.trim() || 'فرصة بدون عنوان';
+  const location = document.getElementById('connection-location').value.trim() || 'غير محدد';
+  const relationLabel = relation.selectedOptions[0]?.textContent || 'غير محددة';
+  const details = [
+    `العلاقة: ${relationLabel}`,
+    `المسار: ${document.getElementById('connection-route-label').textContent}`,
+    `الخيار: ${activeConnectionAction || 'اختر مساراً أعلاه'}`,
+    `الفرصة: ${title}`,
+    `الموقع: ${location}`,
+    `قيمة الصفقة: ${formatV7Currency(totals.value)}`,
+    `السعي التقديري: ${totals.rate}% — ${formatV7Currency(totals.fee)}`,
+    `حصة المنصة: ${totals.platformShare}% — ${formatV7Currency(totals.platformAmount)}`,
+    `حصة المالك الأعلى: ${totals.ownerShare}% — ${formatV7Currency(totals.ownerAmount)}`,
+  ];
+  for (const row of rows) {
+    const name = row.querySelector('[data-connection-party-field="name"]').value.trim() || 'طرف غير مسمى';
+    const role = row.querySelector('[data-connection-party-field="role"]').value;
+    const share = boundedPercent(row.querySelector('[data-connection-party-field="share"]'));
+    details.push(`${role} ${name}: ${share.toFixed(4)}% من المتبقي`);
+  }
+  document.getElementById('connection-summary').textContent = details.join(' · ');
+}
+
+function renderConnectionActions() {
+  const relation = document.getElementById('connection-relation').value;
+  const config = connectionRelationConfig[relation];
+  document.getElementById('connection-route-label').textContent = config.route;
+  const host = document.getElementById('connection-actions');
+  host.replaceChildren();
+  activeConnectionAction = '';
+  for (const action of config.actions) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'secondary-button';
+    button.textContent = action;
+    button.addEventListener('click', () => {
+      activeConnectionAction = action;
+      document.getElementById('connection-action-status').textContent =
+        `تم اختيار «${action}». هذه واجهة إعداد محلية ولا تنشر الفرصة أو تتبادل بيانات الأطراف.`;
+      renderConnectionSummary();
+    });
+    host.append(button);
+  }
+  config.actions[0] && (activeConnectionAction = config.actions[0]);
+  renderConnectionSummary();
+}
+
+function initializeConnectionCenter() {
+  for (const tab of document.querySelectorAll('[data-connection-tab]')) {
+    tab.addEventListener('click', () => {
+      for (const peer of document.querySelectorAll('[data-connection-tab]')) {
+        const active = peer === tab;
+        peer.setAttribute('aria-selected', String(active));
+        peer.classList.toggle('is-active', active);
+      }
+      for (const panel of document.querySelectorAll('[data-connection-panel]')) {
+        panel.hidden = panel.dataset.connectionPanel !== tab.dataset.connectionTab;
+      }
+      if (tab.dataset.connectionTab === 'summary') renderConnectionSummary();
+    });
+  }
+  document.getElementById('connection-relation').addEventListener('change', renderConnectionActions);
+  document.getElementById('connection-add-party').addEventListener('click', createConnectionPartyRow);
+  document.getElementById('connection-equal-split').addEventListener('click', () => {
+    const rows = [...document.querySelectorAll('#connection-participants tr')];
+    const each = rows.length > 0 ? 100 / rows.length : 0;
+    rows.forEach((row, index) => {
+      const share = index === rows.length - 1 ? 100 - each * index : each;
+      row.querySelector('[data-connection-party-field="share"]').value = share.toFixed(4);
+    });
+    renderConnectionSummary();
+  });
+  document.getElementById('connection-lock-shares').addEventListener('click', (event) => {
+    connectionSharesLocked = !connectionSharesLocked;
+    for (const id of ['connection-platform-share', 'connection-owner-share']) {
+      document.getElementById(id).readOnly = connectionSharesLocked;
+    }
+    event.currentTarget.setAttribute('aria-pressed', String(connectionSharesLocked));
+    event.currentTarget.textContent = connectionSharesLocked
+      ? 'إلغاء تثبيت النسب المحلية'
+      : 'تثبيت نسب المنصة والمالك';
+    document.getElementById('connection-share-status').textContent = connectionSharesLocked
+      ? 'تم تثبيت القيم في هذه الجلسة فقط، ولا يعني ذلك اعتمادها خادمياً.'
+      : 'يمكن تعديل نسب المسودة الآن.';
+  });
+  for (const id of ['connection-title', 'connection-location', 'connection-price', 'connection-rate', 'connection-platform-share', 'connection-owner-share']) {
+    const input = document.getElementById(id);
+    input.addEventListener('input', renderConnectionSummary);
+    input.addEventListener('change', renderConnectionSummary);
+  }
+  document.getElementById('connection-review-deal').addEventListener('click', () => {
+    const totals = getConnectionTotals();
+    const partyShareTotal = [...document.querySelectorAll('#connection-participants [data-connection-party-field="share"]')]
+      .reduce((sum, input) => sum + boundedPercent(input), 0);
+    if (totals.platformShare + totals.ownerShare > 100 ||
+        (totals.remainingPercent > 0 && Math.abs(partyShareTotal - 100) > 0.01)) {
+      document.getElementById('connection-close-status').textContent =
+        'تعذر نقل المسودة: راجع مجموع الحصص. لم يتم إغلاق أو تسجيل أي صفقة.';
+      return;
+    }
+    document.getElementById('deal-title').value = document.getElementById('connection-title').value.trim();
+    document.getElementById('deal-location').value = document.getElementById('connection-location').value.trim();
+    document.getElementById('deal-price').value = document.getElementById('connection-price').value;
+    document.getElementById('deal-saei-rate').value = document.getElementById('connection-rate').value;
+    document.getElementById('deal-platform-share').value = String(totals.platformShare);
+    document.getElementById('deal-owner-share').value = String(totals.ownerShare);
+    updateDealCalculations();
+    document.getElementById('connection-close-status').textContent =
+      'نُقلت القيم إلى غرفة الصفقة للمراجعة المحلية فقط. لا يوجد هنا توثيق أو إغلاق أو تحويل مالي.';
+    document.getElementById('deal-room').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  createConnectionPartyRow();
+  renderConnectionActions();
+}
+
+function getHijriDateParts(date) {
+  if (!hijriPartsFormatter) {
+    hijriPartsFormatter = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      timeZone: 'UTC',
+    });
+  }
+  const parts = Object.fromEntries(hijriPartsFormatter.formatToParts(date).map((part) => [part.type, part.value]));
+  return { year: Number(parts.year), month: Number(parts.month), day: Number(parts.day) };
+}
+
+function formatHijriInput(dateValue) {
+  if (!dateValue) return '';
+  const date = new Date(`${dateValue}T12:00:00Z`);
+  if (!Number.isFinite(date.getTime())) return '';
+  try {
+    const parts = getHijriDateParts(date);
+    return `${String(parts.year).padStart(4, '0')}-${String(parts.month).padStart(2, '0')}-${String(parts.day).padStart(2, '0')}`;
+  } catch (error) {
+    console.warn('Hijri date formatting is unavailable in this browser:', error);
+    return '';
+  }
+}
+
+function hijriToGregorianDate(value) {
+  const normalized = normalizeArabicDigits(String(value || '').trim());
+  const match = normalized.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return null;
+  const target = { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
+  if (target.year < 1300 || target.year > 1600 || target.month < 1 || target.month > 12 || target.day < 1 || target.day > 30) return null;
+  const startYear = target.year + 622 - Math.floor(target.year / 33);
+  const start = Date.UTC(startYear - 2, 0, 1, 12);
+  const end = Date.UTC(startYear + 2, 0, 1, 12);
+  try {
+    for (let timestamp = start; timestamp < end; timestamp += 86400000) {
+      const date = new Date(timestamp);
+      const parts = getHijriDateParts(date);
+      if (parts.year === target.year && parts.month === target.month && parts.day === target.day) {
+        return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`;
+      }
+    }
+  } catch (error) {
+    console.warn('Hijri date conversion is unavailable in this browser:', error);
+  }
+  return null;
+}
+
+function formatDualDate(value) {
+  if (!value) return 'غير محدد';
+  const date = value instanceof Date ? value : new Date(`${value}T12:00:00`);
+  if (!Number.isFinite(date.getTime())) return 'تاريخ غير صالح';
+  const gregorian = new Intl.DateTimeFormat(getIntlLocale(), {
+    calendar: 'gregory',
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  }).format(date);
+  const hijri = formatHijriInput(
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`,
+  );
+  return hijri ? `${gregorian} م / ${hijri} هـ (أم القرى)` : `${gregorian} م`;
+}
+
+function syncDualDateInputs(gregorianInput, hijriInput) {
+  if (!gregorianInput.dataset.dualDateBound) {
+    gregorianInput.addEventListener('change', () => {
+      hijriInput.value = formatHijriInput(gregorianInput.value);
+    });
+    hijriInput.addEventListener('change', () => {
+      const converted = hijriToGregorianDate(hijriInput.value);
+      if (!converted) {
+        hijriInput.setCustomValidity('أدخل تاريخاً هجرياً صحيحاً بصيغة YYYY-MM-DD.');
+        hijriInput.reportValidity();
+        return;
+      }
+      hijriInput.setCustomValidity('');
+      gregorianInput.value = converted;
+      gregorianInput.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    gregorianInput.dataset.dualDateBound = 'true';
+  }
+  hijriInput.value = formatHijriInput(gregorianInput.value);
+}
+
+function initializeDualDateControls() {
+  for (const [gregorianId, hijriId] of [
+    ['deal-signing-date', 'deal-signing-date-hijri'],
+    ['office-task-due', 'office-task-due-hijri'],
+    ['agenda-date-gregorian', 'agenda-date-hijri'],
+  ]) {
+    syncDualDateInputs(document.getElementById(gregorianId), document.getElementById(hijriId));
+  }
+}
+
+function loadAgendaItems() {
+  const items = readV7Storage(v7StorageKeys.agenda, []);
+  return Array.isArray(items) ? items.filter((item) => item && typeof item.title === 'string') : [];
+}
+
+function renderAgendaItems() {
+  const host = document.getElementById('agenda-items');
+  const items = loadAgendaItems()
+    .filter((item) => activeAgendaPeriod === 'all' || item.period === activeAgendaPeriod)
+    .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+  host.replaceChildren();
+  if (items.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'v7-empty';
+    empty.textContent = 'لا توجد مواعيد في هذا التصنيف.';
+    host.append(empty);
+    return;
+  }
+  const periodNames = { daily: 'يومي', weekly: 'أسبوعي', monthly: 'شهري', yearly: 'سنوي' };
+  for (const item of items) {
+    const entry = document.createElement('article');
+    entry.className = 'agenda-entry';
+    const title = document.createElement('strong');
+    title.textContent = item.title;
+    const date = document.createElement('time');
+    date.dateTime = item.date || '';
+    date.textContent = `${formatDualDate(item.date)}${item.hijri ? ` — ${item.hijri} هـ` : ''}`;
+    const detail = document.createElement('p');
+    detail.textContent = [
+      periodNames[item.period] || 'يومي',
+      item.client ? `العميل: ${item.client}` : '',
+      item.note || '',
+    ].filter(Boolean).join(' · ');
+    entry.append(title, date, detail);
+    host.append(entry);
+  }
+}
+
+function initializeAgenda() {
+  const dateInput = document.getElementById('agenda-date-gregorian');
+  dateInput.value = getLocalDateValue();
+  syncDualDateInputs(dateInput, document.getElementById('agenda-date-hijri'));
+  document.getElementById('agenda-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const item = {
+      id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+      title: document.getElementById('agenda-title').value.trim(),
+      period: document.getElementById('agenda-period').value,
+      date: dateInput.value,
+      hijri: document.getElementById('agenda-date-hijri').value.trim(),
+      client: document.getElementById('agenda-client').value.trim(),
+      note: document.getElementById('agenda-note').value.trim(),
+    };
+    if (writeV7Storage(v7StorageKeys.agenda, [...loadAgendaItems(), item])) {
+      event.currentTarget.reset();
+      dateInput.value = getLocalDateValue();
+      syncDualDateInputs(dateInput, document.getElementById('agenda-date-hijri'));
+      document.getElementById('agenda-reminder').textContent =
+        `تم حفظ تذكير محلي: ${item.title} — ${formatDualDate(item.date)}. Local reminder saved on this device.`;
+      renderAgendaItems();
+    }
+  });
+  for (const button of document.querySelectorAll('[data-agenda-period]')) {
+    button.addEventListener('click', () => {
+      activeAgendaPeriod = button.dataset.agendaPeriod;
+      for (const peer of document.querySelectorAll('[data-agenda-period]')) {
+        const active = peer === button;
+        peer.classList.toggle('is-active', active);
+        peer.setAttribute('aria-pressed', String(active));
+      }
+      renderAgendaItems();
+    });
+  }
+  renderAgendaItems();
+}
+
+function parseCsvRows(text) {
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let quoted = false;
+  for (let index = 0; index < text.length; index += 1) {
+    const character = text[index];
+    if (character === '"' && quoted && text[index + 1] === '"') {
+      cell += '"';
+      index += 1;
+    } else if (character === '"') {
+      quoted = !quoted;
+    } else if (character === ',' && !quoted) {
+      row.push(cell.trim());
+      cell = '';
+    } else if ((character === '\n' || character === '\r') && !quoted) {
+      if (character === '\r' && text[index + 1] === '\n') index += 1;
+      row.push(cell.trim());
+      if (row.some(Boolean)) rows.push(row);
+      row = [];
+      cell = '';
+    } else {
+      cell += character;
+    }
+  }
+  row.push(cell.trim());
+  if (row.some(Boolean)) rows.push(row);
+  if (quoted) throw new Error('ملف CSV يحتوي على حقل اقتباس غير مكتمل.');
+  return rows;
+}
+
+function parseVCardContacts(text, group) {
+  const unfolded = text.replace(/\r?\n[ \t]/g, '');
+  const cards = unfolded.split(/BEGIN:VCARD/i).slice(1);
+  return cards.map((card) => {
+    const lines = card.split(/\r?\n/);
+    const fields = {};
+    for (const line of lines) {
+      const match = line.match(/^(?:item\d+\.)?(FN|N|TEL|ORG|ADR)(?:;[^:]*)?:(.*)$/i);
+      if (!match) continue;
+      const key = match[1].toUpperCase();
+      if (fields[key]) continue;
+      fields[key] = match[2].replace(/\\([,;\\])/g, '$1').trim();
+    }
+    const address = fields.ADR ? fields.ADR.split(';') : [];
+    const structuredName = fields.N ? fields.N.split(';').filter(Boolean).reverse().join(' ') : '';
+    return {
+      name: fields.FN || structuredName,
+      phone: fields.TEL || '',
+      company: fields.ORG || '',
+      city: address[3] || '',
+      group,
+    };
+  }).filter((entry) => entry.name || entry.phone);
+}
+
+function parseCsvContacts(text, group) {
+  const rows = parseCsvRows(text.replace(/^\uFEFF/, ''));
+  if (rows.length === 0) return [];
+  const normalizeHeader = (value) => normalizeSearchText(value);
+  const headers = rows[0].map(normalizeHeader);
+  const findHeader = (aliases) => headers.findIndex((header) => aliases.some((alias) => header.includes(alias)));
+  const nameIndex = findHeader(['name', 'الاسم', 'جهة الاتصال', 'contact']);
+  const phoneIndex = findHeader(['phone', 'mobile', 'tel', 'الهاتف', 'الجوال', 'رقم']);
+  const hasHeader = nameIndex >= 0 || phoneIndex >= 0;
+  const column = (values, aliases, fallback) => {
+    const found = values.findIndex((header) => aliases.some((alias) => header.includes(alias)));
+    return found >= 0 ? found : fallback;
+  };
+  const indexes = hasHeader
+    ? {
+      name: column(headers, ['name', 'الاسم', 'جهة الاتصال', 'contact'], 0),
+      phone: column(headers, ['phone', 'mobile', 'tel', 'الهاتف', 'الجوال', 'رقم'], 1),
+      company: column(headers, ['company', 'organization', 'org', 'الشركة', 'المنشأة'], 2),
+      city: column(headers, ['city', 'المدينة'], 3),
+      group: column(headers, ['group', 'المجموعة'], -1),
+    }
+    : { name: 0, phone: 1, company: 2, city: 3, group: -1 };
+  const dataRows = hasHeader ? rows.slice(1) : rows;
+  return dataRows.map((entry) => ({
+    name: entry[indexes.name] || '',
+    phone: entry[indexes.phone] || '',
+    company: entry[indexes.company] || '',
+    city: entry[indexes.city] || '',
+    group: (indexes.group >= 0 && entry[indexes.group]) || group,
+  })).filter((entry) => entry.name || entry.phone);
+}
+
+function normalizeV8Contact(contact) {
+  const name = String(contact.name || '').trim().slice(0, 120);
+  const phone = String(contact.phone || '').trim().replace(/[^\d+]/g, '').slice(0, 24);
+  if (!name || !/^\+?\d{6,20}$/.test(phone)) return null;
+  return {
+    id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`,
+    name,
+    phone,
+    company: String(contact.company || '').trim().slice(0, 120),
+    city: String(contact.city || '').trim().slice(0, 100),
+    group: String(contact.group || 'جهات الاتصال').trim().slice(0, 60) || 'جهات الاتصال',
+  };
+}
+
+function getV8Contacts() {
+  const contacts = readV7Storage(v8ContactsStorageKey, []);
+  return Array.isArray(contacts) ? contacts.filter((contact) =>
+    contact && typeof contact.name === 'string' && typeof contact.phone === 'string',
+  ) : [];
+}
+
+function renderV8Contacts() {
+  const host = document.getElementById('contacts-list');
+  const contacts = getV8Contacts();
+  const search = normalizeSearchText(document.getElementById('contact-search').value);
+  const groupFilter = document.getElementById('contact-group-filter').value;
+  const groups = [...new Set(contacts.map((contact) => contact.group).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, 'ar'));
+  const filter = document.getElementById('contact-group-filter');
+  const selectedGroup = filter.value;
+  filter.replaceChildren();
+  addSelectOption(filter, '', 'كل المجموعات');
+  for (const group of groups) addSelectOption(filter, group, group);
+  if (groups.includes(selectedGroup)) filter.value = selectedGroup;
+  const visible = contacts.filter((contact) => {
+    const matchesText = normalizeSearchText([contact.name, contact.company, contact.city, contact.phone, contact.group].join(' ')).includes(search);
+    return matchesText && (!groupFilter || contact.group === groupFilter);
+  });
+  host.replaceChildren();
+  if (visible.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'v7-empty';
+    empty.textContent = contacts.length ? 'لا توجد جهات مطابقة للبحث أو المجموعة.' : 'لا توجد جهات اتصال محفوظة.';
+    host.append(empty);
+    return;
+  }
+  for (const contact of visible) {
+    const row = document.createElement('div');
+    row.className = 'v8-contact-row';
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.dataset.contactId = contact.id;
+    checkbox.setAttribute('aria-label', `تحديد جهة الاتصال ${contact.name}`);
+    const description = document.createElement('span');
+    description.textContent = `${contact.name} · ${contact.phone}${contact.company ? ` · ${contact.company}` : ''}${contact.city ? ` · ${contact.city}` : ''} · ${contact.group}`;
+    const waPhone = contact.phone.replace(/^\+/, '');
+    const message = document.createElement('a');
+    message.className = 'tool-button';
+    message.href = `https://wa.me/${encodeURIComponent(waPhone)}?text=${encodeURIComponent(document.getElementById('contact-message-text').value)}`;
+    message.target = '_blank';
+    message.rel = 'noopener noreferrer';
+    message.textContent = 'فتح محادثة';
+    row.append(checkbox, description, message);
+    host.append(row);
+  }
+}
+
+function initializeV8Contacts() {
+  document.getElementById('contact-group-filter').addEventListener('change', renderV8Contacts);
+  document.getElementById('contact-message-text').addEventListener('input', renderV8Contacts);
+  document.getElementById('contact-add-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const contact = normalizeV8Contact({
+      name: document.getElementById('contact-name').value,
+      phone: document.getElementById('contact-phone').value,
+      company: document.getElementById('contact-company').value,
+      city: document.getElementById('contact-city').value,
+      group: document.getElementById('contact-group').value,
+    });
+    if (!contact) {
+      document.getElementById('contacts-import-status').textContent = 'أدخل اسماً ورقم هاتف صحيحاً (6 إلى 20 رقماً).';
+      return;
+    }
+    const contacts = getV8Contacts();
+    if (contacts.length >= 1000) {
+      document.getElementById('contacts-import-status').textContent = 'وصلت إلى حد 1000 جهة اتصال على هذا الجهاز.';
+      return;
+    }
+    const updated = [...contacts, contact];
+    if (writeV7Storage(v8ContactsStorageKey, updated)) {
+      event.currentTarget.reset();
+      document.getElementById('contact-group').value = 'جهات الاتصال';
+      renderV8Contacts();
+    }
+  });
+  document.getElementById('contacts-import-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const file = document.getElementById('contacts-import-file').files[0];
+    const status = document.getElementById('contacts-import-status');
+    if (!file) {
+      status.textContent = 'اختر ملف vCard أو CSV أولاً.';
+      return;
+    }
+    if (file.size > 1024 * 1024) {
+      status.textContent = 'الملف يتجاوز الحد الأقصى 1 ميغابايت.';
+      return;
+    }
+    try {
+      const text = await file.text();
+      const imported = /\.vcf|\.vcard$/i.test(file.name)
+        ? parseVCardContacts(text, 'مستورد')
+        : parseCsvContacts(text, 'مستورد');
+      if (imported.length > 500) throw new Error('الملف يتجاوز حد 500 جهة.');
+      const existing = getV8Contacts();
+      const knownPhones = new Set(existing.map((contact) => contact.phone));
+      const normalized = [];
+      for (const entry of imported) {
+        const contact = normalizeV8Contact(entry);
+        if (!contact || knownPhones.has(contact.phone)) continue;
+        knownPhones.add(contact.phone);
+        normalized.push(contact);
+      }
+      if (existing.length + normalized.length > 1000) throw new Error('سيؤدي الاستيراد إلى تجاوز حد 1000 جهة.');
+      if (!normalized.length) throw new Error('لم يتم العثور على سجلات صالحة بأسماء وأرقام هواتف.');
+      if (writeV7Storage(v8ContactsStorageKey, [...existing, ...normalized])) {
+        status.textContent = `تم استيراد ${normalized.length} جهة محلياً؛ لم تُرفع البيانات ولم تُرسل رسائل.`;
+        event.currentTarget.reset();
+        renderV8Contacts();
+      } else {
+        status.textContent = 'تعذر حفظ جهات الاتصال محلياً. تحقق من مساحة التخزين في المتصفح.';
+      }
+    } catch (error) {
+      status.textContent = error instanceof Error ? error.message : 'تعذر قراءة ملف جهات الاتصال.';
+    }
+  });
+  document.getElementById('contact-message-selected').addEventListener('click', () => {
+    const selected = [...document.querySelectorAll('#contacts-list [data-contact-id]:checked')];
+    if (selected.length !== 1) {
+      document.getElementById('contacts-import-status').textContent = 'حدد جهة واحدة فقط؛ الإرسال الجماعي غير متاح.';
+      return;
+    }
+    const row = selected[0].closest('.v8-contact-row');
+    row?.querySelector('a')?.click();
+  });
+  renderV8Contacts();
+}
+
+const arabicNumberWords = Object.freeze({
+  units: ['', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة'],
+  teens: ['عشرة', 'أحد عشر', 'اثنا عشر', 'ثلاثة عشر', 'أربعة عشر', 'خمسة عشر', 'ستة عشر', 'سبعة عشر', 'ثمانية عشر', 'تسعة عشر'],
+  tens: ['', '', 'عشرون', 'ثلاثون', 'أربعون', 'خمسون', 'ستون', 'سبعون', 'ثمانون', 'تسعون'],
+  hundreds: ['', 'مائة', 'مائتان', 'ثلاثمائة', 'أربعمائة', 'خمسمائة', 'ستمائة', 'سبعمائة', 'ثمانمائة', 'تسعمائة'],
+});
+const englishNumberWords = Object.freeze({
+  units: ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'],
+  teens: ['ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'],
+  tens: ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'],
+});
+
+function underThousandArabic(value) {
+  const number = Math.floor(value);
+  if (number === 0) return 'صفر';
+  const parts = [];
+  const hundred = Math.floor(number / 100);
+  const remainder = number % 100;
+  if (hundred) parts.push(arabicNumberWords.hundreds[hundred]);
+  if (remainder >= 20) {
+    const unit = remainder % 10;
+    parts.push(`${unit ? `${arabicNumberWords.units[unit]} و` : ''}${arabicNumberWords.tens[Math.floor(remainder / 10)]}`);
+  } else if (remainder >= 10) {
+    parts.push(arabicNumberWords.teens[remainder - 10]);
+  } else if (remainder > 0) {
+    parts.push(arabicNumberWords.units[remainder]);
+  }
+  return parts.join(' و');
+}
+
+function integerToArabicWords(value) {
+  const number = Math.floor(value);
+  if (number === 0) return 'صفر';
+  const scales = [[1e12, 'تريليون'], [1e9, 'مليار'], [1e6, 'مليون'], [1e3, 'ألف']];
+  let remainder = number;
+  const parts = [];
+  for (const [scale, label] of scales) {
+    const group = Math.floor(remainder / scale);
+    if (group > 0) {
+      parts.push(`${underThousandArabic(group)} ${label}`);
+      remainder %= scale;
+    }
+  }
+  if (remainder > 0) parts.push(underThousandArabic(remainder));
+  return parts.join(' و');
+}
+
+function underThousandEnglish(value) {
+  const number = Math.floor(value);
+  if (number < 10) return englishNumberWords.units[number];
+  if (number < 20) return englishNumberWords.teens[number - 10];
+  const tens = englishNumberWords.tens[Math.floor(number / 10)];
+  const unit = number % 10;
+  if (number < 100) return unit ? `${tens}-${englishNumberWords.units[unit]}` : tens;
+  const remainder = number % 100;
+  return `${englishNumberWords.units[Math.floor(number / 100)]} hundred${remainder ? ` and ${underThousandEnglish(remainder)}` : ''}`;
+}
+
+function integerToEnglishWords(value) {
+  const number = Math.floor(value);
+  if (number === 0) return 'zero';
+  const scales = [[1e12, 'trillion'], [1e9, 'billion'], [1e6, 'million'], [1e3, 'thousand']];
+  let remainder = number;
+  const parts = [];
+  for (const [scale, label] of scales) {
+    const group = Math.floor(remainder / scale);
+    if (group > 0) {
+      parts.push(`${underThousandEnglish(group)} ${label}`);
+      remainder %= scale;
+    }
+  }
+  if (remainder > 0) parts.push(underThousandEnglish(remainder));
+  return parts.join(' ');
+}
+
+function parseArabicIntegerWords(text) {
+  let normalizedText = text;
+  arabicNumberWords.teens.forEach((word, index) => {
+    normalizedText = normalizedText.replaceAll(word, ` ${index + 10} `);
+  });
+  const unitMap = new Map();
+  for (let index = 1; index < arabicNumberWords.units.length; index += 1) {
+    unitMap.set(arabicNumberWords.units[index], index);
+  }
+  unitMap.set('صفر', 0);
+  arabicNumberWords.teens.forEach((word, index) => unitMap.set(word, index + 10));
+  arabicNumberWords.tens.forEach((word, index) => { if (word) unitMap.set(word, index * 10); });
+  arabicNumberWords.hundreds.forEach((word, index) => { if (word) unitMap.set(word, index * 100); });
+  const scales = new Map([['ألف', 1e3], ['مليون', 1e6], ['مليار', 1e9], ['تريليون', 1e12]]);
+  let total = 0;
+  let current = 0;
+  for (const rawToken of normalizedText.replace(/[،,.]/g, ' ').split(/\s+/).filter(Boolean)) {
+    if (rawToken === 'و') continue;
+    let token = rawToken;
+    if (!unitMap.has(token) && !scales.has(token) && token.startsWith('و')) token = token.slice(1);
+    if (/^\d+$/.test(token)) current += Number(token);
+    else if (unitMap.has(token)) current += unitMap.get(token);
+    else if (scales.has(token)) {
+      total += (current || 1) * scales.get(token);
+      current = 0;
+    } else if (token !== 'و') {
+      return null;
+    }
+  }
+  return total + current;
+}
+
+function parseEnglishIntegerWords(text) {
+  const dictionary = new Map();
+  englishNumberWords.units.forEach((word, index) => dictionary.set(word, index));
+  englishNumberWords.teens.forEach((word, index) => dictionary.set(word, index + 10));
+  englishNumberWords.tens.forEach((word, index) => { if (word) dictionary.set(word, index * 10); });
+  const scales = new Map([['thousand', 1e3], ['million', 1e6], ['billion', 1e9], ['trillion', 1e12]]);
+  let total = 0;
+  let current = 0;
+  for (const token of text.toLowerCase().replace(/-/g, ' ').split(/\s+/).filter(Boolean)) {
+    if (dictionary.has(token)) current += dictionary.get(token);
+    else if (token === 'hundred') current = (current || 1) * 100;
+    else if (scales.has(token)) {
+      total += (current || 1) * scales.get(token);
+      current = 0;
+    } else if (token !== 'and') return null;
+  }
+  return total + current;
+}
+
+function parseAmountInWords(text) {
+  const rawInput = String(text || '').split('·')[0]
+    .replace(/^(?:بالعربية|english):\s*/iu, '')
+    .trim();
+  const input = normalizeArabicDigits(rawInput);
+  if (!input) return null;
+  const numeric = input.replace(/[٬,\s]/g, '').replace(/٫/g, '.');
+  if (/^\d+(?:\.\d{1,2})?$/.test(numeric)) {
+    const parsed = Number(numeric);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  const arabicCurrencyIndex = input.search(/ريال/);
+  if (arabicCurrencyIndex >= 0) {
+    const wholeText = input.slice(0, arabicCurrencyIndex);
+    const fractionalText = input.slice(arabicCurrencyIndex).replace(/^ريال(?:اً)?/u, '').replace(/هللة.*$/u, '').replace(/^[\s،و]+/u, '');
+    const whole = parseArabicIntegerWords(wholeText);
+    const fractional = fractionalText ? parseArabicIntegerWords(fractionalText) : 0;
+    return whole === null || fractional === null ? null : whole + fractional / 100;
+  }
+  const englishCurrencyIndex = input.toLowerCase().search(/riyal/);
+  if (englishCurrencyIndex >= 0) {
+    const wholeText = input.slice(0, englishCurrencyIndex);
+    const fractionalText = input.slice(englishCurrencyIndex).replace(/^riyals?/i, '').replace(/halalas?.*$/i, '').replace(/^[\s,]+and\s+/i, '');
+    const whole = parseEnglishIntegerWords(wholeText);
+    const fractional = fractionalText ? parseEnglishIntegerWords(fractionalText) : 0;
+    return whole === null || fractional === null ? null : whole + fractional / 100;
+  }
+  return /[\u0600-\u06FF]/.test(input)
+    ? parseArabicIntegerWords(input)
+    : parseEnglishIntegerWords(input);
+}
+
+function formatAmountInWords(value) {
+  const roundedHalalas = Math.round(value * 100);
+  const whole = Math.floor(roundedHalalas / 100);
+  const fractional = roundedHalalas % 100;
+  const arabic = `${integerToArabicWords(whole)} ريال${fractional ? ` و${underThousandArabic(fractional)} هللة` : ''}`;
+  const english = `${integerToEnglishWords(whole)} riyals${fractional ? ` and ${integerToEnglishWords(fractional)} halalas` : ''}`;
+  return `بالعربية: ${arabic} · English: ${english}`;
+}
+
+function initializeAmountWords() {
+  const ids = [
+    'asset-price', 'asset-price-flex', 'custom-saei-flex', 'deal-price', 'connection-price',
+    'mortgage-price', 'poster-bid', 'poster-owner-price', 'listing-price', 'product-price',
+    'product-commission-value',
+  ];
+  for (const id of ids) {
+    const amountInput = document.getElementById(id);
+    if (!(amountInput instanceof HTMLInputElement) || amountInput.type !== 'number') continue;
+    const control = document.createElement('div');
+    control.className = 'amount-words';
+    const label = document.createElement('label');
+    const wordsInput = document.createElement('input');
+    wordsInput.type = 'text';
+    wordsInput.maxLength = 400;
+    wordsInput.autocomplete = 'off';
+    wordsInput.id = `${id}-words`;
+    label.htmlFor = wordsInput.id;
+    label.textContent = 'التفقيط (عربي / English) — اكتب رقماً أو مبلغاً مكتوباً';
+    const output = document.createElement('output');
+    output.setAttribute('aria-live', 'polite');
+    const updateWords = () => {
+      const value = Number(amountInput.value);
+      if (!amountInput.value || !Number.isFinite(value) || value < 0) {
+        output.textContent = '';
+        return;
+      }
+      wordsInput.value = formatAmountInWords(value);
+      output.textContent = wordsInput.value;
+    };
+    amountInput.addEventListener('input', updateWords);
+    amountInput.addEventListener('change', updateWords);
+    wordsInput.addEventListener('change', () => {
+      const value = parseAmountInWords(wordsInput.value);
+      if (value === null || value < 0 || value > 9999999999999.99) {
+        output.textContent = 'لم يتم التعرف على المبلغ؛ استخدم الأرقام أو صيغة تفقيط المبلغ المعروضة.';
+        return;
+      }
+      amountInput.value = String(value);
+      amountInput.dispatchEvent(new Event('input', { bubbles: true }));
+      amountInput.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    control.append(label, wordsInput, output);
+    amountInput.insertAdjacentElement('afterend', control);
+    updateWords();
+  }
+}
+
+const v8Translations = Object.freeze({
+  ar: {
+    navOffice: 'المكتب', navMarket: 'السوق', navAdd: '+ إضافة', navForYou: 'طلبات تهمك', navMessages: 'المحادثات',
+    accountHeading: 'حسابي | My account', connectionHeading: 'مركز الترابط الحي والملخص السريع',
+    connectionIntro: 'اختر العلاقة، ثم وزّع النسب من المتبقي بعد تثبيت نصيب المنصة والمالك. هذا ملخص حسابي محلي، وليس عقداً أو اعتماداً أو تحصيلاً.',
+    aboutHeading: 'نبذة عنا | About Us', aboutText: 'منصة رقمية لعرض فرص العقارات والأصول وتسهيل الوصول إلى المعلومات المتاحة، مع إبقاء التحقق والتعاقد والقرارات المالية على عاتق الأطراف والجهات المختصة.',
+    visionHeading: 'الرؤية | Vision', visionText: 'أن نسهّل الوصول المنظم إلى الفرص العقارية والاستثمارية، وندعم اتخاذ قرارات واعية مبنية على معلومات قابلة للتحقق.',
+    missionHeading: 'الهدف | Mission', missionText: 'ربط أصحاب الفرص والمهتمين بها بأدوات رقمية مسؤولة، مع احترام الخصوصية والأنظمة المحلية.',
+    policiesHeading: 'السياسات والأحكام',
+  },
+  en: {
+    navOffice: 'Office', navMarket: 'Market', navAdd: '+ Add', navForYou: 'For you', navMessages: 'Messages',
+    accountHeading: 'My account', connectionHeading: 'Live Any-to-Any Partnership Center',
+    connectionIntro: 'Choose a relationship and allocate the remainder after platform and owner shares. This is a local estimate, not a contract, approval, or payment.',
+    aboutHeading: 'About us', aboutText: 'A digital marketplace for real-estate and asset opportunities. Verification, contracting, and financial decisions remain the responsibility of the parties and relevant authorities.',
+    visionHeading: 'Vision', visionText: 'Make real-estate and investment opportunities easier to discover, supporting informed decisions based on verifiable information.',
+    missionHeading: 'Mission', missionText: 'Connect opportunity owners and interested parties through responsible digital tools that respect privacy and local regulations.',
+    policiesHeading: 'Policies and terms',
+  },
+  fr: {
+    navOffice: 'Bureau', navMarket: 'Marché', navAdd: '+ Ajouter', navForYou: 'Pour vous', navMessages: 'Messages',
+    accountHeading: 'Mon compte', connectionHeading: 'Centre de partenariat en direct',
+    connectionIntro: 'Choisissez une relation et répartissez le solde après les parts de la plateforme et du propriétaire. Estimation locale, sans valeur contractuelle ni paiement.',
+    aboutHeading: 'À propos', aboutText: 'Une place de marché numérique pour les opportunités immobilières et d’actifs. La vérification, les contrats et les décisions financières relèvent des parties et des autorités compétentes.',
+    visionHeading: 'Vision', visionText: 'Faciliter la découverte des opportunités immobilières et d’investissement grâce à des informations vérifiables.',
+    missionHeading: 'Mission', missionText: 'Relier les propriétaires d’opportunités aux personnes intéressées avec des outils responsables respectant la confidentialité et les règles locales.',
+    policiesHeading: 'Politiques et conditions',
+  },
+  es: {
+    navOffice: 'Oficina', navMarket: 'Mercado', navAdd: '+ Añadir', navForYou: 'Para ti', navMessages: 'Mensajes',
+    accountHeading: 'Mi cuenta', connectionHeading: 'Centro de colaboración en directo',
+    connectionIntro: 'Elige una relación y distribuye el saldo después de las participaciones de la plataforma y del propietario. Es una estimación local, no un contrato, aprobación ni pago.',
+    aboutHeading: 'Acerca de nosotros', aboutText: 'Mercado digital de oportunidades inmobiliarias y de activos. La verificación, los contratos y las decisiones financieras corresponden a las partes y a las autoridades competentes.',
+    visionHeading: 'Visión', visionText: 'Facilitar el acceso a oportunidades inmobiliarias y de inversión con información verificable para tomar decisiones informadas.',
+    missionHeading: 'Misión', missionText: 'Conectar a los propietarios de oportunidades con las personas interesadas mediante herramientas responsables que respeten la privacidad y la normativa local.',
+    policiesHeading: 'Políticas y condiciones',
+  },
+  tr: {
+    navOffice: 'Ofis', navMarket: 'Pazar', navAdd: '+ Ekle', navForYou: 'Size özel', navMessages: 'Mesajlar',
+    accountHeading: 'Hesabım', connectionHeading: 'Canlı iş birliği merkezi',
+    connectionIntro: 'İlişkiyi seçin; platform ve malik paylarından sonra kalanı dağıtın. Bu yerel bir tahmindir; sözleşme, onay veya ödeme değildir.',
+    aboutHeading: 'Hakkımızda', aboutText: 'Gayrimenkul ve varlık fırsatları için dijital pazar yeri. Doğrulama, sözleşme ve finansal kararlar tarafların ve ilgili makamların sorumluluğundadır.',
+    visionHeading: 'Vizyon', visionText: 'Doğrulanabilir bilgilerle gayrimenkul ve yatırım fırsatlarına erişimi kolaylaştırmak.',
+    missionHeading: 'Misyon', missionText: 'Fırsat sahiplerini ilgili kişilerle gizliliğe ve yerel kurallara saygılı dijital araçlarla buluşturmak.',
+    policiesHeading: 'Politikalar ve koşullar',
+  },
+  ur: {
+    navOffice: 'دفتر', navMarket: 'مارکیٹ', navAdd: '+ شامل کریں', navForYou: 'آپ کے لیے', navMessages: 'پیغامات',
+    accountHeading: 'میرا اکاؤنٹ', connectionHeading: 'براہِ راست شراکت مرکز',
+    connectionIntro: 'تعلق منتخب کریں اور پلیٹ فارم و مالک کے حصوں کے بعد باقی تقسیم کریں۔ یہ مقامی تخمینہ ہے، معاہدہ، منظوری یا ادائیگی نہیں۔',
+    aboutHeading: 'ہمارے بارے میں', aboutText: 'جائیداد اور اثاثوں کے مواقع کے لیے ایک ڈیجیٹل مارکیٹ۔ تصدیق، معاہدے اور مالی فیصلے متعلقہ فریقوں اور حکام کی ذمہ داری ہیں۔',
+    visionHeading: 'تصور', visionText: 'قابلِ تصدیق معلومات کے ذریعے جائیداد اور سرمایہ کاری کے مواقع تک رسائی آسان بنانا۔',
+    missionHeading: 'مشن', missionText: 'رازداری اور مقامی ضوابط کا احترام کرنے والے ذمہ دار ڈیجیٹل ذرائع سے مواقع کے مالکان اور دلچسپی رکھنے والوں کو جوڑنا۔',
+    policiesHeading: 'پالیسیاں اور شرائط',
+  },
+  zh: {
+    navOffice: '办公室', navMarket: '市场', navAdd: '+ 添加', navForYou: '为你推荐', navMessages: '消息',
+    accountHeading: '我的账户', connectionHeading: '实时合作中心',
+    connectionIntro: '选择合作关系，并在平台与业主份额后分配余额。此处仅为本地估算，不构成合同、批准或付款。',
+    aboutHeading: '关于我们', aboutText: '用于展示房地产和资产机会的数字市场。核验、签约和财务决策由相关各方及主管机构负责。',
+    visionHeading: '愿景', visionText: '通过可核验的信息，让房地产和投资机会更容易被发现并支持审慎决策。',
+    missionHeading: '使命', missionText: '以尊重隐私和当地法规的数字工具连接机会所有者与相关方。',
+    policiesHeading: '政策与条款',
+  },
+});
+
+function applyV8Language(language) {
+  const selectedLanguage = Object.hasOwn(v8Translations, language) ? language : 'ar';
+  currentUiLanguage = selectedLanguage;
+  document.documentElement.lang = selectedLanguage;
+  document.documentElement.dir = ['ar', 'ur'].includes(selectedLanguage) ? 'rtl' : 'ltr';
+  for (const selector of document.querySelectorAll('[data-language-selector]')) {
+    selector.value = selectedLanguage;
+  }
+  const translations = v8Translations[selectedLanguage];
+  for (const element of document.querySelectorAll('[data-i18n]')) {
+    const translation = translations[element.dataset.i18n];
+    if (translation) element.textContent = translation;
+  }
+  updateLiveClock();
+}
+
+function initializeV8Languages() {
+  const savedLanguage = readV7Storage(v7StorageKeys.language, 'ar');
+  applyV8Language(savedLanguage);
+  for (const selector of document.querySelectorAll('[data-language-selector]')) {
+    selector.addEventListener('change', () => {
+      const language = selector.value;
+      applyV8Language(language);
+      writeV7Storage(v7StorageKeys.language, language);
+    });
+  }
+}
+
+initializeConnectionCenter();
+initializeDualDateControls();
+initializeAgenda();
+initializeV8Contacts();
+initializeAmountWords();
+initializeV8Languages();

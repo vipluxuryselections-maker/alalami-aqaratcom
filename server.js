@@ -61,6 +61,28 @@ let securityEmailConfigurationWarningLogged = false;
 const staffSessionLifetimeMs = 8 * 60 * 60 * 1000;
 const liveRooms = new Map();
 const liveRoomLifetimeMs = 2 * 60 * 60 * 1000;
+function readSharePolicyPercent(name, fallback) {
+  const raw = process.env[name];
+  const value = raw === undefined ? fallback : Number(raw);
+  if (
+    !Number.isFinite(value) ||
+    value < 0 ||
+    value > 100 ||
+    Math.abs(value * 100 - Math.round(value * 100)) > 1e-8
+  ) {
+    throw new Error(`${name} must be a percentage from 0 to 100 with at most two decimals.`);
+  }
+  return value;
+}
+
+const dealSharePolicy = Object.freeze({
+  platformSharePercent: readSharePolicyPercent('DEAL_PLATFORM_SHARE_PERCENT', 50),
+  ownerSharePercent: readSharePolicyPercent('DEAL_OWNER_SHARE_PERCENT', 0),
+});
+if (dealSharePolicy.platformSharePercent + dealSharePolicy.ownerSharePercent > 100) {
+  throw new Error('DEAL_PLATFORM_SHARE_PERCENT and DEAL_OWNER_SHARE_PERCENT cannot total more than 100.');
+}
+
 const staffPermissionNames = Object.freeze([
   'reviewListings',
   'manageRequests',
@@ -341,6 +363,9 @@ async function initializeSuperAppTables() {
       price NUMERIC(15, 2) NOT NULL,
       saei_amount NUMERIC(15, 2) NOT NULL,
       platform_share NUMERIC(15, 2) NOT NULL,
+      platform_share_percent NUMERIC(5, 2) NOT NULL DEFAULT 50,
+      owner_share NUMERIC(15, 2) NOT NULL DEFAULT 0,
+      owner_share_percent NUMERIC(5, 2) NOT NULL DEFAULT 0,
       broker_shares JSONB NOT NULL,
       unassigned_broker_share NUMERIC(15, 2) NOT NULL,
       status VARCHAR(50) NOT NULL,
@@ -366,6 +391,12 @@ async function initializeSuperAppTables() {
   await databasePool.query(
     'ALTER TABLE office_ledger ADD COLUMN IF NOT EXISTS contact_phone VARCHAR(50)',
   );
+  await databasePool.query(`
+    ALTER TABLE deals
+      ADD COLUMN IF NOT EXISTS platform_share_percent NUMERIC(5, 2) NOT NULL DEFAULT 50,
+      ADD COLUMN IF NOT EXISTS owner_share NUMERIC(15, 2) NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS owner_share_percent NUMERIC(5, 2) NOT NULL DEFAULT 0
+  `);
   await databasePool.query(`
     ALTER TABLE job_applications
       ADD COLUMN IF NOT EXISTS resume_name VARCHAR(160),
@@ -812,12 +843,27 @@ function calculateDistribution(totalHalalas) {
   };
 }
 
+function isValidDealSharePolicy(policy) {
+  const isPercentage = (value) =>
+    Number.isFinite(value) &&
+    value >= 0 &&
+    value <= 100 &&
+    Math.abs(value * 100 - Math.round(value * 100)) <= 1e-8;
+  return (
+    policy !== null &&
+    typeof policy === 'object' &&
+    isPercentage(policy.platformSharePercent) &&
+    isPercentage(policy.ownerSharePercent) &&
+    policy.platformSharePercent + policy.ownerSharePercent <= 100
+  );
+}
+
 function createFlexibleDeal({
   assetType,
   price,
   brokerIds,
   customSaeiAmount,
-}) {
+}, sharePolicy = dealSharePolicy) {
   const priceHalalas = parseAmountInHalalas(price);
   const hasCustomSaei = customSaeiAmount !== undefined && customSaeiAmount !== null;
   const customSaeiHalalas = hasCustomSaei
@@ -834,7 +880,8 @@ function createFlexibleDeal({
     !Object.hasOwn(defaultSaeiRates, assetType) ||
     priceHalalas === null ||
     (hasCustomSaei && customSaeiHalalas === null) ||
-    !validBrokerIds
+    !validBrokerIds ||
+    !isValidDealSharePolicy(sharePolicy)
   ) {
     return null;
   }
@@ -843,8 +890,12 @@ function createFlexibleDeal({
     customSaeiHalalas ?? Math.round(priceHalalas * defaultSaeiRates[assetType]);
   if (saeiHalalas <= 0) return null;
 
-  const platformHalalas = Math.round(saeiHalalas * 0.5);
-  const brokerPoolHalalas = saeiHalalas - platformHalalas;
+  const platformHalalas = Math.round(saeiHalalas * sharePolicy.platformSharePercent / 100);
+  const ownerHalalas = Math.min(
+    saeiHalalas - platformHalalas,
+    Math.round(saeiHalalas * sharePolicy.ownerSharePercent / 100),
+  );
+  const brokerPoolHalalas = saeiHalalas - platformHalalas - ownerHalalas;
   const brokerShares = brokerIds.map((brokerId, index) => {
     const share =
       index === brokerIds.length - 1
@@ -864,6 +915,9 @@ function createFlexibleDeal({
     price: formatHalalas(priceHalalas),
     saeiAmount: formatHalalas(saeiHalalas),
     platformShare: formatHalalas(platformHalalas),
+    platformSharePercent: sharePolicy.platformSharePercent,
+    ownerShare: formatHalalas(ownerHalalas),
+    ownerSharePercent: sharePolicy.ownerSharePercent,
     brokerShares,
     unassignedBrokerShare: formatHalalas(
       brokerPoolHalalas - distributedBrokerHalalas,
@@ -2809,6 +2863,17 @@ app.post('/api/subscriptions/subscribe', (req, res) => {
   });
 });
 
+app.get('/api/deals/share-policy', (req, res) => {
+  res.set('Cache-Control', 'no-store').json({
+    success: true,
+    policy: {
+      platformSharePercent: dealSharePolicy.platformSharePercent,
+      ownerSharePercent: dealSharePolicy.ownerSharePercent,
+    },
+    source: 'server-environment',
+  });
+});
+
 app.get('/api/deals', async (req, res) => {
   const pool = await getDatabaseOrRespond(res);
   if (!pool) return;
@@ -2839,15 +2904,19 @@ app.post('/api/deals/create-flexible', async (req, res) => {
     await pool.query(
       `INSERT INTO deals (
          deal_id, asset_type, price, saei_amount, platform_share,
+         platform_share_percent, owner_share, owner_share_percent,
          broker_shares, unassigned_broker_share, status, payouts_executed
        )
-       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9)`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11, $12)`,
       [
         deal.dealId,
         deal.assetType,
         deal.price,
         deal.saeiAmount,
         deal.platformShare,
+        deal.platformSharePercent,
+        deal.ownerShare,
+        deal.ownerSharePercent,
         JSON.stringify(deal.brokerShares),
         deal.unassignedBrokerShare,
         deal.status,
@@ -2862,7 +2931,7 @@ app.post('/api/deals/create-flexible', async (req, res) => {
     });
     return;
   }
-  customDeals.set(dealId, deal);
+  customDeals.set(deal.dealId, deal);
 
   res.status(201).json({
     success: true,
@@ -3272,4 +3341,11 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, calculateDistribution, createFlexibleDeal, io, server };
+module.exports = {
+  app,
+  calculateDistribution,
+  createFlexibleDeal,
+  dealSharePolicy,
+  io,
+  server,
+};

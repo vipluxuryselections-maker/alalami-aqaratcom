@@ -75,6 +75,7 @@ let weatherRequestSequence = 0;
 let saudiLocalities = [];
 let currentUiLanguage = 'ar';
 let hijriPartsFormatter = null;
+let currentDealSharePolicy = null;
 let liveRoomId = null;
 let liveSocket = null;
 let statusSocket = null;
@@ -3536,20 +3537,6 @@ function initializeDealRoom() {
   const dateInput = document.getElementById('deal-signing-date');
   dateInput.value = getLocalDateValue();
   syncDualDateInputs(dateInput, document.getElementById('deal-signing-date-hijri'));
-  const shareLockButton = document.getElementById('deal-lock-shares');
-  shareLockButton.addEventListener('click', () => {
-    const locked = shareLockButton.getAttribute('aria-pressed') !== 'true';
-    for (const id of ['deal-platform-share', 'deal-owner-share']) {
-      document.getElementById(id).readOnly = locked;
-    }
-    shareLockButton.setAttribute('aria-pressed', String(locked));
-    shareLockButton.textContent = locked
-      ? 'إلغاء تثبيت النسب المحلية'
-      : 'تثبيت نسب المنصة والمالك محلياً';
-    document.getElementById('deal-share-lock-status').textContent = locked
-      ? 'تم تثبيت القيم على هذا الجهاز فقط؛ لم يتم اعتمادها أو قفلها خادمياً.'
-      : 'أصبحت النسب قابلة للتعديل في هذه المسودة المحلية.';
-  });
   createDealBrokerRow();
   for (const id of ['deal-price', 'deal-platform-share', 'deal-owner-share', 'deal-saei-rate']) {
     document.getElementById(id).addEventListener('input', updateDealCalculations);
@@ -4464,7 +4451,6 @@ const connectionRelationConfig = Object.freeze({
 });
 let activeConnectionAction = '';
 let connectionPartyCounter = 0;
-let connectionSharesLocked = false;
 let activeAgendaPeriod = 'all';
 const v8ContactsStorageKey = 'aqarat-v8-local-contacts';
 
@@ -4654,19 +4640,6 @@ function initializeConnectionCenter() {
       row.querySelector('[data-connection-party-field="share"]').value = share.toFixed(4);
     });
     renderConnectionSummary();
-  });
-  document.getElementById('connection-lock-shares').addEventListener('click', (event) => {
-    connectionSharesLocked = !connectionSharesLocked;
-    for (const id of ['connection-platform-share', 'connection-owner-share']) {
-      document.getElementById(id).readOnly = connectionSharesLocked;
-    }
-    event.currentTarget.setAttribute('aria-pressed', String(connectionSharesLocked));
-    event.currentTarget.textContent = connectionSharesLocked
-      ? 'إلغاء تثبيت النسب المحلية'
-      : 'تثبيت نسب المنصة والمالك';
-    document.getElementById('connection-share-status').textContent = connectionSharesLocked
-      ? 'تم تثبيت القيم في هذه الجلسة فقط، ولا يعني ذلك اعتمادها خادمياً.'
-      : 'يمكن تعديل نسب المسودة الآن.';
   });
   for (const id of ['connection-title', 'connection-location', 'connection-price', 'connection-rate', 'connection-platform-share', 'connection-owner-share']) {
     const input = document.getElementById(id);
@@ -5414,9 +5387,58 @@ function initializeV8Languages() {
   }
 }
 
+async function loadServerDealSharePolicy() {
+  try {
+    const response = await fetch('/api/deals/share-policy', {
+      headers: { Accept: 'application/json' },
+    });
+    const data = await response.json().catch(() => null);
+    const policy = data?.policy;
+    if (
+      !response.ok ||
+      data?.success !== true ||
+      data?.source !== 'server-environment' ||
+      typeof policy?.platformSharePercent !== 'number' ||
+      typeof policy?.ownerSharePercent !== 'number' ||
+      policy.platformSharePercent < 0 ||
+      policy.ownerSharePercent < 0 ||
+      policy.platformSharePercent + policy.ownerSharePercent > 100
+    ) {
+      throw new Error(data?.message || `تعذر تحميل سياسة الحصص من الخادم (HTTP ${response.status}).`);
+    }
+
+    currentDealSharePolicy = Object.freeze({
+      platformSharePercent: policy.platformSharePercent,
+      ownerSharePercent: policy.ownerSharePercent,
+    });
+    for (const prefix of ['connection', 'deal']) {
+      document.getElementById(`${prefix}-platform-share`).value =
+        String(currentDealSharePolicy.platformSharePercent);
+      document.getElementById(`${prefix}-owner-share`).value =
+        String(currentDealSharePolicy.ownerSharePercent);
+    }
+    const policyMessage =
+      `سياسة الخادم المحملة: المنصة ${policy.platformSharePercent}% والمالك الأعلى ${policy.ownerSharePercent}%. لا تُقبل النسب من المتصفح عند حفظ الصفقة.`;
+    document.getElementById('connection-share-status').textContent = policyMessage;
+    document.getElementById('deal-share-lock-status').textContent = policyMessage;
+    updateDealCalculations();
+    renderConnectionSummary();
+  } catch (error) {
+    console.error('Could not load server deal share policy:', error);
+    const message = error instanceof Error ? error.message : 'تعذر تحميل سياسة الحصص من الخادم.';
+    document.getElementById('connection-share-status').textContent =
+      `${message} القيم الظاهرة تقديرية فقط حتى يتصل الخادم.`;
+    document.getElementById('connection-share-status').dataset.state = 'error';
+    document.getElementById('deal-share-lock-status').textContent =
+      `${message} لم تُعتمد النسب المحلية.`;
+    document.getElementById('deal-share-lock-status').dataset.state = 'error';
+  }
+}
+
 initializeConnectionCenter();
 initializeDualDateControls();
 initializeAgenda();
 initializeV8Contacts();
 initializeAmountWords();
 initializeV8Languages();
+loadServerDealSharePolicy();

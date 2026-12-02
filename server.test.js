@@ -8,7 +8,9 @@ process.env.NODE_ENV = 'test';
 process.env.COMPLIANCE_BYPASS_TOKEN = 'test-compliance-bypass-token';
 process.env.PLATFORM_ADMIN_TOKEN = 'test-platform-admin-token';
 process.env.SUPER_ADMIN_TOKEN = 'test-super-admin-token-with-32-characters';
-const { createFlexibleDeal, server: httpServer } = require('./server');
+process.env.DEAL_PLATFORM_SHARE_PERCENT = '50';
+process.env.DEAL_OWNER_SHARE_PERCENT = '0';
+const { createFlexibleDeal, dealSharePolicy, server: httpServer } = require('./server');
 
 let server;
 let baseUrl;
@@ -16,6 +18,7 @@ let baseUrl;
 test('V8 interface includes CSP-safe localized collaboration, calendar, amount and contact flows', () => {
   const page = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
   const script = fs.readFileSync(path.join(__dirname, 'public', 'app.js'), 'utf8');
+  const serverSource = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
   const ids = [...page.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
   const duplicateIds = ids.filter((id, index) => ids.indexOf(id) !== index);
 
@@ -38,6 +41,9 @@ test('V8 interface includes CSP-safe localized collaboration, calendar, amount a
   }
   assert.match(page, /<script src="\/app\.js" defer><\/script>/);
   assert.doesNotMatch(page, /onclick=/i);
+  assert.match(serverSource, /app\.get\('\/api\/deals\/share-policy'/);
+  assert.match(serverSource, /DEAL_PLATFORM_SHARE_PERCENT/);
+  assert.match(serverSource, /DEAL_OWNER_SHARE_PERCENT/);
   for (const helper of [
     'function hijriToGregorianDate',
     'function parseAmountInWords',
@@ -671,6 +677,37 @@ test('flexible deal uses the asset rate and divides broker shares exactly', asyn
 
   assert.equal(response.status, 503);
   assert.equal(data.code, 'DATABASE_NOT_CONFIGURED');
+});
+
+test('flexible deal applies the trusted server share policy before splitting brokers', () => {
+  const deal = createFlexibleDeal({
+    assetType: 'realestate_sale',
+    price: '1000000',
+    brokerIds: ['broker_1', 'broker_2'],
+  }, {
+    platformSharePercent: 50,
+    ownerSharePercent: 25,
+  });
+
+  assert.equal(deal.platformShare, 5000);
+  assert.equal(deal.platformSharePercent, 50);
+  assert.equal(deal.ownerShare, 2500);
+  assert.equal(deal.ownerSharePercent, 25);
+  assert.deepEqual(deal.brokerShares, [
+    { brokerId: 'broker_1', amount: 1250 },
+    { brokerId: 'broker_2', amount: 1250 },
+  ]);
+  assert.equal(deal.unassignedBrokerShare, 0);
+  assert.equal(dealSharePolicy.platformSharePercent, 50);
+  assert.equal(dealSharePolicy.ownerSharePercent, 0);
+  assert.equal(createFlexibleDeal({
+    assetType: 'realestate_sale',
+    price: '1000000',
+    brokerIds: [],
+  }, {
+    platformSharePercent: 80,
+    ownerSharePercent: 25,
+  }), null);
 });
 
 test('flexible deal supports a custom saei and reports unassigned broker share', async () => {

@@ -73,6 +73,15 @@ profiles. AI provider and Google Meet credentials are not configured by this
 project; those features report that they are unavailable instead of
 fabricating responses or meeting links.
 
+Deal-share percentages are server-owned policy, not client inputs.
+`DEAL_PLATFORM_SHARE_PERCENT` defaults to `50` and
+`DEAL_OWNER_SHARE_PERCENT` defaults to `0`; configure both in the hosting
+environment as percentages with at most two decimal places and a combined
+total no greater than `100`. `GET /api/deals/share-policy` returns the active
+policy to the web interface. Deal records store the policy percentages and
+calculated amounts, but creating a record does not verify identities, approve
+an agreement, or execute a payout.
+
 The Flutter app is configured to call
 `https://alalami-aqaratcom.onrender.com`. Deploy the updated server and set
 `DATABASE_URL` in that Render service before cloud-backed features can work in

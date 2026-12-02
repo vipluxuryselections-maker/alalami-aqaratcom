@@ -560,8 +560,8 @@
                     <div><label for="connection-rate">السعي التقديري (%)</label>
                         <select id="connection-rate"><option value="1">1%</option><option value="2.5">2.5%</option><option value="5">5% للبيع الآجل</option></select>
                     </div>
-                    <div><label for="connection-platform-share">حصة المنصة من إجمالي السعي (%)</label><input id="connection-platform-share" type="number" min="0" max="100" step="0.01" value="0"></div>
-                    <div><label for="connection-owner-share">حصة المالك الأعلى من إجمالي السعي (%)</label><input id="connection-owner-share" type="number" min="0" max="100" step="0.01" value="0"></div>
+                    <div><label for="connection-platform-share">حصة المنصة من إجمالي السعي (%)</label><input id="connection-platform-share" type="number" min="0" max="100" step="0.01" value="50" readonly></div>
+                    <div><label for="connection-owner-share">حصة المالك الأعلى من إجمالي السعي (%)</label><input id="connection-owner-share" type="number" min="0" max="100" step="0.01" value="0" readonly></div>
                 </div>
                 <div class="connection-table-wrap">
                     <table class="connection-table">
@@ -572,7 +572,7 @@
                 <div class="v7-actions">
                     <button class="secondary-button" id="connection-add-party" type="button">إضافة طرف</button>
                     <button class="secondary-button" id="connection-equal-split" type="button">توزيع المتبقي بالتساوي</button>
-                    <button class="secondary-button" id="connection-lock-shares" type="button" aria-pressed="false">تثبيت نسب المنصة والمالك</button>
+                    <button class="secondary-button" id="connection-lock-shares" type="button" aria-pressed="true" disabled>النسب مثبتة بسياسة الخادم</button>
                 </div>
                 <div class="connection-breakdown" aria-live="polite">
                     <div><strong>إجمالي السعي</strong><p id="connection-fee-total">0 ريال</p></div>
@@ -580,7 +580,7 @@
                     <div><strong>حصة المالك المحمية</strong><p id="connection-owner-total">0 ريال</p></div>
                     <div><strong>المتبقي للأطراف</strong><p id="connection-party-total">0 ريال</p></div>
                 </div>
-                <p id="connection-share-status" class="v7-status" role="status" aria-live="polite"></p>
+                <p id="connection-share-status" class="v7-status" role="status" aria-live="polite">جارٍ تحميل سياسة الحصص من الخادم...</p>
             </section>
             <section class="connection-panel" data-connection-panel="summary" role="tabpanel" hidden>
                 <h3>الملخص السريع</h3>
@@ -1156,13 +1156,13 @@
                             <option value="5">5% — البيع الآجل</option>
                         </select>
                     </div>
-                    <div><label for="deal-platform-share">حصة المنصة من إجمالي السعي (%)</label><input id="deal-platform-share" type="number" min="0" max="100" step="0.01" value="0"></div>
-                    <div><label for="deal-owner-share">حصة المالك الأعلى من إجمالي السعي (%)</label><input id="deal-owner-share" type="number" min="0" max="100" step="0.01" value="0"></div>
+                    <div><label for="deal-platform-share">حصة المنصة من إجمالي السعي (%)</label><input id="deal-platform-share" type="number" min="0" max="100" step="0.01" value="50" readonly></div>
+                    <div><label for="deal-owner-share">حصة المالك الأعلى من إجمالي السعي (%)</label><input id="deal-owner-share" type="number" min="0" max="100" step="0.01" value="0" readonly></div>
                     <div><label for="deal-signing-date">تاريخ التوقيع المتوقع (ميلادي)</label><input id="deal-signing-date" type="date"></div>
                     <div><label for="deal-signing-date-hijri">تاريخ التوقيع المتوقع (هجري - أم القرى)</label><input id="deal-signing-date-hijri" type="text" inputmode="numeric" placeholder="1448-01-01" pattern="\d{4}-\d{2}-\d{2}"></div>
                 </div>
-                <button class="secondary-button" id="deal-lock-shares" type="button" aria-pressed="false">تثبيت نسب المنصة والمالك محلياً</button>
-                <p id="deal-share-lock-status" class="v7-status" role="status" aria-live="polite"></p>
+                <button class="secondary-button" id="deal-lock-shares" type="button" aria-pressed="true" disabled>النسب مثبتة بسياسة الخادم</button>
+                <p id="deal-share-lock-status" class="v7-status" role="status" aria-live="polite">جارٍ تحميل سياسة الحصص من الخادم...</p>
                 <label for="deal-specifications">تفاصيل ومواصفات الصفقة وشروط الأطراف</label>
                 <textarea id="deal-specifications" maxlength="3000" rows="3" placeholder="المساحة، مواصفات الأصل، الشروط والملاحظات التي يرغب الأطراف بعرضها"></textarea>
                 <div class="deal-room-actions">

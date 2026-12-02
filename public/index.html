@@ -420,6 +420,10 @@
         .connection-panel[hidden] { display: none; }
         .connection-actions, .connection-shortcuts { display: flex; flex-wrap: wrap; gap: 8px; }
         .connection-actions button, .connection-shortcuts a { flex: 1 1 190px; text-align: center; }
+        .connection-dialog-workspace { margin-top: 12px; padding: 14px; border: 1px solid var(--border-color); border-radius: 12px; background: rgb(15 23 42 / 65%); }
+        .connection-chat-log { display: grid; gap: 8px; max-height: 320px; overflow-y: auto; margin: 12px 0; }
+        .connection-chat-message { margin: 0; }
+        .connection-chat-message header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
         .connection-breakdown { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
         .connection-breakdown > div { padding: 12px; border: 1px solid var(--border-color); border-radius: 10px; background: #0f172a; }
         .connection-table-wrap { overflow-x: auto; margin: 12px 0; }
@@ -550,6 +554,31 @@
                     <div><strong>مسار التسويق</strong><p id="connection-route-label">عروض تسويق بنسب من الوسطاء</p></div>
                     <div><strong>خيارات متاحة</strong><div id="connection-actions" class="connection-actions"></div></div>
                 </div>
+                <section id="connection-dialog-workspace" class="connection-dialog-workspace" aria-labelledby="connection-dialog-heading" hidden>
+                    <h3 id="connection-dialog-heading">غرفة الحوار والمراسلة السريعة بين الأطراف</h3>
+                    <p class="muted">تُعرض المسودة والمراسلات في هذه الجلسة على هذا الجهاز فقط؛ لا تُرسل للطرف الآخر أو تحفظ في الخادم.</p>
+                    <label for="connection-dialog-details">تفاصيل الصفقة / العرض / الشروط ومواصفات الأصل</label>
+                    <textarea id="connection-dialog-details" rows="5" maxlength="5000" placeholder="اكتب تفاصيل الأصل والشروط والمعلومات التي وافق الأطراف على تداولها."></textarea>
+                    <h4>سجل الحوار والتفاوض</h4>
+                    <div id="connection-chat-log" class="connection-chat-log" role="log" aria-live="polite" aria-relevant="additions text" aria-label="سجل الحوار"></div>
+                    <form id="connection-message-form">
+                        <div class="grid-two">
+                            <div>
+                                <label for="connection-chat-speaker">اسم الطرف</label>
+                                <input id="connection-chat-speaker" type="text" maxlength="100" value="الطرف الحالي" required>
+                            </div>
+                            <div>
+                                <label for="connection-chat-message">رسالة تفاوض</label>
+                                <textarea id="connection-chat-message" rows="3" maxlength="2000" placeholder="اكتب رسالة للمحادثة المحلية..." required></textarea>
+                            </div>
+                        </div>
+                        <div class="v7-actions">
+                            <button class="secondary-button" type="submit">إرسال إلى سجل الحوار</button>
+                            <button class="tool-button" id="connection-pin-details" type="button">تثبيت التفاصيل في ملخص الصفقة</button>
+                        </div>
+                    </form>
+                    <p id="connection-dialog-status" class="v7-status" role="status" aria-live="polite"></p>
+                </section>
                 <p id="connection-action-status" class="v7-status" role="status" aria-live="polite"></p>
             </section>
             <section class="connection-panel" data-connection-panel="allocation" role="tabpanel" hidden>
@@ -584,7 +613,12 @@
             </section>
             <section class="connection-panel" data-connection-panel="summary" role="tabpanel" hidden>
                 <h3>الملخص السريع</h3>
-                <div id="connection-summary" class="v7-card" aria-live="polite">أدخل بيانات الفرصة والأطراف لعرض الملخص.</div>
+                <div id="connection-summary" class="v7-card" tabindex="-1" aria-live="polite">أدخل بيانات الفرصة والأطراف لعرض الملخص.</div>
+                <div class="v7-actions">
+                    <button class="secondary-button" id="connection-copy-summary" type="button">نسخ ملخص الصفقة</button>
+                    <button class="secondary-button" id="connection-share-summary" type="button">مشاركة الملخص</button>
+                </div>
+                <p id="connection-summary-status" class="v7-status" role="status" aria-live="polite"></p>
                 <div class="connection-shortcuts">
                     <a class="tool-button" href="#deal-room">توثيق العقد وخطاب البنك</a>
                     <a class="tool-button" href="#live-section">اتصال مرئي / سمعي / نصي</a>

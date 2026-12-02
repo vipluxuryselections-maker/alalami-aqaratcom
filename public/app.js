@@ -4451,6 +4451,9 @@ const connectionRelationConfig = Object.freeze({
 });
 let activeConnectionAction = '';
 let connectionPartyCounter = 0;
+let connectionMessages = [];
+let connectionPinnedDetails = '';
+let connectionSummaryHasPinnedContent = false;
 let activeAgendaPeriod = 'all';
 const v8ContactsStorageKey = 'aqarat-v8-local-contacts';
 
@@ -4589,7 +4592,17 @@ function renderConnectionSummary() {
     const share = boundedPercent(row.querySelector('[data-connection-party-field="share"]'));
     details.push(`${role} ${name}: ${share.toFixed(4)}% من المتبقي`);
   }
-  document.getElementById('connection-summary').textContent = details.join(' · ');
+  let summary = details.join(' · ');
+  if (connectionSummaryHasPinnedContent) {
+    summary += `\n\nتفاصيل مثبتة في ملخص الصفقة:\n${connectionPinnedDetails || 'لا توجد تفاصيل إضافية.'}`;
+    if (connectionMessages.length > 0) {
+      summary += '\n\nسجل الحوار والتفاوض:';
+      for (const message of connectionMessages) {
+        summary += `\n${message.timestamp} — ${message.speaker}: ${message.text}`;
+      }
+    }
+  }
+  document.getElementById('connection-summary').textContent = summary;
 }
 
 function renderConnectionActions() {
@@ -4599,21 +4612,63 @@ function renderConnectionActions() {
   const host = document.getElementById('connection-actions');
   host.replaceChildren();
   activeConnectionAction = '';
+  document.getElementById('connection-dialog-workspace').hidden = true;
+  document.getElementById('connection-dialog-status').textContent = '';
   for (const action of config.actions) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'secondary-button';
     button.textContent = action;
+    button.setAttribute('aria-pressed', 'false');
     button.addEventListener('click', () => {
       activeConnectionAction = action;
+      for (const peer of host.querySelectorAll('button')) {
+        peer.setAttribute('aria-pressed', String(peer === button));
+      }
+      document.getElementById('connection-dialog-workspace').hidden = false;
       document.getElementById('connection-action-status').textContent =
-        `تم اختيار «${action}». هذه واجهة إعداد محلية ولا تنشر الفرصة أو تتبادل بيانات الأطراف.`;
+        `تم اختيار «${action}». غرفة الحوار محلية ولا تنشر الفرصة أو ترسل رسائل للأطراف.`;
+      document.getElementById('connection-dialog-details').focus();
       renderConnectionSummary();
     });
     host.append(button);
   }
-  config.actions[0] && (activeConnectionAction = config.actions[0]);
   renderConnectionSummary();
+}
+
+function formatConnectionMessageTime(timestamp) {
+  return new Intl.DateTimeFormat('ar-SA', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(timestamp));
+}
+
+function renderConnectionMessages() {
+  const host = document.getElementById('connection-chat-log');
+  host.replaceChildren();
+  if (connectionMessages.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'muted';
+    empty.textContent = 'لا توجد رسائل بعد. أرسل رسالة لإضافتها إلى سجل هذه الجلسة.';
+    host.append(empty);
+    return;
+  }
+  for (const message of connectionMessages) {
+    const entry = document.createElement('article');
+    entry.className = 'v7-card connection-chat-message';
+    const header = document.createElement('header');
+    const speaker = document.createElement('strong');
+    speaker.textContent = message.speaker;
+    const time = document.createElement('time');
+    time.dateTime = message.timestamp;
+    time.textContent = formatConnectionMessageTime(message.timestamp);
+    const text = document.createElement('p');
+    text.textContent = message.text;
+    header.append(speaker, time);
+    entry.append(header, text);
+    host.append(entry);
+  }
+  host.scrollTop = host.scrollHeight;
 }
 
 function initializeConnectionCenter() {
@@ -4630,6 +4685,61 @@ function initializeConnectionCenter() {
       if (tab.dataset.connectionTab === 'summary') renderConnectionSummary();
     });
   }
+  document.getElementById('connection-message-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const speakerInput = document.getElementById('connection-chat-speaker');
+    const messageInput = document.getElementById('connection-chat-message');
+    const speaker = speakerInput.value.trim();
+    const text = messageInput.value.trim();
+    const status = document.getElementById('connection-dialog-status');
+    if (!speaker || !text) {
+      status.textContent = 'أدخل اسم الطرف والرسالة قبل الإرسال.';
+      return;
+    }
+    connectionMessages.push({ speaker, text, timestamp: new Date().toISOString() });
+    renderConnectionMessages();
+    renderConnectionSummary();
+    messageInput.value = '';
+    status.textContent = 'أُضيفت الرسالة فوراً إلى سجل الحوار المحلي؛ لم تُرسل إلى الأطراف.';
+    messageInput.focus();
+  });
+  document.getElementById('connection-pin-details').addEventListener('click', () => {
+    const details = document.getElementById('connection-dialog-details').value.trim();
+    const status = document.getElementById('connection-dialog-status');
+    if (!details && connectionMessages.length === 0) {
+      status.textContent = 'اكتب تفاصيل الصفقة أو أضف رسالة إلى سجل الحوار قبل التثبيت.';
+      return;
+    }
+    connectionPinnedDetails = details;
+    connectionSummaryHasPinnedContent = true;
+    renderConnectionSummary();
+    status.textContent = 'ثُبتت التفاصيل وسجل الحوار في ملخص الصفقة المحلي.';
+    document.querySelector('[data-connection-tab="summary"]').click();
+    document.getElementById('connection-summary').focus();
+  });
+  document.getElementById('connection-copy-summary').addEventListener('click', async () => {
+    await copyV7Text(
+      document.getElementById('connection-summary').textContent,
+      document.getElementById('connection-summary-status'),
+      'تم نسخ ملخص الصفقة.',
+    );
+  });
+  document.getElementById('connection-share-summary').addEventListener('click', async () => {
+    const text = document.getElementById('connection-summary').textContent;
+    const status = document.getElementById('connection-summary-status');
+    if (typeof navigator.share !== 'function') {
+      await copyV7Text(text, status, 'لا تتوفر المشاركة المباشرة؛ تم نسخ الملخص للمشاركة.');
+      return;
+    }
+    try {
+      await navigator.share({ title: 'ملخص الصفقة', text });
+      status.textContent = 'تم فتح خيارات المشاركة في جهازك.';
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+      console.error('Connection summary sharing failed:', error);
+      status.textContent = 'تعذرت مشاركة الملخص. يمكنك استخدام زر النسخ.';
+    }
+  });
   document.getElementById('connection-relation').addEventListener('change', renderConnectionActions);
   document.getElementById('connection-add-party').addEventListener('click', createConnectionPartyRow);
   document.getElementById('connection-equal-split').addEventListener('click', () => {
@@ -4667,6 +4777,7 @@ function initializeConnectionCenter() {
       'نُقلت القيم إلى غرفة الصفقة للمراجعة المحلية فقط. لا يوجد هنا توثيق أو إغلاق أو تحويل مالي.';
     document.getElementById('deal-room').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
+  renderConnectionMessages();
   createConnectionPartyRow();
   renderConnectionActions();
 }

@@ -27,6 +27,13 @@ test('V8 interface includes CSP-safe localized collaboration, calendar, amount a
     'connection-center',
     'connection-participants',
     'connection-summary',
+    'connection-dialog-workspace',
+    'connection-dialog-details',
+    'connection-message-form',
+    'connection-chat-log',
+    'connection-pin-details',
+    'connection-copy-summary',
+    'connection-share-summary',
     'agenda-form',
     'agenda-items',
     'contacts-import-form',
@@ -50,9 +57,13 @@ test('V8 interface includes CSP-safe localized collaboration, calendar, amount a
     'function parseVCardContacts',
     'function renderAgendaItems',
     'function renderConnectionSummary',
+    'function renderConnectionMessages',
   ]) {
     assert.ok(script.includes(helper), `Missing V8 behavior: ${helper}`);
   }
+  assert.match(page, /غرفة الحوار والمراسلة السريعة بين الأطراف/);
+  assert.match(page, /تثبيت التفاصيل في ملخص الصفقة/);
+  assert.match(script, /navigator\.share\(\{ title: 'ملخص الصفقة', text \}\)/);
 });
 
 before(async () => {

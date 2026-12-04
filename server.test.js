@@ -15,7 +15,7 @@ const { createFlexibleDeal, dealSharePolicy, server: httpServer } = require('./s
 let server;
 let baseUrl;
 
-test('V10 interface includes cloud collaboration, flipbook pages and smart device alerts', () => {
+test('V8 interface includes CSP-safe localized collaboration, calendar, amount and contact flows', () => {
   const page = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
   const script = fs.readFileSync(path.join(__dirname, 'public', 'app.js'), 'utf8');
   const serverSource = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
@@ -31,20 +31,14 @@ test('V10 interface includes cloud collaboration, flipbook pages and smart devic
     'connection-dialog-details',
     'connection-message-form',
     'connection-chat-log',
-    'connection-pin-details',
     'connection-room-code',
     'connection-room-nudge',
+    'connection-pin-details',
     'connection-copy-summary',
     'connection-share-summary',
     'agenda-form',
     'agenda-sync-key',
     'agenda-items',
-    'flipbook-mode-toggle',
-    'flipbook-page-track',
-    'flipbook-page-indicator',
-    'enable-mobile-notifications',
-    'notification-enable-center',
-    'deal-nudge-alert',
     'contacts-import-form',
     'contacts-list',
     'deal-signing-date-hijri',
@@ -58,14 +52,6 @@ test('V10 interface includes cloud collaboration, flipbook pages and smart devic
   assert.match(page, /<script src="\/app\.js" defer><\/script>/);
   assert.doesNotMatch(page, /onclick=/i);
   assert.match(serverSource, /app\.get\('\/api\/deals\/share-policy'/);
-  assert.match(serverSource, /CREATE TABLE IF NOT EXISTS deal_dialog_messages/);
-  assert.match(serverSource, /CREATE TABLE IF NOT EXISTS user_agenda_items/);
-  assert.match(serverSource, /app\.get\('\/api\/deal-dialog\/:roomCode'/);
-  assert.match(serverSource, /app\.post\('\/api\/deal-dialog\/:roomCode'/);
-  assert.match(serverSource, /app\.get\('\/api\/agenda'/);
-  assert.match(serverSource, /app\.post\('\/api\/agenda'/);
-  assert.match(serverSource, /app\.patch\('\/api\/agenda\/:id'/);
-  assert.match(serverSource, /app\.delete\('\/api\/agenda\/:id'/);
   assert.match(serverSource, /DEAL_PLATFORM_SHARE_PERCENT/);
   assert.match(serverSource, /DEAL_OWNER_SHARE_PERCENT/);
   for (const helper of [
@@ -80,22 +66,75 @@ test('V10 interface includes cloud collaboration, flipbook pages and smart devic
   }
   assert.match(page, /غرفة الحوار والمراسلة السريعة بين الأطراف/);
   assert.match(page, /تثبيت التفاصيل في ملخص الصفقة/);
-  assert.equal((page.match(/data-flip-page="/g) || []).length, 6);
-  assert.match(page, /إرسال وكزة استدعاء \/ رنين عاجل للأطراف/);
-  assert.match(page, /تفعيل تنبيهات الجوال/);
-  assert.match(serverSource, /socket\.on\('deal_room_nudge'/);
-  assert.match(serverSource, /emit\('deal_room_nudge'/);
-  assert.match(serverSource, /emit\('deal_dialog_update'/);
-  for (const helper of [
+  assert.match(script, /navigator\.share\(\{ title: 'ملخص الصفقة', text \}\)/);
+});
+
+test('V10 page book and smart notification controls are present and wired without inline scripts', () => {
+  const page = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+  const script = fs.readFileSync(path.join(__dirname, 'public', 'app.js'), 'utf8');
+  const serverSource = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
+  for (const id of [
+    'flipbook-mode-toggle',
+    'flipbook-controls',
+    'flipbook-previous',
+    'flipbook-next',
+    'flipbook-page-range',
+    'flipbook-page-indicator',
+    'flipbook-page-track',
+    'flipbook-swipe-hint',
+    'enable-mobile-notifications',
+    'notification-enable-center',
+    'notification-list',
+  ]) {
+    assert.match(page, new RegExp(`id="${id}"`), `Missing V10 element: ${id}`);
+  }
+  for (const title of [
+    'الرئيسية والترابط الحي',
+    'السوق والبورصة',
+    'غرفة الصفقة وتوزيع السعي',
+    'المكتب وجدول الأعمال',
+    'التواصل والتسويق بالعمولة',
+    'حسابي والاشتراكات',
+  ]) {
+    assert.ok(script.includes(title), `Missing flipbook page: ${title}`);
+  }
+  for (const behavior of [
     'function initializeFlipbook',
+    'function enableSmartNotifications',
+    'function notifySmartEvent',
+    'function checkAgendaDueNotifications',
+    'function areMarketItemsMatching',
+    'function matchesMarketNotificationPreferences',
     'function showSmartNotification',
     'function playDealNudgeTone',
     'function showDealRoomNudge',
-    'function checkAgendaDueNotifications',
+    'Notification.requestPermission()',
+    "touchstart",
+    "touchend",
   ]) {
-    assert.ok(script.includes(helper), `Missing V10 behavior: ${helper}`);
+    assert.ok(script.includes(behavior), `Missing V10 behavior: ${behavior}`);
   }
-  assert.match(script, /navigator\.share\(\{ title: 'ملخص الصفقة', text \}\)/);
+  assert.match(serverSource, /market_listing_created/);
+  assert.match(serverSource, /app\.get\('\/api\/deal-dialog\/:roomCode'/);
+  assert.match(serverSource, /app\.post\('\/api\/deal-dialog\/:roomCode'/);
+  assert.match(serverSource, /app\.get\('\/api\/agenda'/);
+  assert.match(serverSource, /app\.post\('\/api\/agenda'/);
+  assert.match(serverSource, /app\.patch\('\/api\/agenda\/:id'/);
+  assert.match(serverSource, /app\.delete\('\/api\/agenda\/:id'/);
+  assert.match(serverSource, /CREATE TABLE IF NOT EXISTS deal_dialog_messages/);
+  assert.match(serverSource, /CREATE TABLE IF NOT EXISTS user_agenda_items/);
+  assert.match(script, /deal_dialog_update/);
+  assert.match(script, /deal_room_nudge/);
+  assert.match(script, /const flipbookMode = savedMode === 'book' \|\|\s*\(savedMode !== 'full' && savedViewMode !== 'full'\)/);
+  assert.doesNotMatch(script, /aqarat-v10-flipbook-page/);
+  assert.match(page, /<details class="advanced-drawer">/);
+  assert.match(script, /تنويه تنظيمي: هذا المستند نموذج تنظيمي لتوثيق الاتفاق بين الأطراف/);
+  assert.match(script, /Regulatory notice: This document is a template for documenting the agreement between the parties/);
+  assert.match(script, /lines\.push\('', regulatoryDocumentDisclaimer, regulatoryDocumentDisclaimerEn\)/);
+  assert.match(script, /summary \+= `\\n\\n\$\{regulatoryDocumentDisclaimer\}\\n\$\{regulatoryDocumentDisclaimerEn\}`/);
+  assert.match(script, /content\.append\(regulatoryNotice\)/);
+  assert.doesNotMatch(page, /onclick=/i);
+  assert.doesNotMatch(page, /<script>[\s\S]*<\/script>/);
 });
 
 before(async () => {
@@ -111,14 +150,37 @@ after(async () => {
   });
 });
 
-test('cloud collaboration routes reject invalid room codes and missing agenda sync keys', async () => {
-  const invalidRoom = await fetch(`${baseUrl}/api/deal-dialog/short`);
-  assert.equal(invalidRoom.status, 400);
-  assert.equal((await invalidRoom.json()).code, 'INVALID_ROOM_CODE');
+test('deal dialogue and agenda routes reject malformed identifiers and missing sync credentials', async () => {
+  const invalidDialogueRead = await fetch(`${baseUrl}/api/deal-dialog/short`);
+  assert.equal(invalidDialogueRead.status, 400);
+  assert.equal((await invalidDialogueRead.json()).code, 'INVALID_ROOM_CODE');
 
-  const unauthenticatedAgenda = await fetch(`${baseUrl}/api/agenda`);
-  assert.equal(unauthenticatedAgenda.status, 401);
-  assert.equal((await unauthenticatedAgenda.json()).code, 'AGENDA_AUTH_REQUIRED');
+  const invalidDialogueWrite = await fetch(`${baseUrl}/api/deal-dialog/short`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ messageText: 'hello' }),
+  });
+  assert.equal(invalidDialogueWrite.status, 400);
+  assert.equal((await invalidDialogueWrite.json()).code, 'INVALID_DEAL_DIALOG_ENTRY');
+
+  const missingAgendaKey = await fetch(`${baseUrl}/api/agenda`);
+  assert.equal(missingAgendaKey.status, 401);
+  assert.equal((await missingAgendaKey.json()).code, 'AGENDA_AUTH_REQUIRED');
+
+  const invalidAgendaItem = await fetch(`${baseUrl}/api/agenda`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-agenda-key': 'a'.repeat(64),
+    },
+    body: JSON.stringify({
+      title: 'Invalid period test',
+      period: 'decade',
+      dueDate: '2026-12-04',
+    }),
+  });
+  assert.equal(invalidAgendaItem.status, 400);
+  assert.equal((await invalidAgendaItem.json()).code, 'INVALID_AGENDA_ITEM');
 
   const invalidAgendaUpdate = await fetch(`${baseUrl}/api/agenda/not-an-id`, {
     method: 'PATCH',
@@ -130,6 +192,13 @@ test('cloud collaboration routes reject invalid room codes and missing agenda sy
   });
   assert.equal(invalidAgendaUpdate.status, 400);
   assert.equal((await invalidAgendaUpdate.json()).code, 'INVALID_AGENDA_UPDATE');
+
+  const invalidAgendaDelete = await fetch(`${baseUrl}/api/agenda/not-an-id`, {
+    method: 'DELETE',
+    headers: { 'x-agenda-key': 'a'.repeat(64) },
+  });
+  assert.equal(invalidAgendaDelete.status, 400);
+  assert.equal((await invalidAgendaDelete.json()).code, 'INVALID_AGENDA_ID');
 });
 
 test('website assets use same-origin CSP with an allowlisted Cairo font', async () => {

@@ -40,7 +40,94 @@
             gap: 16px;
             margin-bottom: 20px;
         }
-        .topbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        .topbar-actions, .flipbook-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        .topbar-actions { justify-content: flex-end; }
+        .flipbook-controls {
+            justify-content: center;
+            margin: 0 0 16px;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            background: rgb(15 23 42 / 82%);
+        }
+        .flipbook-controls[hidden], .flipbook-hint[hidden] { display: none; }
+        .flipbook-controls input[type="range"] { width: min(220px, 42vw); min-height: 34px; margin: 0; padding: 0; }
+        .flipbook-page-track { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+        .flipbook-page-track button[aria-current="page"] { border-color: #93c5fd; background: #1e3a8a; }
+        .flipbook-pages { perspective: 1400px; }
+        .flipbook-page { min-width: 0; }
+        body.flipbook-mode .flipbook-page {
+            min-height: 48vh;
+            padding: 12px;
+            border: 1px solid #536a91;
+            border-radius: 16px;
+            background: linear-gradient(145deg, #1d2b42, #131e31);
+            box-shadow: 0 18px 44px rgb(0 0 0 / 28%);
+            transform-style: preserve-3d;
+        }
+        body.flipbook-mode .flipbook-page[hidden] { display: none !important; }
+        body.flipbook-mode .utility-bar,
+        body.flipbook-mode .home-nav,
+        body.flipbook-mode .v7-bottom-nav,
+        body.flipbook-mode .site-footer { display: none; }
+        .flipbook-page-title { margin: 0 0 12px; font-size: clamp(1.35rem, 3vw, 2rem); }
+        .flipbook-cover-copy { color: var(--text-muted); font-size: 1.05rem; }
+        .advanced-drawer {
+            margin: 12px 0;
+            padding: 12px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            background: rgb(15 23 42 / 42%);
+        }
+        .advanced-drawer > summary { cursor: pointer; color: #bfdbfe; font-weight: 800; }
+        .advanced-drawer[open] > summary { margin-bottom: 14px; }
+        .flipbook-page[data-flipbook-motion="next"] { animation: flipbook-page-next 420ms ease both; }
+        .flipbook-page[data-flipbook-motion="previous"] { animation: flipbook-page-previous 420ms ease both; }
+        @keyframes flipbook-page-next {
+            from { opacity: .45; transform: perspective(1200px) rotateY(-7deg) translateX(14px); }
+            to { opacity: 1; transform: perspective(1200px) rotateY(0) translateX(0); }
+        }
+        @keyframes flipbook-page-previous {
+            from { opacity: .45; transform: perspective(1200px) rotateY(7deg) translateX(-14px); }
+            to { opacity: 1; transform: perspective(1200px) rotateY(0) translateX(0); }
+        }
+        .flipbook-hint {
+            margin: 0 0 12px;
+            padding: 10px 14px;
+            border: 1px solid #6d9cff;
+            border-radius: 12px;
+            background: #172554;
+            text-align: center;
+        }
+        .flipbook-hint span { display: inline-block; margin-inline-start: 8px; animation: flipbook-hand 1.2s ease-in-out infinite; }
+        @keyframes flipbook-hand { 50% { transform: translateX(-8px); } }
+        .smart-notification { margin: 8px 0; padding: 12px; border: 1px solid #31508a; border-radius: 10px; background: #13233d; }
+        .smart-notification time { display: block; color: var(--text-muted); font-size: 12px; }
+        .smart-notification[data-kind="deal"] { border-inline-start: 4px solid #60a5fa; }
+        .smart-notification[data-kind="agenda"] { border-inline-start: 4px solid #34d399; }
+        .smart-notification[data-kind="market"] { border-inline-start: 4px solid #fbbf24; }
+        .deal-nudge-alert {
+            position: sticky;
+            z-index: 20;
+            top: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin: 12px 0;
+            padding: 14px 18px;
+            border: 2px solid #fbbf24;
+            border-radius: 12px;
+            background: #7f1d1d;
+            color: #fff;
+            box-shadow: 0 10px 30px rgb(0 0 0 / 35%);
+            font-weight: 800;
+        }
+        .deal-nudge-alert[hidden] { display: none; }
+        .deal-nudge-alert button { border: 0; background: transparent; color: inherit; font-size: 24px; }
+        @media (prefers-reduced-motion: reduce) {
+            .flipbook-page[data-flipbook-motion], .flipbook-hint span { animation: none; }
+        }
         .brand { display: flex; align-items: center; gap: 12px; }
         .brand-mark {
             display: grid;
@@ -437,54 +524,6 @@
         .v8-contact-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 9px; border-bottom: 1px solid var(--border-color); }
         .agenda-entry { padding: 10px; border-bottom: 1px solid var(--border-color); }
         .agenda-entry time { display: block; color: #93c5fd; }
-        .flipbook-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin: 12px 0; }
-        .flipbook-page-track { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-        .flipbook-page-track button[aria-current="page"] { border-color: #93c5fd; background: #1e3a8a; }
-        .flipbook-swipe-hint { margin: 6px 0 12px; color: #bfdbfe; text-align: center; }
-        .flipbook-pages { perspective: 1400px; }
-        .flip-page { min-width: 0; }
-        .flipbook-pages.is-book-mode .flip-page {
-            min-height: 48vh;
-            padding: 12px;
-            border: 1px solid #536a91;
-            border-radius: 16px;
-            background: linear-gradient(145deg, #1d2b42, #131e31);
-            box-shadow: 0 18px 44px rgb(0 0 0 / 28%);
-            transform-style: preserve-3d;
-        }
-        .flipbook-pages.is-book-mode .flip-page[hidden] { display: none !important; }
-        .flipbook-pages.is-book-mode .flip-page.flip-forward { animation: flip-forward 420ms ease both; }
-        .flipbook-pages.is-book-mode .flip-page.flip-backward { animation: flip-backward 420ms ease both; }
-        .flipbook-pages.is-full-mode .flip-page { display: block; }
-        @keyframes flip-forward {
-            from { opacity: .55; transform: rotateY(-12deg) translateX(18px); }
-            to { opacity: 1; transform: rotateY(0) translateX(0); }
-        }
-        @keyframes flip-backward {
-            from { opacity: .55; transform: rotateY(12deg) translateX(-18px); }
-            to { opacity: 1; transform: rotateY(0) translateX(0); }
-        }
-        .deal-nudge-alert {
-            position: sticky;
-            z-index: 20;
-            top: 8px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            margin: 12px 0;
-            padding: 14px 18px;
-            border: 2px solid #fbbf24;
-            border-radius: 12px;
-            background: #7f1d1d;
-            color: #fff;
-            box-shadow: 0 10px 30px rgb(0 0 0 / 35%);
-            font-weight: 800;
-        }
-        .deal-nudge-alert[hidden] { display: none; }
-        .deal-nudge-alert button { border: 0; background: transparent; color: inherit; font-size: 24px; }
-        .smart-notification { margin: 8px 0; padding: 12px; border: 1px solid #536a91; border-radius: 10px; background: #17243a; }
-        .smart-notification time { display: block; color: var(--text-muted); font-size: 12px; }
         [dir="ltr"] .connection-table th, [dir="ltr"] .connection-table td { text-align: left; }
         @media print {
             body { padding: 0; background: white; color: black; }
@@ -492,12 +531,15 @@
             .v7-section { break-inside: avoid; }
         }
         @media print {
-            body.poster-print main.container > :not(#flipbook-pages),
+            body.poster-print main.container > :not(#poster-generator, #flipbook-pages),
             body.poster-print header,
             body.poster-print footer { display: none !important; }
-            body.poster-print #flipbook-pages > .flip-page:not(.poster-page-print) { display: none !important; }
-            body.poster-print #flipbook-pages,
-            body.poster-print #flipbook-pages > .poster-page-print { display: block !important; }
+            body.poster-print .flipbook-page { display: contents !important; }
+            body.poster-print .flipbook-page[hidden] { display: contents !important; }
+            body.poster-print .flipbook-page > :not(.advanced-drawer) { display: none !important; }
+            body.poster-print .advanced-drawer { display: contents !important; }
+            body.poster-print .advanced-drawer > :not(#poster-generator) { display: none !important; }
+            body.poster-print .advanced-drawer > summary { display: none !important; }
             body.poster-print #poster-generator { border: 0; background: white; color: black; box-shadow: none; }
         }
         .contract-modal-actions { display: flex; gap: 10px; margin-top: 20px; }
@@ -511,9 +553,9 @@
             .topbar { align-items: flex-start; }
             .topbar-actions { width: 100%; }
             .topbar-actions button { flex: 1 1 145px; }
-            .flipbook-pages.is-book-mode .flip-page { min-height: 55vh; padding: 8px; }
-            .flipbook-controls { position: sticky; z-index: 10; top: 0; padding: 8px; border-radius: 12px; background: rgb(15 23 42 / 94%); }
             .api-status { font-size: 11px; }
+            .flipbook-mode .flipbook-page { min-height: 55vh; padding: 8px; }
+            .flipbook-controls { position: sticky; top: 0; z-index: 20; padding: 8px; border-radius: 12px; background: rgb(15 23 42 / 94%); }
         }
         @media (max-width: 420px) {
             .topbar { flex-direction: column; }
@@ -589,26 +631,22 @@
             <a href="#invite-section">دعوة جهات الاتصال</a>
             <a href="#contact-section">تواصل معنا</a>
         </nav>
-
-        <div class="flipbook-controls" id="flipbook-controls" aria-label="التنقل بين صفحات الدفتر">
-            <button class="tool-button" id="flipbook-previous" type="button" aria-label="الصفحة السابقة">→ السابقة</button>
+        <nav id="flipbook-controls" class="flipbook-controls" aria-label="التنقل بين صفحات الدفتر" hidden>
+            <button class="tool-button" id="flipbook-previous" type="button" aria-label="الصفحة السابقة">السابق</button>
             <div class="flipbook-page-track" id="flipbook-page-track" role="group" aria-label="اختر صفحة"></div>
+            <label for="flipbook-page-range" class="sr-only">رقم الصفحة</label>
+            <input id="flipbook-page-range" type="range" min="1" max="6" value="1" step="1">
             <span id="flipbook-page-indicator" aria-live="polite">صفحة 1 من 6</span>
-            <button class="tool-button" id="flipbook-next" type="button" aria-label="الصفحة التالية">التالية ←</button>
-        </div>
-        <p id="flipbook-swipe-hint" class="flipbook-swipe-hint" hidden aria-live="polite">👋 اسحب يميناً أو يساراً لتقليب صفحات الدفتر</p>
+            <button class="tool-button" id="flipbook-next" type="button" aria-label="الصفحة التالية">التالي</button>
+        </nav>
+        <p id="flipbook-swipe-hint" class="flipbook-hint flipbook-swipe-hint" role="status" hidden>
+            <span aria-hidden="true">👆</span> اسحب للتنقل بين صفحات الدفتر أو استخدم أزرار التنقل.
+        </p>
         <div id="deal-nudge-alert" class="deal-nudge-alert" role="alert" aria-live="assertive" hidden>
             <span id="deal-nudge-alert-text"></span>
             <button id="deal-nudge-alert-dismiss" type="button" aria-label="إغلاق التنبيه العاجل">×</button>
         </div>
-        <div class="flipbook-pages" id="flipbook-pages">
-            <section class="flip-page" data-flip-page="1" aria-label="الصفحة 1: الرئيسية والترابط الحي"></section>
-            <section class="flip-page" data-flip-page="2" aria-label="الصفحة 2: السوق والبورصة"></section>
-            <section class="flip-page" data-flip-page="3" aria-label="الصفحة 3: غرفة الصفقة وتوزيع السعي"></section>
-            <section class="flip-page" data-flip-page="4" aria-label="الصفحة 4: المكتب وجدول الأعمال"></section>
-            <section class="flip-page" data-flip-page="5" aria-label="الصفحة 5: التواصل والتسويق بالعمولة"></section>
-            <section class="flip-page" data-flip-page="6" aria-label="الصفحة 6: حسابي والاشتراكات"></section>
-        </div>
+        <div id="flipbook-pages" class="flipbook-pages"></div>
 
         <section class="section-box connection-engine v7-section" id="connection-center" aria-labelledby="connection-center-heading">
             <p class="eyebrow">ANY-TO-ANY PARTNERSHIP</p>
@@ -1263,6 +1301,8 @@
             <section class="deal-room" id="deal-room" aria-labelledby="deal-room-heading">
                 <h3 id="deal-room-heading">غرفة الصفقة والتفاوض الموحدة</h3>
                 <p class="muted">مساحة إعداد محلية لعرض بيانات الصفقة على المالك والمشتري والسعاة عند استخدام الجهاز نفسه. لا تُرسل البيانات أو تُحفظ في الخادم، ولا تستبدل عقداً أو تحققاً نظامياً.</p>
+                <details class="advanced-drawer">
+                    <summary>⚙️ خيارات وأدوات متقدمة</summary>
                 <div class="grid-two">
                     <div><label for="deal-title">موضوع الصفقة</label><input id="deal-title" maxlength="200" placeholder="مثال: بيع أرض تجارية"></div>
                     <div><label for="deal-location">الموقع</label><input id="deal-location" list="saudi-location-options" maxlength="150"></div>
@@ -1342,6 +1382,7 @@
                     <pre id="deal-document-preview" class="deal-document-preview"></pre>
                 </div>
                 <p class="compliance-note">النماذج مسودات معلوماتية وليست صادرة عن بنك أو جهة رسمية، ولا تثبت اعتماداً أو استحقاقاً قانونياً. راجعها مع الأطراف ومختص قانوني والجهة المصرفية قبل التوقيع أو استخدامها. لا تُدخل بيانات مالية أو هوية حقيقية على جهاز عام.</p>
+                </details>
             </section>
             <div class="locked-badge">
                 🔒 حماية الخصوصية: لا تعرض هذه الصفحة أرقام التواصل. يلزم تنفيذ التحقق والصلاحيات على الخادم قبل إتاحة أي بيانات خاصة.
@@ -1371,7 +1412,7 @@
             <p class="footnote">حساب تقديري للعرض فقط. لا ينشئ عقداً ولا يخصم أو يحصّل أي مبلغ.</p>
         </section>
 
-        <section class="section-box" aria-labelledby="compliance-heading">
+        <section class="section-box" data-flipbook-page="3" aria-labelledby="compliance-heading">
             <h2 id="compliance-heading">⚖️ بيانات الامتثال ومراجعة الصفقة</h2>
             <p class="compliance-note">
                 إدخال بيانات الترخيص أو تأكيد إرفاق الختم لا يتحقق من صحتها أو أصالتها. تُرسل الطلبات للمراجعة اليدوية، ولا تؤدي إلى اعتماد رسمي أو قفل الصفقة.
@@ -1439,7 +1480,7 @@
             </form>
         </section>
 
-        <section class="section-box" aria-labelledby="chat-heading">
+        <section class="section-box" data-flipbook-page="5" aria-labelledby="chat-heading">
             <h2 id="chat-heading">💬 محادثة التفاوض والفحص الأمني</h2>
             <p class="chat-description">
                 تُفحص الرسالة على الخادم بمطابقة كلمات مفتاحية قبل إظهار نتيجة الفحص؛ هذا ليس نموذج ذكاء اصطناعي ولا يضمن اكتشاف كل حالات التلاعب.
@@ -1533,6 +1574,8 @@
                     <button class="secondary-button" type="button" disabled>إدارة حساب المنشأة غير متاحة بعد</button>
                 </div>
             </div>
+            <details class="advanced-drawer">
+                <summary>⚙️ خيارات وأدوات متقدمة</summary>
             <h3>الاشتراكات والباقات</h3>
             <div class="v7-grid" id="subscription-plans">
                 <article class="v7-card v7-plan" data-plan="free">
@@ -1571,6 +1614,7 @@
                 <p class="footnote">المحول يترجم النصوص الأساسية فقط دون إرسال بياناتك إلى خدمة خارجية؛ يلزم إعداد ومراجعة ترجمات بقية الصفحات والقوالب.</p>
             </div>
             <p id="account-action-status" class="v7-status" role="status" aria-live="polite"></p>
+            </details>
             <p class="trust-notice">رخصة فال المعروضة: <strong>1100305757</strong>. عرض الرقم لا يعني التحقق من صاحبه أو صلاحية الترخيص.</p>
             <details>
                 <summary data-i18n="policiesHeading">السياسات والأحكام</summary>
@@ -1657,12 +1701,14 @@
 
         <section class="section-box v7-section" id="smart-agenda" aria-labelledby="smart-agenda-heading">
             <h2 id="smart-agenda-heading">جدول أعمالي الذكي</h2>
-            <p class="muted">تتم مزامنة المواعيد مع PostgreSQL وتُحفظ نسخة احتياطية محلية. اختيار التاريخ الهجري يستخدم تقويم أم القرى المتاح في المتصفح.</p>
+            <p class="muted">تُزامن المواعيد مع PostgreSQL وتُحفظ نسخة احتياطية محلية. اختيار التاريخ الهجري يستخدم تقويم أم القرى المتاح في المتصفح.</p>
             <div class="v7-tabs" role="group" aria-label="نوع الاجتماع">
                 <a class="tool-button" href="#live-section">🎙️ صوتي</a>
                 <a class="tool-button" href="#live-section">🎥 مرئي</a>
                 <a class="tool-button" href="#conversations-section">✍️ نصي</a>
             </div>
+            <details class="advanced-drawer">
+                <summary>⚙️ خيارات وأدوات متقدمة</summary>
             <div class="agenda-cloud-controls">
                 <p class="muted">مفتاح مزامنة سري يحفظ ملكية أجندتك على الخادم. انسخه إلى أجهزتك الأخرى للوصول إلى المواعيد نفسها.</p>
                 <label for="agenda-sync-key">مفتاح مزامنة الأجندة</label>
@@ -1686,6 +1732,7 @@
                 </div>
                 <button class="primary-button" type="submit">حفظ الموعد</button>
             </form>
+            </details>
             <div id="agenda-reminder" class="v7-status" role="status" aria-live="polite"></div>
             <div class="v7-tabs" role="group" aria-label="تصفية جدول الأعمال">
                 <button class="tool-button is-active" type="button" data-agenda-period="all" aria-pressed="true">الكل</button>
@@ -1730,9 +1777,9 @@
                 <button class="tool-button is-active" type="button" data-notification-tab="all" aria-pressed="true">كل الإشعارات</button>
                 <button class="tool-button" type="button" data-notification-tab="starred" aria-pressed="false">إشعارات مميزة ⭐</button>
             </div>
-            <div id="notification-list" aria-live="polite"><p class="v7-empty">لا توجد إشعارات محملة. ستظهر المطابقات عند تفعيل خدمة الإشعارات الخادمية.</p></div>
-            <button class="secondary-button" id="notification-settings" type="button" aria-pressed="false">⚙️ إعدادات الإشعارات</button>
+            <div id="notification-list" aria-live="polite"><p class="v7-empty">لا توجد إشعارات بعد. ستظهر تنبيهات الغرف والمواعيد ومطابقات السوق هنا.</p></div>
             <button class="primary-button" id="notification-enable-center" type="button">تفعيل تنبيهات الجوال 🔔</button>
+            <button class="tool-button" id="notification-settings" type="button" aria-pressed="false">⚙️ إعدادات التنبيهات</button>
             <p id="notification-status" class="v7-status" role="status" aria-live="polite"></p>
         </section>
 

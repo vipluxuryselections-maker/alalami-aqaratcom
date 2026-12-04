@@ -2948,6 +2948,15 @@ app.post('/api/ledger/add', async (req, res) => {
       ],
     );
     const { media_upload_token_hash, ...savedItem } = result.rows[0];
+    io.emit('market_listing_created', {
+      id: String(savedItem.id),
+      item_type: savedItem.item_type,
+      title: savedItem.title,
+      asset_category: savedItem.asset_category,
+      deal_type: savedItem.deal_type,
+      location: savedItem.location,
+      created_at: savedItem.created_at,
+    });
     res.status(201).json({
       success: true,
       item: savedItem,

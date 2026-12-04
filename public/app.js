@@ -57,11 +57,6 @@ let modalPreviousFocus = null;
 let activeContractAsset = null;
 let ledgerItems = [];
 let selectedMarketFilter = 'all';
-let currentFlipPage = 0;
-let knownLedgerIds = null;
-let smartNotificationEntries = [];
-let dealNudgeDismissTimer = null;
-let nudgeAudioContext = null;
 let selectedMarketType = '';
 let selectedMarketLocation = '';
 let marketOriginCoordinates = null;
@@ -102,6 +97,16 @@ let storyProgressRemainingMs = 8000;
 let storyProgressAnimation = null;
 let productImageFiles = [];
 let productImageUrls = [];
+let smartNotifications = [];
+let notificationAudioContext = null;
+let nudgeAudioContext = null;
+let dealNudgeDismissTimer = null;
+let activeNotificationFilter = 'all';
+let marketFeedLoaded = false;
+let pendingMarketListings = [];
+let recentMarketListings = [];
+let flipbookCurrentPage = 1;
+let knownLedgerIds = null;
 const favoriteStorageKey = 'aqarat-favorite-listings';
 let favoriteIds = new Set();
 try {
@@ -772,50 +777,30 @@ function renderLedgerListings() {
   renderOfficeDashboard();
 }
 
-async function loadLedgerListings() {
-  try {
-    const response = await fetch('/api/ledger', {
-      headers: { Accept: 'application/json' },
-    });
-    const data = await response.json().catch(() => null);
-    if (!response.ok || data?.success !== true || !Array.isArray(data.items)) {
-      throw new Error(
-        data?.message || `تعذر تحميل السجلات (HTTP ${response.status}).`,
-      );
-    }
+function getMarketItemKind(item) {
+  const type = String(item.item_type || '').toLowerCase();
+  if (type.includes('طلب')) return 'request';
+  if (type.includes('إعلان') || type.includes('عرض')) return 'offer';
+  return '';
+}
 
-    const storedKnownIds = readV7Storage(v7StorageKeys.knownLedgerIds, null);
-    const previousIds = knownLedgerIds || (Array.isArray(storedKnownIds) ? storedKnownIds : null);
-    const currentIds = data.items.map((item) => String(item.id));
-    if (previousIds) {
-      const previous = new Set(previousIds);
-      for (const item of data.items) {
-        if (!previous.has(String(item.id)) && matchesMarketNotificationPreferences(item)) {
-          showSmartNotification(
-            'market',
-            `${item.item_type || 'فرصة'} جديدة`,
-            `${item.title || 'إعلان جديد'} — ${item.location || 'موقع غير محدد'}`,
-          );
-        }
-      }
-    }
-    knownLedgerIds = currentIds;
-    writeV7Storage(v7StorageKeys.knownLedgerIds, currentIds);
-    ledgerItems = data.items;
-    updateSearchSuggestions();
-    renderLedgerListings();
-  } catch (error) {
-    console.error('Ledger listing request failed:', error);
-    const errorMessage = document.createElement('p');
-    errorMessage.className = 'listing-status';
-    errorMessage.dataset.state = 'error';
-    errorMessage.textContent =
-      error instanceof TypeError
-        ? 'تعذر الاتصال بالخادم؛ لم يتم تحميل سجلات محلية بديلة.'
-        : error.message;
-    listingResults.replaceChildren(errorMessage);
-    renderOfficeDashboard();
-  }
+function areMarketItemsMatching(first, second) {
+  const firstKind = getMarketItemKind(first);
+  const secondKind = getMarketItemKind(second);
+  if (!firstKind || !secondKind || firstKind === secondKind) return false;
+  const firstLocation = normalizeSearchText(String(first.location || ''));
+  const secondLocation = normalizeSearchText(String(second.location || ''));
+  const locationMatches = Boolean(
+    firstLocation && secondLocation &&
+    (firstLocation.includes(secondLocation) || secondLocation.includes(firstLocation)),
+  );
+  const firstCategory = normalizeSearchText(String(first.asset_category || ''));
+  const secondCategory = normalizeSearchText(String(second.asset_category || ''));
+  const categoryMatches = Boolean(
+    firstCategory && secondCategory &&
+    (firstCategory.includes(secondCategory) || secondCategory.includes(firstCategory)),
+  );
+  return locationMatches || categoryMatches;
 }
 
 function matchesMarketNotificationPreferences(item) {
@@ -850,6 +835,91 @@ function matchesMarketNotificationPreferences(item) {
     case 'featured': return item.is_featured === true;
     case 'favorites': return favoriteIds.has(String(item.id));
     default: return true;
+  }
+}
+
+function handleIncomingMarketListing(item) {
+  if (!item || item.id === undefined || typeof item.item_type !== 'string') return;
+  if (!marketFeedLoaded) {
+    if (pendingMarketListings.length < 50) pendingMarketListings.push(item);
+    return;
+  }
+  const id = String(item.id);
+  const alreadyAlerted = readV7Storage(v7StorageKeys.marketAlerted, []);
+  if (Array.isArray(alreadyAlerted) && alreadyAlerted.includes(id)) return;
+  const match = [...ledgerItems, ...recentMarketListings].find((existing) =>
+    String(existing.id) !== id && areMarketItemsMatching(item, existing),
+  );
+  recentMarketListings = [
+    item,
+    ...recentMarketListings.filter((listing) => String(listing.id) !== id),
+  ].slice(0, 100);
+  void loadLedgerListings();
+  if (!match && !matchesMarketNotificationPreferences(item)) return;
+  writeV7Storage(
+    v7StorageKeys.marketAlerted,
+    [...(Array.isArray(alreadyAlerted) ? alreadyAlerted : []), id].slice(-300),
+  );
+  notifySmartEvent(
+    'market',
+    'عرض أو طلب جديد يطابق فرصة في السوق',
+    `${item.title || 'سجل جديد'} — ${item.location || item.asset_category || 'تفاصيل السوق'}`,
+    '#market-section',
+    `market-${id}`,
+  );
+}
+
+async function loadLedgerListings() {
+  try {
+    const response = await fetch('/api/ledger', {
+      headers: { Accept: 'application/json' },
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || data?.success !== true || !Array.isArray(data.items)) {
+      throw new Error(
+        data?.message || `تعذر تحميل السجلات (HTTP ${response.status}).`,
+      );
+    }
+
+    const storedKnownIds = readV7Storage(v7StorageKeys.knownLedgerIds, null);
+    const previousIds = knownLedgerIds ||
+      (Array.isArray(storedKnownIds) ? storedKnownIds : null);
+    const currentIds = data.items.map((item) => String(item.id));
+    if (previousIds) {
+      const previous = new Set(previousIds);
+      for (const item of data.items) {
+        const id = String(item.id);
+        if (!previous.has(id) && matchesMarketNotificationPreferences(item)) {
+          notifySmartEvent(
+            'market',
+            `${item.item_type || 'فرصة'} جديدة`,
+            `${item.title || 'إعلان جديد'} — ${item.location || 'موقع غير محدد'}`,
+            '#market-section',
+            `market-${id}`,
+          );
+        }
+      }
+    }
+    knownLedgerIds = currentIds;
+    writeV7Storage(v7StorageKeys.knownLedgerIds, currentIds);
+    ledgerItems = data.items;
+    marketFeedLoaded = true;
+    updateSearchSuggestions();
+    renderLedgerListings();
+    for (const pendingItem of pendingMarketListings.splice(0)) {
+      handleIncomingMarketListing(pendingItem);
+    }
+  } catch (error) {
+    console.error('Ledger listing request failed:', error);
+    const errorMessage = document.createElement('p');
+    errorMessage.className = 'listing-status';
+    errorMessage.dataset.state = 'error';
+    errorMessage.textContent =
+      error instanceof TypeError
+        ? 'تعذر الاتصال بالخادم؛ لم يتم تحميل سجلات محلية بديلة.'
+        : error.message;
+    listingResults.replaceChildren(errorMessage);
+    renderOfficeDashboard();
   }
 }
 
@@ -3024,6 +3094,7 @@ function initializeStatusSocket() {
     console.error('Socket.IO status connection failed:', error);
     renderApiStatus();
   });
+  statusSocket.on('market_listing_created', handleIncomingMarketListing);
 }
 
 async function checkApiHealth() {
@@ -3057,9 +3128,11 @@ const v7StorageKeys = Object.freeze({
   agenda: 'aqarat-v8-smart-agenda',
   agendaSyncKey: 'aqarat-v8-agenda-sync-key',
   notificationPermission: 'aqarat-v10-notification-permission',
+  notificationSettings: 'aqarat-v7-notification-settings',
   agendaNotifications: 'aqarat-v10-agenda-notifications',
   knownLedgerIds: 'aqarat-v10-known-ledger-ids',
-  notificationSettings: 'aqarat-v7-notification-settings',
+  agendaAlerted: 'aqarat-v10-agenda-alerted',
+  marketAlerted: 'aqarat-v10-market-alerted',
   language: 'aqarat-v7-language',
 });
 
@@ -3081,6 +3154,452 @@ function writeV7Storage(key, value) {
     console.error(`Could not save ${key} to local storage:`, error);
     return false;
   }
+}
+
+function playSmartAlertTone() {
+  if (readV7Storage(v7StorageKeys.notificationSettings, false) !== true) return;
+  const AudioContextType = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextType) return;
+  try {
+    notificationAudioContext = notificationAudioContext || new AudioContextType();
+    if (notificationAudioContext.state === 'suspended') {
+      void notificationAudioContext.resume().catch((error) => {
+        console.warn('Could not resume notification audio:', error);
+      });
+    }
+    const oscillator = notificationAudioContext.createOscillator();
+    const gain = notificationAudioContext.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.value = 880;
+    gain.gain.setValueAtTime(0.0001, notificationAudioContext.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.12, notificationAudioContext.currentTime + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, notificationAudioContext.currentTime + 0.24);
+    oscillator.connect(gain);
+    gain.connect(notificationAudioContext.destination);
+    oscillator.start();
+    oscillator.stop(notificationAudioContext.currentTime + 0.25);
+  } catch (error) {
+    console.warn('Could not play notification sound:', error);
+  }
+}
+
+function renderSmartNotifications() {
+  const host = document.getElementById('notification-list');
+  if (!host) return;
+  const items = smartNotifications.filter((item) =>
+    activeNotificationFilter !== 'starred' || item.starred,
+  );
+  host.replaceChildren();
+  if (items.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'v7-empty';
+    empty.textContent = activeNotificationFilter === 'starred'
+      ? 'لا توجد إشعارات مميزة محفوظة.'
+      : 'لا توجد إشعارات بعد. ستظهر تنبيهات الغرف والمواعيد ومطابقات السوق هنا.';
+    host.append(empty);
+    return;
+  }
+  for (const item of items) {
+    const entry = document.createElement('article');
+    entry.className = 'smart-notification';
+    entry.dataset.kind = item.kind;
+    const heading = document.createElement('strong');
+    heading.textContent = item.title;
+    const text = document.createElement('p');
+    text.textContent = item.body;
+    const time = document.createElement('time');
+    time.dateTime = item.timestamp;
+    time.textContent = new Intl.DateTimeFormat('ar-SA', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(new Date(item.timestamp));
+    entry.append(heading, text, time);
+    if (item.href) {
+      const link = document.createElement('a');
+      link.href = item.href;
+      link.textContent = 'فتح التفاصيل';
+      entry.append(link);
+    }
+    const star = document.createElement('button');
+    star.type = 'button';
+    star.className = 'tool-button';
+    star.textContent = item.starred ? 'إزالة التمييز ⭐' : 'تمييز ⭐';
+    star.setAttribute('aria-pressed', String(item.starred));
+    star.addEventListener('click', () => {
+      item.starred = !item.starred;
+      renderSmartNotifications();
+    });
+    entry.append(star);
+    host.append(entry);
+  }
+}
+
+function notifySmartEvent(kind, title, body, href = '', dedupeKey = '', options = {}) {
+  if (dedupeKey && smartNotifications.some((item) => item.dedupeKey === dedupeKey)) return;
+  const item = {
+    kind,
+    title,
+    body,
+    href,
+    dedupeKey,
+    timestamp: new Date().toISOString(),
+    starred: false,
+  };
+  smartNotifications.unshift(item);
+  smartNotifications.length = Math.min(smartNotifications.length, 50);
+  renderSmartNotifications();
+  if (!options.silent) playSmartAlertTone();
+  if (
+    options.system !== false &&
+    readV7Storage(v7StorageKeys.notificationPermission, false) === true &&
+    typeof window.Notification === 'function' &&
+    window.Notification.permission === 'granted'
+  ) {
+    try {
+      const notification = new window.Notification(title, {
+        body,
+        tag: dedupeKey || `${kind}-${Date.now()}`,
+      });
+      notification.addEventListener('click', () => {
+        window.focus();
+        if (href) window.location.hash = href;
+        notification.close();
+      });
+    } catch (error) {
+      console.error('System notification could not be displayed:', error);
+    }
+  }
+  return item;
+}
+
+function showSmartNotification(category, title, body, options = {}) {
+  return notifySmartEvent(
+    category,
+    title,
+    body,
+    options.href || '',
+    options.tag || '',
+    options,
+  );
+}
+
+function updateNotificationPermissionUI() {
+  const enabled =
+    readV7Storage(v7StorageKeys.notificationPermission, false) === true &&
+    typeof window.Notification === 'function' &&
+    window.Notification.permission === 'granted';
+  const permission = typeof window.Notification === 'function'
+    ? window.Notification.permission
+    : 'unsupported';
+  const label = enabled
+    ? 'تنبيهات الجوال مفعلة 🔔'
+    : permission === 'denied'
+      ? 'تنبيهات الجوال محظورة من المتصفح'
+      : permission === 'unsupported'
+        ? 'التنبيهات غير مدعومة'
+        : 'تفعيل تنبيهات الجوال 🔔';
+  for (const id of ['enable-mobile-notifications', 'notification-enable-center']) {
+    const button = document.getElementById(id);
+    if (button) {
+      button.textContent = label;
+      button.setAttribute('aria-pressed', String(enabled));
+    }
+  }
+  const settings = document.getElementById('notification-settings');
+  settings.setAttribute('aria-pressed', String(enabled));
+  settings.textContent = enabled ? 'إيقاف تنبيهات الجوال' : '⚙️ إعدادات الإشعارات';
+}
+
+async function enableSmartNotifications() {
+  const status = document.getElementById('notification-status');
+  try {
+    if (typeof window.Notification !== 'function') {
+      throw new Error('إشعارات النظام غير مدعومة في هذا المتصفح.');
+    }
+    const permission = window.Notification.permission === 'default'
+      ? await window.Notification.requestPermission()
+      : window.Notification.permission;
+    const enabled = permission === 'granted';
+    writeV7Storage(v7StorageKeys.notificationPermission, enabled);
+    writeV7Storage(v7StorageKeys.notificationSettings, enabled);
+    if (enabled) {
+      status.textContent = 'تم تفعيل تنبيهات الجوال والصوت؛ ستظهر التنبيهات داخل التطبيق أيضاً.';
+      const AudioContextType = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextType) {
+        try {
+          notificationAudioContext = notificationAudioContext || new AudioContextType();
+          await notificationAudioContext.resume();
+        } catch (error) {
+          console.warn('Notification audio is unavailable:', error);
+          status.textContent = 'تم تفعيل إشعارات النظام؛ تعذر تشغيل الصوت في هذا المتصفح.';
+        }
+      }
+    } else if (permission === 'denied') {
+      status.textContent = 'رفض المتصفح الإشعارات. يمكن تغيير الإذن من إعدادات الموقع؛ ستبقى التنبيهات ظاهرة داخل التطبيق.';
+    } else {
+      status.textContent = 'لم يتم منح الإذن بعد. ستبقى التنبيهات ظاهرة داخل التطبيق.';
+    }
+  } catch (error) {
+    console.error('Notification permission request failed:', error);
+    status.textContent = error.message || 'تعذر تفعيل تنبيهات الجوال.';
+  }
+  updateNotificationPermissionUI();
+}
+
+function initializeNotifications() {
+  const settings = document.getElementById('notification-settings');
+  settings.addEventListener('click', async () => {
+    const nextEnabled = settings.getAttribute('aria-pressed') !== 'true';
+    if (nextEnabled) {
+      await enableSmartNotifications();
+      return;
+    }
+    writeV7Storage(v7StorageKeys.notificationPermission, false);
+    writeV7Storage(v7StorageKeys.notificationSettings, false);
+    document.getElementById('notification-status').textContent =
+      'تم إيقاف إشعارات النظام والصوت على هذا الجهاز.';
+    updateNotificationPermissionUI();
+  });
+  for (const id of ['enable-mobile-notifications', 'notification-enable-center']) {
+    document.getElementById(id).addEventListener('click', enableSmartNotifications);
+  }
+  for (const button of document.querySelectorAll('[data-notification-tab]')) {
+    button.addEventListener('click', () => {
+      activeNotificationFilter = button.dataset.notificationTab;
+      document.querySelectorAll('[data-notification-tab]').forEach((tab) => {
+        const active = tab === button;
+        tab.classList.toggle('is-active', active);
+        tab.setAttribute('aria-pressed', String(active));
+      });
+      renderSmartNotifications();
+    });
+  }
+  updateNotificationPermissionUI();
+  renderSmartNotifications();
+}
+
+function initializeFlipbook() {
+  const pageTitles = [
+    'الرئيسية والترابط الحي',
+    'السوق والبورصة',
+    'غرفة الصفقة وتوزيع السعي',
+    'المكتب وجدول الأعمال',
+    'التواصل والتسويق بالعمولة',
+    'حسابي والاشتراكات',
+  ];
+  const pageGroups = [
+    ['connection-center', 'offer-ticker', 'stories-section', 'home-hub', 'about-section', 'live-section'],
+    ['listing-section', 'market-section'],
+    ['deal-room'],
+    ['office-section', 'office-dashboard', 'office-ledger', 'task-manager', 'smart-agenda', 'partners-section'],
+    ['affiliate-section', 'invite-section', 'careers-section', 'staff-section', 'contact-section',
+      'notifications-section', 'conversations-section', 'poster-generator'],
+    ['account-section'],
+  ];
+  const controls = document.getElementById('flipbook-controls');
+  const pageContainer = document.getElementById('flipbook-pages');
+  const homeNav = document.querySelector('.home-nav');
+  const hint = document.getElementById('flipbook-swipe-hint');
+  const nudgeAlert = document.getElementById('deal-nudge-alert');
+  const pages = pageTitles.map((title, index) => {
+    const page = document.createElement('section');
+    page.className = 'flipbook-page';
+    page.dataset.pageNumber = String(index + 1);
+    page.setAttribute('role', 'region');
+    page.setAttribute('aria-label', `صفحة ${index + 1}: ${title}`);
+    const heading = document.createElement('h2');
+    heading.className = 'flipbook-page-title';
+    heading.textContent = title;
+    page.append(heading);
+    if (index === 0) {
+      const coverCopy = document.createElement('p');
+      coverCopy.className = 'flipbook-cover-copy';
+      coverCopy.textContent = 'ابدأ من مركز الترابط السريع، ثم استكشف بقية صفحات المنصة عند الحاجة.';
+      page.append(coverCopy);
+    }
+    pageContainer.append(page);
+    return page;
+  });
+  const primaryNodeIds = [
+    'connection-center',
+    'market-section',
+    'deal-room',
+    'smart-agenda',
+    'notifications-section',
+    'account-section',
+  ];
+  const advancedNodes = pageTitles.map(() => []);
+
+  for (const node of [...document.querySelector('main').children]) {
+    if (
+      node === homeNav ||
+      node === controls ||
+      node === hint ||
+      node === nudgeAlert ||
+      node === pageContainer ||
+      node.matches('header, nav, footer, dialog') ||
+      node.id === 'contract-modal' ||
+      node.id === 'ai-assistant'
+    ) continue;
+    if (node.classList.contains('utility-bar')) continue;
+    let pageIndex = Number(node.dataset.flipbookPage) - 1;
+    if (!Number.isInteger(pageIndex) || pageIndex < 0 || pageIndex > 5) {
+      pageIndex = node.classList.contains('legal-notice') ? 0 : -1;
+    }
+    if (pageIndex < 0) {
+      pageIndex = pageGroups.findIndex((ids) =>
+        ids.some((id) => {
+          const target = document.getElementById(id);
+          return target && (target === node || node.contains(target));
+        }),
+      );
+    }
+    const targetPage = Math.max(0, pageIndex);
+    if (node.id === primaryNodeIds[targetPage]) {
+      pages[targetPage].append(node);
+    } else {
+      advancedNodes[targetPage].push(node);
+    }
+  }
+  const dealRoom = document.getElementById('deal-room');
+  if (dealRoom) pages[2].append(dealRoom);
+  for (const [index, nodes] of advancedNodes.entries()) {
+    if (nodes.length === 0) continue;
+    const drawer = document.createElement('details');
+    drawer.className = 'advanced-drawer';
+    const summary = document.createElement('summary');
+    summary.textContent = '⚙️ خيارات وأدوات متقدمة';
+    drawer.append(summary, ...nodes);
+    pages[index].append(drawer);
+  }
+
+  const modeButton = document.getElementById('flipbook-mode-toggle');
+  const range = document.getElementById('flipbook-page-range');
+  const indicator = document.getElementById('flipbook-page-indicator');
+  const track = document.getElementById('flipbook-page-track');
+  const savedMode = readV7Storage('aqarat-v10-flipbook-mode', '');
+  const savedViewMode = readV7Storage('aqarat-v10-view-mode', '');
+  const flipbookMode = savedMode === 'book' ||
+    (savedMode !== 'full' && savedViewMode !== 'full');
+  for (let index = 0; index < pageTitles.length; index += 1) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'tool-button';
+    button.textContent = String(index + 1);
+    button.title = pageTitles[index];
+    button.setAttribute('aria-label', `الصفحة ${index + 1}: ${pageTitles[index]}`);
+    button.dataset.pageTarget = String(index + 1);
+    button.addEventListener('click', () => {
+      setPage(index + 1, index + 1 >= flipbookCurrentPage ? 'next' : 'previous');
+      finishHint();
+      pageContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    track.append(button);
+  }
+  const setPage = (pageNumber, direction = 'next') => {
+    flipbookCurrentPage = Math.max(1, Math.min(6, Number(pageNumber) || 1));
+    range.value = String(flipbookCurrentPage);
+    indicator.textContent = `صفحة ${flipbookCurrentPage} من 6`;
+    pages.forEach((page, index) => {
+      const active = index + 1 === flipbookCurrentPage;
+      const bookMode = document.body.classList.contains('flipbook-mode');
+      page.hidden = bookMode && !active;
+      page.inert = bookMode && !active;
+      page.setAttribute('aria-hidden', String(bookMode && !active));
+      page.dataset.current = String(active);
+      if (active) {
+        page.dataset.flipbookMotion = direction;
+        window.setTimeout(() => delete page.dataset.flipbookMotion, 450);
+      }
+    });
+    for (const button of track.querySelectorAll('[data-page-target]')) {
+      if (Number(button.dataset.pageTarget) === flipbookCurrentPage) {
+        button.setAttribute('aria-current', 'page');
+      } else {
+        button.removeAttribute('aria-current');
+      }
+    }
+    document.getElementById('flipbook-previous').disabled = flipbookCurrentPage === 1;
+    document.getElementById('flipbook-next').disabled = flipbookCurrentPage === 6;
+  };
+  const setMode = (enabled, persist = true) => {
+    document.body.classList.toggle('flipbook-mode', enabled);
+    controls.hidden = !enabled;
+    modeButton.setAttribute('aria-pressed', String(enabled));
+    modeButton.textContent = enabled ? '📖 الدفتر التفاعلي' : '📜 العرض الكامل';
+    pages.forEach((page, index) => {
+      const active = index + 1 === flipbookCurrentPage;
+      page.hidden = enabled && !active;
+      page.inert = enabled && !active;
+      page.setAttribute('aria-hidden', String(enabled && !active));
+    });
+    if (enabled && readV7Storage('aqarat-v10-flipbook-hint-seen', false) !== true) {
+      hint.hidden = false;
+    }
+    if (!enabled) hint.hidden = true;
+    if (persist) {
+      writeV7Storage('aqarat-v10-view-mode', enabled ? 'flipbook' : 'full');
+      writeV7Storage('aqarat-v10-flipbook-mode', enabled ? 'book' : 'full');
+    }
+  };
+  document.getElementById('flipbook-previous').addEventListener('click', () => {
+    setPage(flipbookCurrentPage - 1, 'previous');
+    finishHint();
+  });
+  document.getElementById('flipbook-next').addEventListener('click', () => {
+    setPage(flipbookCurrentPage + 1, 'next');
+    finishHint();
+  });
+  range.addEventListener('input', () => {
+    setPage(range.value, 'next');
+    finishHint();
+  });
+  modeButton.addEventListener('click', () =>
+    setMode(!document.body.classList.contains('flipbook-mode')));
+  const finishHint = () => {
+    if (hint.hidden) return;
+    hint.hidden = true;
+    writeV7Storage('aqarat-v10-flipbook-hint-seen', true);
+  };
+  pageContainer.addEventListener('touchstart', (event) => {
+    const target = event.target;
+    if (target.closest('input, textarea, select, button, a')) return;
+    pageContainer.dataset.touchStartX = String(event.changedTouches[0].clientX);
+  }, { passive: true });
+  pageContainer.addEventListener('touchend', (event) => {
+    const startX = Number(pageContainer.dataset.touchStartX);
+    delete pageContainer.dataset.touchStartX;
+    const delta = event.changedTouches[0].clientX - startX;
+    if (!Number.isFinite(startX) || Math.abs(delta) < 60) return;
+    if (document.body.classList.contains('flipbook-mode')) {
+      setPage(flipbookCurrentPage + (delta < 0 ? 1 : -1), delta < 0 ? 'next' : 'previous');
+      finishHint();
+    }
+  }, { passive: true });
+  pageContainer.addEventListener('touchcancel', () => {
+    delete pageContainer.dataset.touchStartX;
+  }, { passive: true });
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest('a[href^="#"]');
+    if (!link) return;
+    const target = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+    if (!target) return;
+    for (let drawer = target.closest('details'); drawer; drawer = drawer.parentElement.closest('details')) {
+      drawer.open = true;
+    }
+    if (!document.body.classList.contains('flipbook-mode')) return;
+    const page = target?.closest('.flipbook-page');
+    if (!page) return;
+    const pageNumber = Number(page.dataset.pageNumber);
+    if (pageNumber !== flipbookCurrentPage) {
+      event.preventDefault();
+      setPage(pageNumber, pageNumber > flipbookCurrentPage ? 'next' : 'previous');
+      finishHint();
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
+  setMode(flipbookMode, false);
+  setPage(flipbookCurrentPage);
 }
 
 function formatV7Currency(value) {
@@ -3399,6 +3918,11 @@ function renderDealShowcase() {
     brokerList.append(item);
   }
   content.append(brokerList);
+  const regulatoryNotice = document.createElement('p');
+  regulatoryNotice.className = 'compliance-note';
+  regulatoryNotice.textContent =
+    `${regulatoryDocumentDisclaimer}\n${regulatoryDocumentDisclaimerEn}`;
+  content.append(regulatoryNotice);
   showcase.hidden = false;
 }
 
@@ -3496,6 +4020,11 @@ function addMonthsToDate(dateValue, months) {
   return formatDualDate(date);
 }
 
+const regulatoryDocumentDisclaimer =
+  'تنويه تنظيمي: هذا المستند نموذج تنظيمي لتوثيق الاتفاق بين الأطراف، وتعمل منصة بورصة العالمي كوسيط تقني مرخص ولا تستلم أو تحتفظ بأموال الصفقات في حساباتها؛ وتُنفذ جميع التسويات المالية مباشرة بين الأطراف أو عبر القنوات البنكية المعتمدة.';
+const regulatoryDocumentDisclaimerEn =
+  'Regulatory notice: This document is a template for documenting the agreement between the parties. Boursat Al Alami operates as a licensed technical intermediary and does not receive or hold transaction funds in its accounts; all financial settlements are made directly between the parties or through approved banking channels.';
+
 function buildDealDocument() {
   const documentType = document.getElementById('deal-document-type').value;
   const dateInput = document.getElementById('deal-signing-date');
@@ -3589,6 +4118,7 @@ function buildDealDocument() {
     ];
   }
 
+  lines.push('', regulatoryDocumentDisclaimer, regulatoryDocumentDisclaimerEn);
   const editor = document.getElementById('deal-document-editor');
   editor.value = lines.join('\n');
   document.getElementById('deal-document-preview').textContent = editor.value;
@@ -4009,7 +4539,6 @@ refreshListingsButton.addEventListener('click', loadLedgerListings);
 loadPartners();
 loadPlatformInfo();
 loadLedgerListings();
-window.setInterval(() => { void loadLedgerListings(); }, 60000);
 initializeStatusSocket();
 checkApiHealth();
 window.setInterval(checkApiHealth, 30000);
@@ -4332,18 +4861,28 @@ document.getElementById('poster-copy').addEventListener('click', () => {
   }
   copyV7Text(preview.value, document.getElementById('poster-status'), 'تم نسخ نص البوستر.');
 });
+let posterPrintDrawerState = [];
 document.getElementById('poster-print').addEventListener('click', () => {
   if (!document.getElementById('poster-preview').value) {
     document.getElementById('poster-status').textContent = 'أنشئ المعاينة أولاً.';
     return;
   }
-  document.getElementById('poster-generator').closest('.flip-page')?.classList.add('poster-page-print');
+  posterPrintDrawerState = [];
+  for (
+    let drawer = document.getElementById('poster-generator').closest('details');
+    drawer;
+    drawer = drawer.parentElement.closest('details')
+  ) {
+    posterPrintDrawerState.push([drawer, drawer.open]);
+    drawer.open = true;
+  }
   document.body.classList.add('poster-print');
   window.print();
 });
 window.addEventListener('afterprint', () => {
   document.body.classList.remove('poster-print');
-  document.querySelector('.poster-page-print')?.classList.remove('poster-page-print');
+  for (const [drawer, wasOpen] of posterPrintDrawerState) drawer.open = wasOpen;
+  posterPrintDrawerState = [];
 });
 document.getElementById('poster-share').addEventListener('click', async () => {
   const preview = document.getElementById('poster-preview');
@@ -4365,142 +4904,6 @@ document.getElementById('poster-share').addEventListener('click', async () => {
     status.dataset.state = 'error';
   }
 });
-
-function renderSmartNotifications(filter = 'all') {
-  const host = document.getElementById('notification-list');
-  host.replaceChildren();
-  const entries = smartNotificationEntries.filter((entry) =>
-    filter === 'all' || entry.starred,
-  );
-  if (entries.length === 0) {
-    const empty = document.createElement('p');
-    empty.className = 'v7-empty';
-    empty.textContent = filter === 'starred' ? 'لا توجد إشعارات مميزة.' : 'لا توجد إشعارات جديدة حالياً.';
-    host.append(empty);
-    return;
-  }
-  for (const entry of entries) {
-    const card = document.createElement('article');
-    card.className = 'smart-notification';
-    const title = document.createElement('strong');
-    title.textContent = entry.title;
-    const body = document.createElement('p');
-    body.textContent = entry.body;
-    const time = document.createElement('time');
-    time.dateTime = entry.createdAt;
-    time.textContent = formatConnectionMessageTime(entry.createdAt);
-    const star = document.createElement('button');
-    star.type = 'button';
-    star.className = 'tool-button';
-    star.textContent = entry.starred ? 'إزالة التمييز ⭐' : 'تمييز ⭐';
-    star.setAttribute('aria-pressed', String(entry.starred));
-    star.addEventListener('click', () => {
-      entry.starred = !entry.starred;
-      renderSmartNotifications(
-        document.querySelector('[data-notification-tab][aria-pressed="true"]')?.dataset.notificationTab || 'all',
-      );
-    });
-    card.append(title, body, time, star);
-    host.append(card);
-  }
-}
-
-function showSmartNotification(category, title, body, options = {}) {
-  const entry = {
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    category,
-    title,
-    body,
-    createdAt: new Date().toISOString(),
-    starred: false,
-  };
-  smartNotificationEntries.unshift(entry);
-  smartNotificationEntries = smartNotificationEntries.slice(0, 30);
-  renderSmartNotifications(
-    document.querySelector('[data-notification-tab][aria-pressed="true"]')?.dataset.notificationTab || 'all',
-  );
-  if (
-    options.system !== false &&
-    readV7Storage(v7StorageKeys.notificationPermission, false) === true &&
-    typeof window.Notification === 'function' &&
-    window.Notification.permission === 'granted'
-  ) {
-    try {
-      const systemNotification = new window.Notification(title, {
-        body,
-        tag: options.tag || `aqarat-${category}-${entry.id}`,
-      });
-      systemNotification.onclick = () => window.focus();
-    } catch (error) {
-      console.error('System notification could not be displayed:', error);
-    }
-  }
-  return entry;
-}
-
-function updateNotificationPermissionButtons() {
-  const enabled =
-    readV7Storage(v7StorageKeys.notificationPermission, false) === true &&
-    typeof window.Notification === 'function' &&
-    window.Notification.permission === 'granted';
-  for (const buttonId of ['enable-mobile-notifications', 'notification-enable-center']) {
-    const button = document.getElementById(buttonId);
-    button.textContent = enabled ? 'تنبيهات الجوال مفعّلة 🔔' : 'تفعيل تنبيهات الجوال 🔔';
-    button.setAttribute('aria-pressed', String(enabled));
-  }
-  const settings = document.getElementById('notification-settings');
-  settings.setAttribute('aria-pressed', String(enabled));
-  settings.textContent = enabled ? 'إيقاف تنبيهات الجوال' : '⚙️ إعدادات الإشعارات';
-}
-
-async function requestMobileNotificationPermission() {
-  const status = document.getElementById('notification-status');
-  if (typeof window.Notification !== 'function') {
-    status.textContent = 'إشعارات النظام غير مدعومة في هذا المتصفح؛ ستظل التنبيهات داخل التطبيق متاحة.';
-    return;
-  }
-  try {
-    const permission = window.Notification.permission === 'default'
-      ? await window.Notification.requestPermission()
-      : window.Notification.permission;
-    const enabled = permission === 'granted';
-    writeV7Storage(v7StorageKeys.notificationPermission, enabled);
-    updateNotificationPermissionButtons();
-    status.textContent = enabled
-      ? 'تم تفعيل إشعارات النظام والتنبيهات الفورية لهذا الجهاز.'
-      : 'لم يمنح المتصفح إذن الإشعارات؛ يمكن تغيير ذلك من إعدادات المتصفح.';
-  } catch (error) {
-    console.error('Notification permission request failed:', error);
-    status.textContent = 'تعذر طلب إذن الإشعارات من المتصفح.';
-  }
-}
-
-document.getElementById('enable-mobile-notifications').addEventListener('click', () => {
-  void requestMobileNotificationPermission();
-});
-document.getElementById('notification-enable-center').addEventListener('click', () => {
-  void requestMobileNotificationPermission();
-});
-document.getElementById('notification-settings').addEventListener('click', (event) => {
-  if (event.currentTarget.getAttribute('aria-pressed') === 'true') {
-    writeV7Storage(v7StorageKeys.notificationPermission, false);
-    updateNotificationPermissionButtons();
-    document.getElementById('notification-status').textContent = 'تم إيقاف إشعارات النظام على هذا الجهاز.';
-    return;
-  }
-  void requestMobileNotificationPermission();
-});
-updateNotificationPermissionButtons();
-for (const button of document.querySelectorAll('[data-notification-tab]')) {
-  button.addEventListener('click', () => {
-    document.querySelectorAll('[data-notification-tab]').forEach((tab) => {
-      const active = tab === button;
-      tab.classList.toggle('is-active', active);
-      tab.setAttribute('aria-pressed', String(active));
-    });
-    renderSmartNotifications(button.dataset.notificationTab);
-  });
-}
 
 for (const button of document.querySelectorAll('[data-contact-tab]')) {
   button.addEventListener('click', () => {
@@ -4774,6 +5177,7 @@ function renderConnectionSummary() {
       }
     }
   }
+  summary += `\n\n${regulatoryDocumentDisclaimer}\n${regulatoryDocumentDisclaimerEn}`;
   document.getElementById('connection-summary').textContent = summary;
 }
 
@@ -4799,7 +5203,7 @@ function renderConnectionActions() {
       }
       document.getElementById('connection-dialog-workspace').hidden = false;
       document.getElementById('connection-action-status').textContent =
-        `تم اختيار «${action}». غرفة الحوار محلية ولا تنشر الفرصة أو ترسل رسائل للأطراف.`;
+        `تم اختيار «${action}». تحفظ غرفة الحوار الرسائل والتفاصيل للمشاركين برمز الغرفة، ولا تنشر الفرصة للعامة.`;
       document.getElementById('connection-dialog-details').focus();
       renderConnectionSummary();
     });
@@ -4821,7 +5225,7 @@ function renderConnectionMessages() {
   if (connectionMessages.length === 0) {
     const empty = document.createElement('p');
     empty.className = 'muted';
-    empty.textContent = 'لا توجد رسائل بعد. أرسل رسالة لإضافتها إلى سجل هذه الجلسة.';
+    empty.textContent = 'لا توجد رسائل بعد. أرسل رسالة لإضافتها إلى سجل الغرفة السحابي.';
     host.append(empty);
     return;
   }
@@ -4848,9 +5252,12 @@ function normalizeConnectionRoomCode(value) {
   return /^[A-Z0-9_-]{16,64}$/.test(code) ? code : '';
 }
 
-function applyConnectionDialogUpdate(update, options = {}) {
+function applyConnectionDialogUpdate(update, options = false) {
   if (!update || update.roomCode !== activeConnectionRoomCode) return;
+  const notifyIncoming = typeof options === 'boolean' ? options : options?.notify === true;
   if (update.message && !connectionMessages.some((message) => message.id === update.message.id)) {
+    const speakerIsCurrentUser =
+      update.message.speakerName === document.getElementById('connection-chat-speaker').value.trim();
     connectionMessages.push({
       id: update.message.id,
       speaker: update.message.speakerName,
@@ -4858,12 +5265,13 @@ function applyConnectionDialogUpdate(update, options = {}) {
       text: update.message.messageText,
       timestamp: update.message.createdAt,
     });
-    if (options.notify === true) {
-      showSmartNotification(
-        'deal-dialog',
-        `رسالة تفاوض جديدة من ${update.message.speakerName}`,
-        update.message.messageText,
-        { tag: `deal-message-${update.message.id}` },
+    if (notifyIncoming && !speakerIsCurrentUser) {
+      notifySmartEvent(
+        'deal',
+        'رسالة جديدة في غرفة التفاوض',
+        `${update.message.speakerName}: ${update.message.messageText}`,
+        '#connection-center',
+        `deal-${update.roomCode}-${update.message.id}`,
       );
     }
   }
@@ -4919,9 +5327,9 @@ function showDealRoomNudge(nudge) {
     ? 'الآن'
     : new Intl.DateTimeFormat('ar-SA', { dateStyle: 'medium', timeStyle: 'short' }).format(sentAt);
   const title = `🔔 استدعاء عاجل من ${senderName} في غرفة الصفقة`;
-  const message = `${title} — ${formattedTime}`;
   const banner = document.getElementById('deal-nudge-alert');
-  document.getElementById('deal-nudge-alert-text').textContent = message;
+  document.getElementById('deal-nudge-alert-text').textContent =
+    `${title} — ${formattedTime}`;
   banner.hidden = false;
   if (dealNudgeDismissTimer) window.clearTimeout(dealNudgeDismissTimer);
   dealNudgeDismissTimer = window.setTimeout(() => {
@@ -4935,6 +5343,8 @@ function showDealRoomNudge(nudge) {
   playDealNudgeTone();
   showSmartNotification('deal-nudge', title, `وقت الاستدعاء: ${formattedTime}`, {
     tag: `deal-nudge-${activeConnectionRoomCode}-${nudge.sentAt}`,
+    href: '#connection-center',
+    silent: true,
   });
 }
 
@@ -4942,12 +5352,20 @@ async function loadConnectionDialogRoom(value) {
   const roomCode = normalizeConnectionRoomCode(value);
   const status = document.getElementById('connection-dialog-status');
   const nudgeButton = document.getElementById('connection-room-nudge');
+  nudgeButton.disabled = true;
   if (!roomCode) {
     status.textContent = 'أدخل رمز غرفة صالحاً يتكون من 16 إلى 64 حرفاً أو رقماً.';
-    nudgeButton.disabled = true;
+    if (connectionDialogSocket) {
+      connectionDialogSocket.disconnect();
+      connectionDialogSocket = null;
+    }
+    activeConnectionRoomCode = '';
+    connectionMessages = [];
+    connectionPinnedDetails = '';
+    connectionSummaryHasPinnedContent = false;
+    renderConnectionMessages();
     return false;
   }
-  nudgeButton.disabled = true;
   document.getElementById('connection-room-code').value = roomCode;
   if (connectionDialogSocket) {
     connectionDialogSocket.disconnect();
@@ -4960,39 +5378,48 @@ async function loadConnectionDialogRoom(value) {
   document.getElementById('connection-dialog-details').value = '';
   renderConnectionMessages();
   status.textContent = 'جارٍ تحميل سجل الغرفة من الخادم...';
-  if (typeof window.io !== 'function') {
-    status.textContent = 'تعذر إنشاء اتصال التحديث الفوري.';
-    return false;
+  let initialLoadComplete = false;
+  const pendingUpdates = [];
+  if (typeof window.io === 'function') {
+    connectionDialogSocket = window.io({
+      auth: { dealDialogRoomCode: roomCode },
+      reconnection: true,
+      reconnectionAttempts: Infinity,
+      timeout: 5000,
+    });
+    connectionDialogSocket.on('connect', () => {
+      if (activeConnectionRoomCode !== roomCode) return;
+      nudgeButton.disabled = false;
+      if (initialLoadComplete) status.textContent = 'تم الاتصال بسجل الغرفة السحابي والتحديث الفوري.';
+    });
+    connectionDialogSocket.on('disconnect', () => {
+      if (activeConnectionRoomCode === roomCode) nudgeButton.disabled = true;
+    });
+    connectionDialogSocket.on('deal_dialog_update', (update) => {
+      if (!initialLoadComplete) pendingUpdates.push(update);
+      else applyConnectionDialogUpdate(update, true);
+    });
+    connectionDialogSocket.on('deal_room_nudge', showDealRoomNudge);
+    connectionDialogSocket.on('deal_room_nudge_error', (error) => {
+      if (activeConnectionRoomCode === roomCode) {
+        status.textContent = error.message || 'تعذر إرسال الوكزة إلى الأطراف.';
+      }
+    });
+    connectionDialogSocket.on('connect_error', (error) => {
+      console.error('Deal dialog Socket.IO connection failed:', error);
+      if (activeConnectionRoomCode !== roomCode) return;
+      nudgeButton.disabled = true;
+      status.textContent = 'تم تحميل سجل الغرفة، لكن الاتصال الفوري غير متاح حالياً.';
+    });
+    if (connectionDialogSocket.connected) nudgeButton.disabled = false;
   }
-  connectionDialogSocket = window.io({
-    auth: { dealDialogRoomCode: roomCode },
-    reconnection: true,
-    reconnectionAttempts: Infinity,
-    timeout: 5000,
-  });
-  connectionDialogSocket.on('connect', () => {
-    nudgeButton.disabled = false;
-  });
-  connectionDialogSocket.on('deal_dialog_update', (update) => {
-    applyConnectionDialogUpdate(update, { notify: true });
-  });
-  connectionDialogSocket.on('deal_room_nudge', showDealRoomNudge);
-  connectionDialogSocket.on('deal_room_nudge_error', (error) => {
-    nudgeButton.disabled = false;
-    status.textContent = error.message || 'تعذر إرسال وكزة الاستدعاء.';
-  });
-  connectionDialogSocket.on('connect_error', (error) => {
-    console.error('Deal dialog Socket.IO connection failed:', error);
-    nudgeButton.disabled = true;
-    status.textContent = 'تعذر الاتصال الفوري بالغرفة حالياً.';
-  });
-  if (connectionDialogSocket.connected) nudgeButton.disabled = false;
   try {
     const response = await fetch(`/api/deal-dialog/${encodeURIComponent(roomCode)}`, {
       cache: 'no-store',
     });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.message || 'تعذر تحميل سجل الغرفة.');
+    if (activeConnectionRoomCode !== roomCode) return false;
     connectionMessages = payload.messages.map((message) => ({
       id: message.id,
       speaker: message.speakerName,
@@ -5005,14 +5432,22 @@ async function loadConnectionDialogRoom(value) {
     document.getElementById('connection-dialog-details').value = connectionPinnedDetails;
     renderConnectionMessages();
     renderConnectionSummary();
-    status.textContent = connectionDialogSocket.connected
+    initialLoadComplete = true;
+    for (const update of pendingUpdates) applyConnectionDialogUpdate(update, true);
+    pendingUpdates.length = 0;
+    status.textContent = connectionDialogSocket?.connected
       ? 'تم الاتصال بسجل الغرفة السحابي والتحديث الفوري.'
-      : 'تم تحميل سجل الغرفة؛ جارٍ الاتصال بالتحديث الفوري...';
+      : typeof window.io === 'function'
+        ? 'تم تحميل سجل الغرفة؛ جارٍ الاتصال بالتحديث الفوري...'
+        : 'تم تحميل سجل الغرفة؛ التحديث الفوري غير متاح حالياً.';
     return true;
   } catch (error) {
     console.error('Deal dialog room loading failed:', error);
-    nudgeButton.disabled = !connectionDialogSocket.connected;
-    status.textContent = `${error.message || 'تعذر تحميل سجل الغرفة.'} سيبقى اتصال التنبيه الفوري متاحاً إذا اتصلت الغرفة.`;
+    if (activeConnectionRoomCode !== roomCode) return false;
+    initialLoadComplete = true;
+    for (const update of pendingUpdates) applyConnectionDialogUpdate(update, true);
+    pendingUpdates.length = 0;
+    status.textContent = error.message || 'تعذر تحميل غرفة الحوار من الخادم.';
     return false;
   }
 }
@@ -5044,6 +5479,27 @@ async function postConnectionDialogEntry(payload) {
 }
 
 function initializeConnectionCenter() {
+  const nudgeButton = document.getElementById('connection-room-nudge');
+  const nudgeAlert = document.getElementById('deal-nudge-alert');
+  nudgeButton.disabled = true;
+  document.getElementById('deal-nudge-alert-dismiss').addEventListener('click', () => {
+    nudgeAlert.hidden = true;
+    if (dealNudgeDismissTimer) window.clearTimeout(dealNudgeDismissTimer);
+    dealNudgeDismissTimer = null;
+  });
+  nudgeButton.addEventListener('click', () => {
+    if (!connectionDialogSocket?.connected || !activeConnectionRoomCode) {
+      document.getElementById('connection-dialog-status').textContent =
+        'اتصل بغرفة تفاوض صالحة قبل إرسال الوكزة.';
+      return;
+    }
+    connectionDialogSocket.emit('deal_room_nudge', {
+      roomCode: activeConnectionRoomCode,
+      senderName: document.getElementById('connection-chat-speaker').value.trim(),
+    });
+    document.getElementById('connection-dialog-status').textContent =
+      'تم إرسال تنبيه الاستدعاء إلى المشاركين المتصلين بالغرفة.';
+  });
   for (const tab of document.querySelectorAll('[data-connection-tab]')) {
     tab.addEventListener('click', () => {
       for (const peer of document.querySelectorAll('[data-connection-tab]')) {
@@ -5096,27 +5552,6 @@ function initializeConnectionCenter() {
     status.textContent = 'تم حفظ تفاصيل الصفقة المثبتة ومشاركتها مع الغرفة.';
     document.querySelector('[data-connection-tab="summary"]').click();
     document.getElementById('connection-summary').focus();
-  });
-  document.getElementById('connection-room-nudge').addEventListener('click', () => {
-    const socket = connectionDialogSocket;
-    const roomCode = activeConnectionRoomCode;
-    const senderName = document.getElementById('connection-chat-speaker').value.trim();
-    const status = document.getElementById('connection-dialog-status');
-    const button = document.getElementById('connection-room-nudge');
-    if (!socket?.connected || !roomCode || !senderName) {
-      status.textContent = 'اتصل بغرفة تفاوض صالحة وأدخل اسم المرسل قبل إرسال الوكزة.';
-      return;
-    }
-    button.disabled = true;
-    socket.emit('deal_room_nudge', { roomCode, senderName });
-    status.textContent = 'تم إرسال وكزة الاستدعاء للأطراف المتصلين بالغرفة.';
-    window.setTimeout(() => {
-      if (connectionDialogSocket === socket && socket.connected) button.disabled = false;
-    }, 10000);
-  });
-  document.getElementById('deal-nudge-alert-dismiss').addEventListener('click', () => {
-    document.getElementById('deal-nudge-alert').hidden = true;
-    if (dealNudgeDismissTimer) window.clearTimeout(dealNudgeDismissTimer);
   });
   const roomCodeInput = document.getElementById('connection-room-code');
   const invitationUrl = (roomCode) => {
@@ -5348,22 +5783,31 @@ function mapCloudAgendaItem(item) {
 
 function checkAgendaDueNotifications(items = loadAgendaItems()) {
   const today = getLocalDateValue();
-  const notifiedKeys = readV7Storage(v7StorageKeys.agendaNotifications, []);
-  const seen = new Set(Array.isArray(notifiedKeys) ? notifiedKeys : []);
-  let changed = false;
-  for (const item of items) {
-    const key = `${today}:${item.id}`;
-    if (item.date !== today || item.completed === true || seen.has(key)) continue;
-    showSmartNotification(
+  const previouslyAlerted = readV7Storage(v7StorageKeys.agendaAlerted, []);
+  const legacyAlerted = readV7Storage(v7StorageKeys.agendaNotifications, []);
+  const alerted = new Set([
+    ...(Array.isArray(previouslyAlerted) ? previouslyAlerted : []),
+    ...(Array.isArray(legacyAlerted) ? legacyAlerted : []),
+  ]);
+  const dueItems = items.filter((item) =>
+    item.completed !== true &&
+    item.date === today &&
+    !alerted.has(`${today}:${item.id}`),
+  );
+  if (dueItems.length === 0) return;
+  const newKeys = dueItems.map((item) => `${today}:${item.id}`);
+  const updatedKeys = [...alerted, ...newKeys].slice(-365);
+  writeV7Storage(v7StorageKeys.agendaAlerted, updatedKeys);
+  writeV7Storage(v7StorageKeys.agendaNotifications, updatedKeys.slice(-100));
+  for (const item of dueItems) {
+    notifySmartEvent(
       'agenda',
-      `موعد اليوم: ${item.title}`,
-      `${item.hijri ? `${item.hijri} هـ · ` : ''}${item.client ? `العميل: ${item.client}` : 'حان موعدك المحدد.'}`,
-      { tag: `agenda-${key}` },
+      'موعد مستحق اليوم',
+      `${item.title}${item.client ? ` — ${item.client}` : ''}`,
+      '#smart-agenda',
+      `agenda-${today}-${item.id}`,
     );
-    seen.add(key);
-    changed = true;
   }
-  if (changed) writeV7Storage(v7StorageKeys.agendaNotifications, [...seen].slice(-100));
 }
 
 async function agendaRequest(path, options = {}) {
@@ -5406,8 +5850,8 @@ async function syncAgendaFromCloud() {
       throw new Error('تعذر تحديث النسخة الاحتياطية المحلية للأجندة.');
     }
     renderAgendaItems();
-    checkAgendaDueNotifications(cloudItems);
     status.textContent = 'تمت مزامنة جدول الأعمال مع PostgreSQL؛ النسخة المحلية محدثة.';
+    checkAgendaDueNotifications();
   } catch (error) {
     console.error('Agenda cloud sync failed:', error);
     status.textContent = `تعذرت مزامنة الأجندة؛ ستبقى النسخة المحلية متاحة. ${error.message}`;
@@ -5600,7 +6044,10 @@ function initializeAgenda() {
   }
   renderAgendaItems();
   checkAgendaDueNotifications();
-  window.setInterval(checkAgendaDueNotifications, 60000);
+  window.setInterval(checkAgendaDueNotifications, 60 * 1000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) checkAgendaDueNotifications();
+  });
   if (agendaSyncKey) void syncAgendaFromCloud();
 }
 
@@ -6196,167 +6643,9 @@ async function loadServerDealSharePolicy() {
   }
 }
 
-function initializeFlipbook() {
-  const main = document.querySelector('main.container');
-  const pagesHost = document.getElementById('flipbook-pages');
-  const pages = [...pagesHost.querySelectorAll('[data-flip-page]')];
-  const pageGroups = [
-    ['connection-center', 'ai-search', 'offer-ticker', 'stories-section', 'home-hub', 'about-section', 'live-section'],
-    ['listing-section', 'market-section'],
-    ['deal-room'],
-    ['office-section', 'office-dashboard', 'office-ledger', 'task-manager', 'smart-agenda', 'partners-section'],
-    ['affiliate-section', 'invite-section', 'careers-section', 'staff-section', 'contact-section',
-      'notifications-section', 'conversations-section', 'poster-generator'],
-    ['account-section'],
-  ];
-  const fixedIds = new Set([
-    'flipbook-controls',
-    'flipbook-swipe-hint',
-    'deal-nudge-alert',
-    'flipbook-pages',
-  ]);
-  for (const node of [...main.children]) {
-    if (
-      node.matches('header, .utility-bar, nav.home-nav') ||
-      fixedIds.has(node.id)
-    ) continue;
-    let pageIndex = node.classList.contains('legal-notice') ? 0 : -1;
-    if (pageIndex < 0) {
-      pageIndex = pageGroups.findIndex((ids) =>
-        ids.some((id) => {
-          const target = document.getElementById(id);
-          return target && (target === node || node.contains(target));
-        }),
-      );
-    }
-    pages[Math.max(0, pageIndex)].append(node);
-  }
-  const dealRoom = document.getElementById('deal-room');
-  if (dealRoom && !pages[2].contains(dealRoom)) pages[2].append(dealRoom);
-
-  const pageTitles = [
-    'الرئيسية والترابط الحي',
-    'السوق والبورصة',
-    'غرفة الصفقة وتوزيع السعي',
-    'المكتب وجدول الأعمال',
-    'التواصل والتسويق بالعمولة',
-    'حسابي والاشتراكات',
-  ];
-  const track = document.getElementById('flipbook-page-track');
-  for (let index = 0; index < pages.length; index += 1) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'tool-button';
-    button.textContent = String(index + 1);
-    button.title = pageTitles[index];
-    button.setAttribute('aria-label', `الصفحة ${index + 1}: ${pageTitles[index]}`);
-    button.dataset.pageTarget = String(index);
-    button.addEventListener('click', () => setFlipPage(index, index >= currentFlipPage ? 1 : -1, true));
-    track.append(button);
-  }
-  let savedMode = readV7Storage('aqarat-v10-flipbook-mode', '');
-  let bookMode = savedMode === 'book' || savedMode === 'full'
-    ? savedMode === 'book'
-    : window.matchMedia('(max-width: 700px)').matches;
-  const savedPage = Number(readV7Storage('aqarat-v10-flipbook-page', 0));
-  currentFlipPage = Number.isInteger(savedPage) && savedPage >= 0 && savedPage < pages.length
-    ? savedPage
-    : 0;
-  const hint = document.getElementById('flipbook-swipe-hint');
-  const hintSeen = readV7Storage('aqarat-v10-flipbook-hint-seen', false) === true;
-  hint.hidden = hintSeen;
-
-  function dismissFlipbookHint() {
-    if (hint.hidden) return;
-    hint.hidden = true;
-    writeV7Storage('aqarat-v10-flipbook-hint-seen', true);
-  }
-
-  function setFlipPage(index, direction = 0, scrollIntoView = false) {
-    currentFlipPage = Math.max(0, Math.min(pages.length - 1, index));
-    pagesHost.classList.toggle('is-book-mode', bookMode);
-    pagesHost.classList.toggle('is-full-mode', !bookMode);
-    for (let pageIndex = 0; pageIndex < pages.length; pageIndex += 1) {
-      const active = pageIndex === currentFlipPage;
-      const page = pages[pageIndex];
-      page.hidden = bookMode && !active;
-      page.setAttribute('aria-hidden', String(bookMode && !active));
-      page.inert = bookMode && !active;
-      page.classList.remove('flip-forward', 'flip-backward');
-      if (active && direction !== 0 && bookMode) {
-        page.classList.add(direction > 0 ? 'flip-forward' : 'flip-backward');
-        page.addEventListener('animationend', () => {
-          page.classList.remove('flip-forward', 'flip-backward');
-        }, { once: true });
-      }
-    }
-    for (const button of track.querySelectorAll('[data-page-target]')) {
-      if (Number(button.dataset.pageTarget) === currentFlipPage) button.setAttribute('aria-current', 'page');
-      else button.removeAttribute('aria-current');
-    }
-    document.getElementById('flipbook-page-indicator').textContent =
-      `صفحة ${currentFlipPage + 1} من ${pages.length}`;
-    document.getElementById('flipbook-previous').disabled = bookMode && currentFlipPage === 0;
-    document.getElementById('flipbook-next').disabled = bookMode && currentFlipPage === pages.length - 1;
-    const modeButton = document.getElementById('flipbook-mode-toggle');
-    modeButton.textContent = bookMode ? '📖 الدفتر التفاعلي' : '📜 العرض الكامل';
-    modeButton.setAttribute('aria-pressed', String(bookMode));
-    writeV7Storage('aqarat-v10-flipbook-page', currentFlipPage);
-    if (scrollIntoView) {
-      dismissFlipbookHint();
-      pagesHost.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }
-
-  document.getElementById('flipbook-previous').addEventListener('click', () => {
-    if (currentFlipPage > 0) setFlipPage(currentFlipPage - 1, -1, true);
-  });
-  document.getElementById('flipbook-next').addEventListener('click', () => {
-    if (currentFlipPage < pages.length - 1) setFlipPage(currentFlipPage + 1, 1, true);
-  });
-  document.getElementById('flipbook-mode-toggle').addEventListener('click', () => {
-    bookMode = !bookMode;
-    writeV7Storage('aqarat-v10-flipbook-mode', bookMode ? 'book' : 'full');
-    setFlipPage(currentFlipPage, 0, false);
-  });
-  let touchStartX = null;
-  pagesHost.addEventListener('touchstart', (event) => {
-    if (event.target.closest('input, textarea, select, button, a')) {
-      touchStartX = null;
-      return;
-    }
-    touchStartX = event.changedTouches[0].clientX;
-  }, { passive: true });
-  pagesHost.addEventListener('touchend', (event) => {
-    if (!bookMode || touchStartX === null) return;
-    const delta = event.changedTouches[0].clientX - touchStartX;
-    touchStartX = null;
-    if (Math.abs(delta) < 55) return;
-    dismissFlipbookHint();
-    if (delta < 0 && currentFlipPage < pages.length - 1) {
-      setFlipPage(currentFlipPage + 1, 1, false);
-    } else if (delta > 0 && currentFlipPage > 0) {
-      setFlipPage(currentFlipPage - 1, -1, false);
-    }
-  }, { passive: true });
-  document.addEventListener('click', (event) => {
-    const link = event.target.closest('a[href^="#"]');
-    if (!link) return;
-    const id = decodeURIComponent(link.getAttribute('href').slice(1));
-    const target = document.getElementById(id);
-    const targetPage = target?.closest('[data-flip-page]');
-    if (!targetPage) return;
-    const pageIndex = pages.indexOf(targetPage);
-    if (pageIndex < 0) return;
-    setFlipPage(pageIndex, pageIndex >= currentFlipPage ? 1 : -1, false);
-    window.setTimeout(() => target.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
-    dismissFlipbookHint();
-  });
-  setFlipPage(currentFlipPage);
-}
-
-initializeConnectionCenter();
 initializeFlipbook();
+initializeNotifications();
+initializeConnectionCenter();
 initializeDualDateControls();
 initializeAgenda();
 initializeV8Contacts();

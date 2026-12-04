@@ -57,6 +57,11 @@ let modalPreviousFocus = null;
 let activeContractAsset = null;
 let ledgerItems = [];
 let selectedMarketFilter = 'all';
+let currentFlipPage = 0;
+let knownLedgerIds = null;
+let smartNotificationEntries = [];
+let dealNudgeDismissTimer = null;
+let nudgeAudioContext = null;
 let selectedMarketType = '';
 let selectedMarketLocation = '';
 let marketOriginCoordinates = null;
@@ -779,6 +784,23 @@ async function loadLedgerListings() {
       );
     }
 
+    const storedKnownIds = readV7Storage(v7StorageKeys.knownLedgerIds, null);
+    const previousIds = knownLedgerIds || (Array.isArray(storedKnownIds) ? storedKnownIds : null);
+    const currentIds = data.items.map((item) => String(item.id));
+    if (previousIds) {
+      const previous = new Set(previousIds);
+      for (const item of data.items) {
+        if (!previous.has(String(item.id)) && matchesMarketNotificationPreferences(item)) {
+          showSmartNotification(
+            'market',
+            `${item.item_type || 'فرصة'} جديدة`,
+            `${item.title || 'إعلان جديد'} — ${item.location || 'موقع غير محدد'}`,
+          );
+        }
+      }
+    }
+    knownLedgerIds = currentIds;
+    writeV7Storage(v7StorageKeys.knownLedgerIds, currentIds);
     ledgerItems = data.items;
     updateSearchSuggestions();
     renderLedgerListings();
@@ -793,6 +815,41 @@ async function loadLedgerListings() {
         : error.message;
     listingResults.replaceChildren(errorMessage);
     renderOfficeDashboard();
+  }
+}
+
+function matchesMarketNotificationPreferences(item) {
+  if (selectedMarketLocation && !String(item.location || '').includes(selectedMarketLocation)) return false;
+  if (selectedMarketType) {
+    const categories = listingCategories[selectedMarketType];
+    if (categories && !categories.includes(String(item.asset_category || ''))) return false;
+  }
+  if (smartSearchCriteria) {
+    const searchable = normalizeSearchText([
+      item.title, item.location, item.asset_category, item.item_type, item.deal_type, item.owner_type,
+    ].filter(Boolean).join(' '));
+    if (!smartSearchCriteria.terms.every((term) =>
+      term.alternatives.some((alternative) => searchable.includes(alternative)),
+    )) return false;
+    const price = Number(item.price || 0);
+    if (smartSearchCriteria.minPrice !== null && price < smartSearchCriteria.minPrice) return false;
+    if (smartSearchCriteria.maxPrice !== null && price > smartSearchCriteria.maxPrice) return false;
+  }
+  const type = String(item.item_type || '');
+  switch (selectedMarketFilter) {
+    case 'request': return type.includes('طلب');
+    case 'listing': return type.includes('إعلان');
+    case 'broker': return type.includes('وسيط') || String(item.owner_type || '').includes('وسيط');
+    case 'owner': return type.includes('مالك') || String(item.owner_type || '').includes('مالك');
+    case 'developer': return type.includes('مطور') || String(item.owner_type || '').includes('مطور');
+    case 'broker-deal':
+      return (type.includes('صفقة') || type.includes('فرصة')) &&
+        (type.includes('وسيط') || String(item.owner_type || '').includes('وسيط') ||
+          Boolean(item.co_broker_name));
+    case 'opportunity': return type.includes('فرصة') || type.includes('صفقة');
+    case 'featured': return item.is_featured === true;
+    case 'favorites': return favoriteIds.has(String(item.id));
+    default: return true;
   }
 }
 
@@ -2998,6 +3055,10 @@ const v7StorageKeys = Object.freeze({
   plan: 'aqarat-v7-selected-plan',
   tasks: 'aqarat-v7-office-tasks',
   agenda: 'aqarat-v8-smart-agenda',
+  agendaSyncKey: 'aqarat-v8-agenda-sync-key',
+  notificationPermission: 'aqarat-v10-notification-permission',
+  agendaNotifications: 'aqarat-v10-agenda-notifications',
+  knownLedgerIds: 'aqarat-v10-known-ledger-ids',
   notificationSettings: 'aqarat-v7-notification-settings',
   language: 'aqarat-v7-language',
 });
@@ -3948,6 +4009,7 @@ refreshListingsButton.addEventListener('click', loadLedgerListings);
 loadPartners();
 loadPlatformInfo();
 loadLedgerListings();
+window.setInterval(() => { void loadLedgerListings(); }, 60000);
 initializeStatusSocket();
 checkApiHealth();
 window.setInterval(checkApiHealth, 30000);
@@ -4275,10 +4337,14 @@ document.getElementById('poster-print').addEventListener('click', () => {
     document.getElementById('poster-status').textContent = 'أنشئ المعاينة أولاً.';
     return;
   }
+  document.getElementById('poster-generator').closest('.flip-page')?.classList.add('poster-page-print');
   document.body.classList.add('poster-print');
   window.print();
 });
-window.addEventListener('afterprint', () => document.body.classList.remove('poster-print'));
+window.addEventListener('afterprint', () => {
+  document.body.classList.remove('poster-print');
+  document.querySelector('.poster-page-print')?.classList.remove('poster-page-print');
+});
 document.getElementById('poster-share').addEventListener('click', async () => {
   const preview = document.getElementById('poster-preview');
   const status = document.getElementById('poster-status');
@@ -4300,24 +4366,131 @@ document.getElementById('poster-share').addEventListener('click', async () => {
   }
 });
 
-document.getElementById('notification-settings').addEventListener('click', (event) => {
-  const button = event.currentTarget;
-  const enabled = button.getAttribute('aria-pressed') !== 'true';
-  button.setAttribute('aria-pressed', String(enabled));
-  writeV7Storage(v7StorageKeys.notificationSettings, enabled);
-  button.textContent = enabled ? '⚙️ إيقاف إعداد الإشعارات المحلية' : '⚙️ إعدادات الإشعارات';
-  document.getElementById('notification-status').textContent =
-    enabled
-      ? 'تم حفظ التفضيل محلياً؛ لا تُرسل إشعارات فعلية قبل تهيئة خدمة الخادم.'
-      : 'تم إيقاف التفضيل المحلي.';
-});
-document.getElementById('notification-settings').setAttribute(
-  'aria-pressed',
-  String(readV7Storage(v7StorageKeys.notificationSettings, false) === true),
-);
-if (readV7Storage(v7StorageKeys.notificationSettings, false) === true) {
-  document.getElementById('notification-settings').textContent = '⚙️ إيقاف إعداد الإشعارات المحلية';
+function renderSmartNotifications(filter = 'all') {
+  const host = document.getElementById('notification-list');
+  host.replaceChildren();
+  const entries = smartNotificationEntries.filter((entry) =>
+    filter === 'all' || entry.starred,
+  );
+  if (entries.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'v7-empty';
+    empty.textContent = filter === 'starred' ? 'لا توجد إشعارات مميزة.' : 'لا توجد إشعارات جديدة حالياً.';
+    host.append(empty);
+    return;
+  }
+  for (const entry of entries) {
+    const card = document.createElement('article');
+    card.className = 'smart-notification';
+    const title = document.createElement('strong');
+    title.textContent = entry.title;
+    const body = document.createElement('p');
+    body.textContent = entry.body;
+    const time = document.createElement('time');
+    time.dateTime = entry.createdAt;
+    time.textContent = formatConnectionMessageTime(entry.createdAt);
+    const star = document.createElement('button');
+    star.type = 'button';
+    star.className = 'tool-button';
+    star.textContent = entry.starred ? 'إزالة التمييز ⭐' : 'تمييز ⭐';
+    star.setAttribute('aria-pressed', String(entry.starred));
+    star.addEventListener('click', () => {
+      entry.starred = !entry.starred;
+      renderSmartNotifications(
+        document.querySelector('[data-notification-tab][aria-pressed="true"]')?.dataset.notificationTab || 'all',
+      );
+    });
+    card.append(title, body, time, star);
+    host.append(card);
+  }
 }
+
+function showSmartNotification(category, title, body, options = {}) {
+  const entry = {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    category,
+    title,
+    body,
+    createdAt: new Date().toISOString(),
+    starred: false,
+  };
+  smartNotificationEntries.unshift(entry);
+  smartNotificationEntries = smartNotificationEntries.slice(0, 30);
+  renderSmartNotifications(
+    document.querySelector('[data-notification-tab][aria-pressed="true"]')?.dataset.notificationTab || 'all',
+  );
+  if (
+    options.system !== false &&
+    readV7Storage(v7StorageKeys.notificationPermission, false) === true &&
+    typeof window.Notification === 'function' &&
+    window.Notification.permission === 'granted'
+  ) {
+    try {
+      const systemNotification = new window.Notification(title, {
+        body,
+        tag: options.tag || `aqarat-${category}-${entry.id}`,
+      });
+      systemNotification.onclick = () => window.focus();
+    } catch (error) {
+      console.error('System notification could not be displayed:', error);
+    }
+  }
+  return entry;
+}
+
+function updateNotificationPermissionButtons() {
+  const enabled =
+    readV7Storage(v7StorageKeys.notificationPermission, false) === true &&
+    typeof window.Notification === 'function' &&
+    window.Notification.permission === 'granted';
+  for (const buttonId of ['enable-mobile-notifications', 'notification-enable-center']) {
+    const button = document.getElementById(buttonId);
+    button.textContent = enabled ? 'تنبيهات الجوال مفعّلة 🔔' : 'تفعيل تنبيهات الجوال 🔔';
+    button.setAttribute('aria-pressed', String(enabled));
+  }
+  const settings = document.getElementById('notification-settings');
+  settings.setAttribute('aria-pressed', String(enabled));
+  settings.textContent = enabled ? 'إيقاف تنبيهات الجوال' : '⚙️ إعدادات الإشعارات';
+}
+
+async function requestMobileNotificationPermission() {
+  const status = document.getElementById('notification-status');
+  if (typeof window.Notification !== 'function') {
+    status.textContent = 'إشعارات النظام غير مدعومة في هذا المتصفح؛ ستظل التنبيهات داخل التطبيق متاحة.';
+    return;
+  }
+  try {
+    const permission = window.Notification.permission === 'default'
+      ? await window.Notification.requestPermission()
+      : window.Notification.permission;
+    const enabled = permission === 'granted';
+    writeV7Storage(v7StorageKeys.notificationPermission, enabled);
+    updateNotificationPermissionButtons();
+    status.textContent = enabled
+      ? 'تم تفعيل إشعارات النظام والتنبيهات الفورية لهذا الجهاز.'
+      : 'لم يمنح المتصفح إذن الإشعارات؛ يمكن تغيير ذلك من إعدادات المتصفح.';
+  } catch (error) {
+    console.error('Notification permission request failed:', error);
+    status.textContent = 'تعذر طلب إذن الإشعارات من المتصفح.';
+  }
+}
+
+document.getElementById('enable-mobile-notifications').addEventListener('click', () => {
+  void requestMobileNotificationPermission();
+});
+document.getElementById('notification-enable-center').addEventListener('click', () => {
+  void requestMobileNotificationPermission();
+});
+document.getElementById('notification-settings').addEventListener('click', (event) => {
+  if (event.currentTarget.getAttribute('aria-pressed') === 'true') {
+    writeV7Storage(v7StorageKeys.notificationPermission, false);
+    updateNotificationPermissionButtons();
+    document.getElementById('notification-status').textContent = 'تم إيقاف إشعارات النظام على هذا الجهاز.';
+    return;
+  }
+  void requestMobileNotificationPermission();
+});
+updateNotificationPermissionButtons();
 for (const button of document.querySelectorAll('[data-notification-tab]')) {
   button.addEventListener('click', () => {
     document.querySelectorAll('[data-notification-tab]').forEach((tab) => {
@@ -4325,10 +4498,7 @@ for (const button of document.querySelectorAll('[data-notification-tab]')) {
       tab.classList.toggle('is-active', active);
       tab.setAttribute('aria-pressed', String(active));
     });
-    document.getElementById('notification-list').textContent =
-      button.dataset.notificationTab === 'starred'
-        ? 'لا توجد إشعارات مميزة محفوظة.'
-        : 'لا توجد إشعارات محملة. ستظهر المطابقات عند تفعيل خدمة الإشعارات الخادمية.';
+    renderSmartNotifications(button.dataset.notificationTab);
   });
 }
 
@@ -4454,6 +4624,8 @@ let connectionPartyCounter = 0;
 let connectionMessages = [];
 let connectionPinnedDetails = '';
 let connectionSummaryHasPinnedContent = false;
+let connectionDialogSocket = null;
+let activeConnectionRoomCode = '';
 let activeAgendaPeriod = 'all';
 const v8ContactsStorageKey = 'aqarat-v8-local-contacts';
 
@@ -4658,7 +4830,7 @@ function renderConnectionMessages() {
     entry.className = 'v7-card connection-chat-message';
     const header = document.createElement('header');
     const speaker = document.createElement('strong');
-    speaker.textContent = message.speaker;
+    speaker.textContent = `${message.speaker}${message.role ? ` · ${message.role}` : ''}`;
     const time = document.createElement('time');
     time.dateTime = message.timestamp;
     time.textContent = formatConnectionMessageTime(message.timestamp);
@@ -4669,6 +4841,206 @@ function renderConnectionMessages() {
     host.append(entry);
   }
   host.scrollTop = host.scrollHeight;
+}
+
+function normalizeConnectionRoomCode(value) {
+  const code = String(value || '').trim().toUpperCase();
+  return /^[A-Z0-9_-]{16,64}$/.test(code) ? code : '';
+}
+
+function applyConnectionDialogUpdate(update, options = {}) {
+  if (!update || update.roomCode !== activeConnectionRoomCode) return;
+  if (update.message && !connectionMessages.some((message) => message.id === update.message.id)) {
+    connectionMessages.push({
+      id: update.message.id,
+      speaker: update.message.speakerName,
+      role: update.message.speakerRole,
+      text: update.message.messageText,
+      timestamp: update.message.createdAt,
+    });
+    if (options.notify === true) {
+      showSmartNotification(
+        'deal-dialog',
+        `رسالة تفاوض جديدة من ${update.message.speakerName}`,
+        update.message.messageText,
+        { tag: `deal-message-${update.message.id}` },
+      );
+    }
+  }
+  if (typeof update.dealDetails === 'string') {
+    connectionPinnedDetails = update.dealDetails;
+    connectionSummaryHasPinnedContent = true;
+    document.getElementById('connection-dialog-details').value = update.dealDetails;
+  }
+  renderConnectionMessages();
+  renderConnectionSummary();
+}
+
+function playDealNudgeTone() {
+  const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextConstructor) return;
+  try {
+    if (!nudgeAudioContext || nudgeAudioContext.state === 'closed') {
+      nudgeAudioContext = new AudioContextConstructor();
+    }
+    const context = nudgeAudioContext;
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(880, context.currentTime);
+    oscillator.frequency.setValueAtTime(660, context.currentTime + 0.22);
+    oscillator.frequency.setValueAtTime(880, context.currentTime + 0.44);
+    oscillator.connect(gain);
+    gain.connect(context.destination);
+    const start = context.currentTime;
+    gain.gain.setValueAtTime(0.0001, start);
+    for (const pulse of [0, 0.34, 0.68]) {
+      gain.gain.setValueAtTime(0.0001, start + pulse);
+      gain.gain.exponentialRampToValueAtTime(0.24, start + pulse + 0.025);
+      gain.gain.setValueAtTime(0.0001, start + pulse + 0.22);
+    }
+    oscillator.start(start);
+    oscillator.stop(start + 1);
+    if (context.state === 'suspended') {
+      void context.resume().catch((error) => {
+        console.warn('Deal room nudge audio could not resume:', error);
+      });
+    }
+  } catch (error) {
+    console.warn('Deal room nudge audio could not be played:', error);
+  }
+}
+
+function showDealRoomNudge(nudge) {
+  if (!nudge || nudge.roomCode !== activeConnectionRoomCode) return;
+  const senderName = String(nudge.senderName || 'طرف');
+  const sentAt = new Date(nudge.sentAt);
+  const formattedTime = Number.isNaN(sentAt.getTime())
+    ? 'الآن'
+    : new Intl.DateTimeFormat('ar-SA', { dateStyle: 'medium', timeStyle: 'short' }).format(sentAt);
+  const title = `🔔 استدعاء عاجل من ${senderName} في غرفة الصفقة`;
+  const message = `${title} — ${formattedTime}`;
+  const banner = document.getElementById('deal-nudge-alert');
+  document.getElementById('deal-nudge-alert-text').textContent = message;
+  banner.hidden = false;
+  if (dealNudgeDismissTimer) window.clearTimeout(dealNudgeDismissTimer);
+  dealNudgeDismissTimer = window.setTimeout(() => {
+    banner.hidden = true;
+  }, 15000);
+  try {
+    if (typeof navigator.vibrate === 'function') navigator.vibrate([300, 150, 300]);
+  } catch (error) {
+    console.warn('Mobile vibration could not be started:', error);
+  }
+  playDealNudgeTone();
+  showSmartNotification('deal-nudge', title, `وقت الاستدعاء: ${formattedTime}`, {
+    tag: `deal-nudge-${activeConnectionRoomCode}-${nudge.sentAt}`,
+  });
+}
+
+async function loadConnectionDialogRoom(value) {
+  const roomCode = normalizeConnectionRoomCode(value);
+  const status = document.getElementById('connection-dialog-status');
+  const nudgeButton = document.getElementById('connection-room-nudge');
+  if (!roomCode) {
+    status.textContent = 'أدخل رمز غرفة صالحاً يتكون من 16 إلى 64 حرفاً أو رقماً.';
+    nudgeButton.disabled = true;
+    return false;
+  }
+  nudgeButton.disabled = true;
+  document.getElementById('connection-room-code').value = roomCode;
+  if (connectionDialogSocket) {
+    connectionDialogSocket.disconnect();
+    connectionDialogSocket = null;
+  }
+  activeConnectionRoomCode = roomCode;
+  connectionMessages = [];
+  connectionPinnedDetails = '';
+  connectionSummaryHasPinnedContent = false;
+  document.getElementById('connection-dialog-details').value = '';
+  renderConnectionMessages();
+  status.textContent = 'جارٍ تحميل سجل الغرفة من الخادم...';
+  if (typeof window.io !== 'function') {
+    status.textContent = 'تعذر إنشاء اتصال التحديث الفوري.';
+    return false;
+  }
+  connectionDialogSocket = window.io({
+    auth: { dealDialogRoomCode: roomCode },
+    reconnection: true,
+    reconnectionAttempts: Infinity,
+    timeout: 5000,
+  });
+  connectionDialogSocket.on('connect', () => {
+    nudgeButton.disabled = false;
+  });
+  connectionDialogSocket.on('deal_dialog_update', (update) => {
+    applyConnectionDialogUpdate(update, { notify: true });
+  });
+  connectionDialogSocket.on('deal_room_nudge', showDealRoomNudge);
+  connectionDialogSocket.on('deal_room_nudge_error', (error) => {
+    nudgeButton.disabled = false;
+    status.textContent = error.message || 'تعذر إرسال وكزة الاستدعاء.';
+  });
+  connectionDialogSocket.on('connect_error', (error) => {
+    console.error('Deal dialog Socket.IO connection failed:', error);
+    nudgeButton.disabled = true;
+    status.textContent = 'تعذر الاتصال الفوري بالغرفة حالياً.';
+  });
+  if (connectionDialogSocket.connected) nudgeButton.disabled = false;
+  try {
+    const response = await fetch(`/api/deal-dialog/${encodeURIComponent(roomCode)}`, {
+      cache: 'no-store',
+    });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.message || 'تعذر تحميل سجل الغرفة.');
+    connectionMessages = payload.messages.map((message) => ({
+      id: message.id,
+      speaker: message.speakerName,
+      role: message.speakerRole,
+      text: message.messageText,
+      timestamp: message.createdAt,
+    }));
+    connectionPinnedDetails = payload.dealDetails || '';
+    connectionSummaryHasPinnedContent = Boolean(connectionPinnedDetails);
+    document.getElementById('connection-dialog-details').value = connectionPinnedDetails;
+    renderConnectionMessages();
+    renderConnectionSummary();
+    status.textContent = connectionDialogSocket.connected
+      ? 'تم الاتصال بسجل الغرفة السحابي والتحديث الفوري.'
+      : 'تم تحميل سجل الغرفة؛ جارٍ الاتصال بالتحديث الفوري...';
+    return true;
+  } catch (error) {
+    console.error('Deal dialog room loading failed:', error);
+    nudgeButton.disabled = !connectionDialogSocket.connected;
+    status.textContent = `${error.message || 'تعذر تحميل سجل الغرفة.'} سيبقى اتصال التنبيه الفوري متاحاً إذا اتصلت الغرفة.`;
+    return false;
+  }
+}
+
+async function postConnectionDialogEntry(payload) {
+  const roomCode = normalizeConnectionRoomCode(document.getElementById('connection-room-code').value);
+  if (!roomCode) {
+    document.getElementById('connection-dialog-status').textContent =
+      'أنشئ رمز غرفة أو أدخل رمز الغرفة المشتركة قبل الإرسال.';
+    return false;
+  }
+  if (activeConnectionRoomCode !== roomCode && !(await loadConnectionDialogRoom(roomCode))) return false;
+  try {
+    const response = await fetch(`/api/deal-dialog/${encodeURIComponent(roomCode)}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.message || 'تعذر حفظ التحديث في الخادم.');
+    applyConnectionDialogUpdate(result);
+    return true;
+  } catch (error) {
+    console.error('Deal dialog entry save failed:', error);
+    document.getElementById('connection-dialog-status').textContent =
+      error.message || 'تعذر حفظ التحديث في الخادم.';
+    return false;
+  }
 }
 
 function initializeConnectionCenter() {
@@ -4685,9 +5057,10 @@ function initializeConnectionCenter() {
       if (tab.dataset.connectionTab === 'summary') renderConnectionSummary();
     });
   }
-  document.getElementById('connection-message-form').addEventListener('submit', (event) => {
+  document.getElementById('connection-message-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     const speakerInput = document.getElementById('connection-chat-speaker');
+    const roleInput = document.getElementById('connection-chat-role');
     const messageInput = document.getElementById('connection-chat-message');
     const speaker = speakerInput.value.trim();
     const text = messageInput.value.trim();
@@ -4696,27 +5069,86 @@ function initializeConnectionCenter() {
       status.textContent = 'أدخل اسم الطرف والرسالة قبل الإرسال.';
       return;
     }
-    connectionMessages.push({ speaker, text, timestamp: new Date().toISOString() });
-    renderConnectionMessages();
-    renderConnectionSummary();
-    messageInput.value = '';
-    status.textContent = 'أُضيفت الرسالة فوراً إلى سجل الحوار المحلي؛ لم تُرسل إلى الأطراف.';
-    messageInput.focus();
+    const sent = await postConnectionDialogEntry({
+      speakerName: speaker,
+      speakerRole: roleInput.value,
+      messageText: text,
+    });
+    if (sent) {
+      messageInput.value = '';
+      status.textContent = 'تم حفظ الرسالة وبثها إلى المشاركين في الغرفة.';
+      messageInput.focus();
+    }
   });
-  document.getElementById('connection-pin-details').addEventListener('click', () => {
+  document.getElementById('connection-pin-details').addEventListener('click', async () => {
     const details = document.getElementById('connection-dialog-details').value.trim();
     const status = document.getElementById('connection-dialog-status');
     if (!details && connectionMessages.length === 0) {
       status.textContent = 'اكتب تفاصيل الصفقة أو أضف رسالة إلى سجل الحوار قبل التثبيت.';
       return;
     }
-    connectionPinnedDetails = details;
-    connectionSummaryHasPinnedContent = true;
-    renderConnectionSummary();
-    status.textContent = 'ثُبتت التفاصيل وسجل الحوار في ملخص الصفقة المحلي.';
+    const pinned = await postConnectionDialogEntry({
+      speakerName: document.getElementById('connection-chat-speaker').value.trim(),
+      speakerRole: document.getElementById('connection-chat-role').value,
+      dealDetails: details,
+    });
+    if (!pinned) return;
+    status.textContent = 'تم حفظ تفاصيل الصفقة المثبتة ومشاركتها مع الغرفة.';
     document.querySelector('[data-connection-tab="summary"]').click();
     document.getElementById('connection-summary').focus();
   });
+  document.getElementById('connection-room-nudge').addEventListener('click', () => {
+    const socket = connectionDialogSocket;
+    const roomCode = activeConnectionRoomCode;
+    const senderName = document.getElementById('connection-chat-speaker').value.trim();
+    const status = document.getElementById('connection-dialog-status');
+    const button = document.getElementById('connection-room-nudge');
+    if (!socket?.connected || !roomCode || !senderName) {
+      status.textContent = 'اتصل بغرفة تفاوض صالحة وأدخل اسم المرسل قبل إرسال الوكزة.';
+      return;
+    }
+    button.disabled = true;
+    socket.emit('deal_room_nudge', { roomCode, senderName });
+    status.textContent = 'تم إرسال وكزة الاستدعاء للأطراف المتصلين بالغرفة.';
+    window.setTimeout(() => {
+      if (connectionDialogSocket === socket && socket.connected) button.disabled = false;
+    }, 10000);
+  });
+  document.getElementById('deal-nudge-alert-dismiss').addEventListener('click', () => {
+    document.getElementById('deal-nudge-alert').hidden = true;
+    if (dealNudgeDismissTimer) window.clearTimeout(dealNudgeDismissTimer);
+  });
+  const roomCodeInput = document.getElementById('connection-room-code');
+  const invitationUrl = (roomCode) => {
+    const url = new URL(window.location.href);
+    url.searchParams.set('dealRoom', roomCode);
+    url.hash = 'connection-center';
+    return url.href;
+  };
+  roomCodeInput.addEventListener('change', () => {
+    void loadConnectionDialogRoom(roomCodeInput.value);
+  });
+  document.getElementById('connection-room-generate').addEventListener('click', () => {
+    const bytes = new Uint8Array(12);
+    window.crypto.getRandomValues(bytes);
+    const code = [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('').toUpperCase();
+    roomCodeInput.value = code;
+    void loadConnectionDialogRoom(code);
+  });
+  document.getElementById('connection-room-copy-invite').addEventListener('click', async () => {
+    const code = normalizeConnectionRoomCode(roomCodeInput.value);
+    const status = document.getElementById('connection-dialog-status');
+    if (!code) {
+      status.textContent = 'أنشئ رمز غرفة أو أدخل رمز الغرفة قبل نسخ رابط الدعوة.';
+      return;
+    }
+    await copyV7Text(invitationUrl(code), status, 'تم نسخ رابط الدعوة المباشر للغرفة.');
+  });
+  const invitedRoomCode = new URLSearchParams(window.location.search).get('dealRoom');
+  if (invitedRoomCode) {
+    roomCodeInput.value = invitedRoomCode;
+    void loadConnectionDialogRoom(invitedRoomCode);
+  }
   document.getElementById('connection-copy-summary').addEventListener('click', async () => {
     await copyV7Text(
       document.getElementById('connection-summary').textContent,
@@ -4883,6 +5315,142 @@ function loadAgendaItems() {
   return Array.isArray(items) ? items.filter((item) => item && typeof item.title === 'string') : [];
 }
 
+function getAgendaSyncKey() {
+  const key = readV7Storage(v7StorageKeys.agendaSyncKey, '');
+  return typeof key === 'string' && /^[a-f0-9]{64}$/i.test(key) ? key.toLowerCase() : '';
+}
+
+function generateAgendaSyncKey() {
+  const bytes = new Uint8Array(32);
+  window.crypto.getRandomValues(bytes);
+  return [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function saveAgendaSyncKey(key) {
+  if (!/^[a-f0-9]{64}$/i.test(key)) return false;
+  return writeV7Storage(v7StorageKeys.agendaSyncKey, key.toLowerCase());
+}
+
+function mapCloudAgendaItem(item) {
+  const details = item.details && typeof item.details === 'object' ? item.details : {};
+  return {
+    id: String(item.id),
+    title: item.title,
+    period: item.period,
+    inputMode: item.inputMode || 'gregorian',
+    date: item.dueDate,
+    hijri: item.hijriDate || '',
+    client: details.client || '',
+    note: details.note || '',
+    completed: item.completed === true,
+  };
+}
+
+function checkAgendaDueNotifications(items = loadAgendaItems()) {
+  const today = getLocalDateValue();
+  const notifiedKeys = readV7Storage(v7StorageKeys.agendaNotifications, []);
+  const seen = new Set(Array.isArray(notifiedKeys) ? notifiedKeys : []);
+  let changed = false;
+  for (const item of items) {
+    const key = `${today}:${item.id}`;
+    if (item.date !== today || item.completed === true || seen.has(key)) continue;
+    showSmartNotification(
+      'agenda',
+      `موعد اليوم: ${item.title}`,
+      `${item.hijri ? `${item.hijri} هـ · ` : ''}${item.client ? `العميل: ${item.client}` : 'حان موعدك المحدد.'}`,
+      { tag: `agenda-${key}` },
+    );
+    seen.add(key);
+    changed = true;
+  }
+  if (changed) writeV7Storage(v7StorageKeys.agendaNotifications, [...seen].slice(-100));
+}
+
+async function agendaRequest(path, options = {}) {
+  const key = getAgendaSyncKey();
+  if (!key) throw new Error('مفتاح مزامنة الأجندة غير متاح على هذا الجهاز.');
+  const headers = { 'x-agenda-key': key, ...(options.headers || {}) };
+  if (options.body) headers['content-type'] = 'application/json';
+  const response = await fetch(path, { ...options, headers, cache: 'no-store' });
+  const payload = await response.json();
+  if (!response.ok) throw new Error(payload.message || 'تعذرت مزامنة الأجندة مع الخادم.');
+  return payload;
+}
+
+async function syncAgendaFromCloud() {
+  const status = document.getElementById('agenda-cloud-status');
+  try {
+    let response = await agendaRequest('/api/agenda');
+    let cloudItems = response.items.map(mapCloudAgendaItem);
+    const localItems = loadAgendaItems();
+    const pendingLocalItems = localItems.filter((item) => !/^\d+$/.test(String(item.id || '')));
+    for (const item of pendingLocalItems) {
+      await agendaRequest('/api/agenda', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: item.title,
+          period: item.period,
+          inputMode: item.inputMode || 'gregorian',
+          dueDate: item.date,
+          hijriDate: item.hijri || '',
+          completed: item.completed === true,
+          details: { client: item.client || '', note: item.note || '' },
+        }),
+      });
+    }
+    if (pendingLocalItems.length > 0) {
+      response = await agendaRequest('/api/agenda');
+      cloudItems = response.items.map(mapCloudAgendaItem);
+    }
+    if (!writeV7Storage(v7StorageKeys.agenda, cloudItems)) {
+      throw new Error('تعذر تحديث النسخة الاحتياطية المحلية للأجندة.');
+    }
+    renderAgendaItems();
+    checkAgendaDueNotifications(cloudItems);
+    status.textContent = 'تمت مزامنة جدول الأعمال مع PostgreSQL؛ النسخة المحلية محدثة.';
+  } catch (error) {
+    console.error('Agenda cloud sync failed:', error);
+    status.textContent = `تعذرت مزامنة الأجندة؛ ستبقى النسخة المحلية متاحة. ${error.message}`;
+    renderAgendaItems();
+  }
+}
+
+async function updateCloudAgendaItem(id, completed) {
+  const status = document.getElementById('agenda-cloud-status');
+  try {
+    const response = await agendaRequest(`/api/agenda/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ completed }),
+    });
+    const updated = mapCloudAgendaItem(response.item);
+    const items = loadAgendaItems().map((item) => item.id === id ? updated : item);
+    if (!writeV7Storage(v7StorageKeys.agenda, items)) {
+      throw new Error('تعذر تحديث النسخة الاحتياطية المحلية للأجندة.');
+    }
+    renderAgendaItems();
+    status.textContent = 'تم تحديث حالة الموعد في السحابة.';
+  } catch (error) {
+    console.error('Agenda item update failed:', error);
+    status.textContent = `تعذر تحديث الموعد على الخادم. ${error.message}`;
+  }
+}
+
+async function deleteCloudAgendaItem(id) {
+  const status = document.getElementById('agenda-cloud-status');
+  try {
+    await agendaRequest(`/api/agenda/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    const items = loadAgendaItems().filter((item) => item.id !== id);
+    if (!writeV7Storage(v7StorageKeys.agenda, items)) {
+      throw new Error('تعذر تحديث النسخة الاحتياطية المحلية للأجندة.');
+    }
+    renderAgendaItems();
+    status.textContent = 'تم حذف الموعد من السحابة والنسخة المحلية.';
+  } catch (error) {
+    console.error('Agenda item deletion failed:', error);
+    status.textContent = `تعذر حذف الموعد من الخادم. ${error.message}`;
+  }
+}
+
 function renderAgendaItems() {
   const host = document.getElementById('agenda-items');
   const items = loadAgendaItems()
@@ -4901,7 +5469,7 @@ function renderAgendaItems() {
     const entry = document.createElement('article');
     entry.className = 'agenda-entry';
     const title = document.createElement('strong');
-    title.textContent = item.title;
+    title.textContent = `${item.completed ? '✓ ' : ''}${item.title}`;
     const date = document.createElement('time');
     date.dateTime = item.date || '';
     date.textContent = `${formatDualDate(item.date)}${item.hijri ? ` — ${item.hijri} هـ` : ''}`;
@@ -4911,33 +5479,112 @@ function renderAgendaItems() {
       item.client ? `العميل: ${item.client}` : '',
       item.note || '',
     ].filter(Boolean).join(' · ');
-    entry.append(title, date, detail);
+    const actions = document.createElement('div');
+    actions.className = 'v7-actions';
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'tool-button';
+    toggle.textContent = item.completed ? 'إعادة فتح الموعد' : 'تمييز كمكتمل';
+    toggle.addEventListener('click', () => {
+      void updateCloudAgendaItem(String(item.id), !item.completed);
+    });
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'tool-button';
+    remove.textContent = 'حذف الموعد';
+    remove.addEventListener('click', () => {
+      void deleteCloudAgendaItem(String(item.id));
+    });
+    actions.append(toggle, remove);
+    entry.append(title, date, detail, actions);
     host.append(entry);
   }
 }
 
 function initializeAgenda() {
   const dateInput = document.getElementById('agenda-date-gregorian');
+  let agendaSyncKey = getAgendaSyncKey();
+  if (!agendaSyncKey) {
+    try {
+      agendaSyncKey = generateAgendaSyncKey();
+    } catch (error) {
+      console.error('Could not generate agenda sync key:', error);
+    }
+    if (agendaSyncKey && !saveAgendaSyncKey(agendaSyncKey)) agendaSyncKey = '';
+  }
+  document.getElementById('agenda-sync-key').value = agendaSyncKey;
+  document.getElementById('agenda-sync-key-copy').addEventListener('click', async () => {
+    const status = document.getElementById('agenda-cloud-status');
+    if (!getAgendaSyncKey()) {
+      status.textContent = 'لا يوجد مفتاح صالح لنسخه؛ أعد تحميل الصفحة وحاول مجدداً.';
+      return;
+    }
+    await copyV7Text(
+      getAgendaSyncKey(),
+      status,
+      'تم نسخ المفتاح السري. استخدمه على أجهزتك الأخرى للوصول إلى الأجندة.',
+    );
+  });
+  document.getElementById('agenda-sync-key-import').addEventListener('click', () => {
+    const status = document.getElementById('agenda-cloud-status');
+    const key = document.getElementById('agenda-sync-key').value.trim();
+    if (!saveAgendaSyncKey(key)) {
+      status.textContent = 'أدخل مفتاح مزامنة صالحاً بطول 64 خانة سداسية عشرية.';
+      return;
+    }
+    status.textContent = 'تم حفظ مفتاح المزامنة لهذا الجهاز؛ جارٍ تحميل الأجندة...';
+    void syncAgendaFromCloud();
+  });
   dateInput.value = getLocalDateValue();
   syncDualDateInputs(dateInput, document.getElementById('agenda-date-hijri'));
-  document.getElementById('agenda-form').addEventListener('submit', (event) => {
+  document.getElementById('agenda-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     const item = {
       id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
       title: document.getElementById('agenda-title').value.trim(),
       period: document.getElementById('agenda-period').value,
+      inputMode: 'gregorian',
       date: dateInput.value,
       hijri: document.getElementById('agenda-date-hijri').value.trim(),
       client: document.getElementById('agenda-client').value.trim(),
       note: document.getElementById('agenda-note').value.trim(),
+      completed: false,
     };
     if (writeV7Storage(v7StorageKeys.agenda, [...loadAgendaItems(), item])) {
       event.currentTarget.reset();
       dateInput.value = getLocalDateValue();
       syncDualDateInputs(dateInput, document.getElementById('agenda-date-hijri'));
       document.getElementById('agenda-reminder').textContent =
-        `تم حفظ تذكير محلي: ${item.title} — ${formatDualDate(item.date)}. Local reminder saved on this device.`;
+        `تم حفظ الموعد محلياً؛ جارٍ حفظه سحابياً: ${item.title} — ${formatDualDate(item.date)}.`;
       renderAgendaItems();
+      try {
+        const response = await agendaRequest('/api/agenda', {
+          method: 'POST',
+          body: JSON.stringify({
+            title: item.title,
+            period: item.period,
+            inputMode: item.inputMode,
+            dueDate: item.date,
+            hijriDate: item.hijri,
+            completed: item.completed,
+            details: { client: item.client, note: item.note },
+          }),
+        });
+        const savedItem = mapCloudAgendaItem(response.item);
+        const items = loadAgendaItems().map((entry) => entry.id === item.id ? savedItem : entry);
+        if (!writeV7Storage(v7StorageKeys.agenda, items)) {
+          throw new Error('تعذر تحديث النسخة الاحتياطية المحلية للأجندة.');
+        }
+        document.getElementById('agenda-reminder').textContent =
+          `تم حفظ الموعد سحابياً: ${item.title} — ${formatDualDate(item.date)}.`;
+        document.getElementById('agenda-cloud-status').textContent = 'تمت مزامنة الموعد الجديد.';
+        renderAgendaItems();
+        checkAgendaDueNotifications();
+      } catch (error) {
+        console.error('Agenda item save failed:', error);
+        document.getElementById('agenda-cloud-status').textContent =
+          `تعذر حفظ الموعد في السحابة؛ بقيت نسخة احتياطية محلية. ${error.message}`;
+      }
     }
   });
   for (const button of document.querySelectorAll('[data-agenda-period]')) {
@@ -4952,6 +5599,9 @@ function initializeAgenda() {
     });
   }
   renderAgendaItems();
+  checkAgendaDueNotifications();
+  window.setInterval(checkAgendaDueNotifications, 60000);
+  if (agendaSyncKey) void syncAgendaFromCloud();
 }
 
 function parseCsvRows(text) {
@@ -5546,7 +6196,167 @@ async function loadServerDealSharePolicy() {
   }
 }
 
+function initializeFlipbook() {
+  const main = document.querySelector('main.container');
+  const pagesHost = document.getElementById('flipbook-pages');
+  const pages = [...pagesHost.querySelectorAll('[data-flip-page]')];
+  const pageGroups = [
+    ['connection-center', 'ai-search', 'offer-ticker', 'stories-section', 'home-hub', 'about-section', 'live-section'],
+    ['listing-section', 'market-section'],
+    ['deal-room'],
+    ['office-section', 'office-dashboard', 'office-ledger', 'task-manager', 'smart-agenda', 'partners-section'],
+    ['affiliate-section', 'invite-section', 'careers-section', 'staff-section', 'contact-section',
+      'notifications-section', 'conversations-section', 'poster-generator'],
+    ['account-section'],
+  ];
+  const fixedIds = new Set([
+    'flipbook-controls',
+    'flipbook-swipe-hint',
+    'deal-nudge-alert',
+    'flipbook-pages',
+  ]);
+  for (const node of [...main.children]) {
+    if (
+      node.matches('header, .utility-bar, nav.home-nav') ||
+      fixedIds.has(node.id)
+    ) continue;
+    let pageIndex = node.classList.contains('legal-notice') ? 0 : -1;
+    if (pageIndex < 0) {
+      pageIndex = pageGroups.findIndex((ids) =>
+        ids.some((id) => {
+          const target = document.getElementById(id);
+          return target && (target === node || node.contains(target));
+        }),
+      );
+    }
+    pages[Math.max(0, pageIndex)].append(node);
+  }
+  const dealRoom = document.getElementById('deal-room');
+  if (dealRoom && !pages[2].contains(dealRoom)) pages[2].append(dealRoom);
+
+  const pageTitles = [
+    'الرئيسية والترابط الحي',
+    'السوق والبورصة',
+    'غرفة الصفقة وتوزيع السعي',
+    'المكتب وجدول الأعمال',
+    'التواصل والتسويق بالعمولة',
+    'حسابي والاشتراكات',
+  ];
+  const track = document.getElementById('flipbook-page-track');
+  for (let index = 0; index < pages.length; index += 1) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'tool-button';
+    button.textContent = String(index + 1);
+    button.title = pageTitles[index];
+    button.setAttribute('aria-label', `الصفحة ${index + 1}: ${pageTitles[index]}`);
+    button.dataset.pageTarget = String(index);
+    button.addEventListener('click', () => setFlipPage(index, index >= currentFlipPage ? 1 : -1, true));
+    track.append(button);
+  }
+  let savedMode = readV7Storage('aqarat-v10-flipbook-mode', '');
+  let bookMode = savedMode === 'book' || savedMode === 'full'
+    ? savedMode === 'book'
+    : window.matchMedia('(max-width: 700px)').matches;
+  const savedPage = Number(readV7Storage('aqarat-v10-flipbook-page', 0));
+  currentFlipPage = Number.isInteger(savedPage) && savedPage >= 0 && savedPage < pages.length
+    ? savedPage
+    : 0;
+  const hint = document.getElementById('flipbook-swipe-hint');
+  const hintSeen = readV7Storage('aqarat-v10-flipbook-hint-seen', false) === true;
+  hint.hidden = hintSeen;
+
+  function dismissFlipbookHint() {
+    if (hint.hidden) return;
+    hint.hidden = true;
+    writeV7Storage('aqarat-v10-flipbook-hint-seen', true);
+  }
+
+  function setFlipPage(index, direction = 0, scrollIntoView = false) {
+    currentFlipPage = Math.max(0, Math.min(pages.length - 1, index));
+    pagesHost.classList.toggle('is-book-mode', bookMode);
+    pagesHost.classList.toggle('is-full-mode', !bookMode);
+    for (let pageIndex = 0; pageIndex < pages.length; pageIndex += 1) {
+      const active = pageIndex === currentFlipPage;
+      const page = pages[pageIndex];
+      page.hidden = bookMode && !active;
+      page.setAttribute('aria-hidden', String(bookMode && !active));
+      page.inert = bookMode && !active;
+      page.classList.remove('flip-forward', 'flip-backward');
+      if (active && direction !== 0 && bookMode) {
+        page.classList.add(direction > 0 ? 'flip-forward' : 'flip-backward');
+        page.addEventListener('animationend', () => {
+          page.classList.remove('flip-forward', 'flip-backward');
+        }, { once: true });
+      }
+    }
+    for (const button of track.querySelectorAll('[data-page-target]')) {
+      if (Number(button.dataset.pageTarget) === currentFlipPage) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    }
+    document.getElementById('flipbook-page-indicator').textContent =
+      `صفحة ${currentFlipPage + 1} من ${pages.length}`;
+    document.getElementById('flipbook-previous').disabled = bookMode && currentFlipPage === 0;
+    document.getElementById('flipbook-next').disabled = bookMode && currentFlipPage === pages.length - 1;
+    const modeButton = document.getElementById('flipbook-mode-toggle');
+    modeButton.textContent = bookMode ? '📖 الدفتر التفاعلي' : '📜 العرض الكامل';
+    modeButton.setAttribute('aria-pressed', String(bookMode));
+    writeV7Storage('aqarat-v10-flipbook-page', currentFlipPage);
+    if (scrollIntoView) {
+      dismissFlipbookHint();
+      pagesHost.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  document.getElementById('flipbook-previous').addEventListener('click', () => {
+    if (currentFlipPage > 0) setFlipPage(currentFlipPage - 1, -1, true);
+  });
+  document.getElementById('flipbook-next').addEventListener('click', () => {
+    if (currentFlipPage < pages.length - 1) setFlipPage(currentFlipPage + 1, 1, true);
+  });
+  document.getElementById('flipbook-mode-toggle').addEventListener('click', () => {
+    bookMode = !bookMode;
+    writeV7Storage('aqarat-v10-flipbook-mode', bookMode ? 'book' : 'full');
+    setFlipPage(currentFlipPage, 0, false);
+  });
+  let touchStartX = null;
+  pagesHost.addEventListener('touchstart', (event) => {
+    if (event.target.closest('input, textarea, select, button, a')) {
+      touchStartX = null;
+      return;
+    }
+    touchStartX = event.changedTouches[0].clientX;
+  }, { passive: true });
+  pagesHost.addEventListener('touchend', (event) => {
+    if (!bookMode || touchStartX === null) return;
+    const delta = event.changedTouches[0].clientX - touchStartX;
+    touchStartX = null;
+    if (Math.abs(delta) < 55) return;
+    dismissFlipbookHint();
+    if (delta < 0 && currentFlipPage < pages.length - 1) {
+      setFlipPage(currentFlipPage + 1, 1, false);
+    } else if (delta > 0 && currentFlipPage > 0) {
+      setFlipPage(currentFlipPage - 1, -1, false);
+    }
+  }, { passive: true });
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest('a[href^="#"]');
+    if (!link) return;
+    const id = decodeURIComponent(link.getAttribute('href').slice(1));
+    const target = document.getElementById(id);
+    const targetPage = target?.closest('[data-flip-page]');
+    if (!targetPage) return;
+    const pageIndex = pages.indexOf(targetPage);
+    if (pageIndex < 0) return;
+    setFlipPage(pageIndex, pageIndex >= currentFlipPage ? 1 : -1, false);
+    window.setTimeout(() => target.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
+    dismissFlipbookHint();
+  });
+  setFlipPage(currentFlipPage);
+}
+
 initializeConnectionCenter();
+initializeFlipbook();
 initializeDualDateControls();
 initializeAgenda();
 initializeV8Contacts();

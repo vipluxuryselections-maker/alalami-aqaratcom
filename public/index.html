@@ -40,6 +40,7 @@
             gap: 16px;
             margin-bottom: 20px;
         }
+        .topbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
         .brand { display: flex; align-items: center; gap: 12px; }
         .brand-mark {
             display: grid;
@@ -436,6 +437,54 @@
         .v8-contact-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 9px; border-bottom: 1px solid var(--border-color); }
         .agenda-entry { padding: 10px; border-bottom: 1px solid var(--border-color); }
         .agenda-entry time { display: block; color: #93c5fd; }
+        .flipbook-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin: 12px 0; }
+        .flipbook-page-track { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+        .flipbook-page-track button[aria-current="page"] { border-color: #93c5fd; background: #1e3a8a; }
+        .flipbook-swipe-hint { margin: 6px 0 12px; color: #bfdbfe; text-align: center; }
+        .flipbook-pages { perspective: 1400px; }
+        .flip-page { min-width: 0; }
+        .flipbook-pages.is-book-mode .flip-page {
+            min-height: 48vh;
+            padding: 12px;
+            border: 1px solid #536a91;
+            border-radius: 16px;
+            background: linear-gradient(145deg, #1d2b42, #131e31);
+            box-shadow: 0 18px 44px rgb(0 0 0 / 28%);
+            transform-style: preserve-3d;
+        }
+        .flipbook-pages.is-book-mode .flip-page[hidden] { display: none !important; }
+        .flipbook-pages.is-book-mode .flip-page.flip-forward { animation: flip-forward 420ms ease both; }
+        .flipbook-pages.is-book-mode .flip-page.flip-backward { animation: flip-backward 420ms ease both; }
+        .flipbook-pages.is-full-mode .flip-page { display: block; }
+        @keyframes flip-forward {
+            from { opacity: .55; transform: rotateY(-12deg) translateX(18px); }
+            to { opacity: 1; transform: rotateY(0) translateX(0); }
+        }
+        @keyframes flip-backward {
+            from { opacity: .55; transform: rotateY(12deg) translateX(-18px); }
+            to { opacity: 1; transform: rotateY(0) translateX(0); }
+        }
+        .deal-nudge-alert {
+            position: sticky;
+            z-index: 20;
+            top: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin: 12px 0;
+            padding: 14px 18px;
+            border: 2px solid #fbbf24;
+            border-radius: 12px;
+            background: #7f1d1d;
+            color: #fff;
+            box-shadow: 0 10px 30px rgb(0 0 0 / 35%);
+            font-weight: 800;
+        }
+        .deal-nudge-alert[hidden] { display: none; }
+        .deal-nudge-alert button { border: 0; background: transparent; color: inherit; font-size: 24px; }
+        .smart-notification { margin: 8px 0; padding: 12px; border: 1px solid #536a91; border-radius: 10px; background: #17243a; }
+        .smart-notification time { display: block; color: var(--text-muted); font-size: 12px; }
         [dir="ltr"] .connection-table th, [dir="ltr"] .connection-table td { text-align: left; }
         @media print {
             body { padding: 0; background: white; color: black; }
@@ -443,9 +492,12 @@
             .v7-section { break-inside: avoid; }
         }
         @media print {
-            body.poster-print main.container > :not(#poster-generator),
+            body.poster-print main.container > :not(#flipbook-pages),
             body.poster-print header,
             body.poster-print footer { display: none !important; }
+            body.poster-print #flipbook-pages > .flip-page:not(.poster-page-print) { display: none !important; }
+            body.poster-print #flipbook-pages,
+            body.poster-print #flipbook-pages > .poster-page-print { display: block !important; }
             body.poster-print #poster-generator { border: 0; background: white; color: black; box-shadow: none; }
         }
         .contract-modal-actions { display: flex; gap: 10px; margin-top: 20px; }
@@ -457,6 +509,10 @@
             .grid-two { grid-template-columns: 1fr; gap: 0; }
             .section-box { padding: 17px; }
             .topbar { align-items: flex-start; }
+            .topbar-actions { width: 100%; }
+            .topbar-actions button { flex: 1 1 145px; }
+            .flipbook-pages.is-book-mode .flip-page { min-height: 55vh; padding: 8px; }
+            .flipbook-controls { position: sticky; z-index: 10; top: 0; padding: 8px; border-radius: 12px; background: rgb(15 23 42 / 94%); }
             .api-status { font-size: 11px; }
         }
         @media (max-width: 420px) {
@@ -483,6 +539,10 @@
             </div>
             <div id="api-status" class="api-status" data-state="checking" role="status" aria-live="polite">
                 جارٍ الاتصال بالخادم
+            </div>
+            <div class="topbar-actions">
+                <button class="tool-button" id="flipbook-mode-toggle" type="button" aria-pressed="false">📖 الدفتر التفاعلي</button>
+                <button class="secondary-button" id="enable-mobile-notifications" type="button">تفعيل تنبيهات الجوال 🔔</button>
             </div>
             <label class="language-picker" for="language-select-header">
                 <span class="sr-only">لغة الواجهة</span>
@@ -530,6 +590,26 @@
             <a href="#contact-section">تواصل معنا</a>
         </nav>
 
+        <div class="flipbook-controls" id="flipbook-controls" aria-label="التنقل بين صفحات الدفتر">
+            <button class="tool-button" id="flipbook-previous" type="button" aria-label="الصفحة السابقة">→ السابقة</button>
+            <div class="flipbook-page-track" id="flipbook-page-track" role="group" aria-label="اختر صفحة"></div>
+            <span id="flipbook-page-indicator" aria-live="polite">صفحة 1 من 6</span>
+            <button class="tool-button" id="flipbook-next" type="button" aria-label="الصفحة التالية">التالية ←</button>
+        </div>
+        <p id="flipbook-swipe-hint" class="flipbook-swipe-hint" hidden aria-live="polite">👋 اسحب يميناً أو يساراً لتقليب صفحات الدفتر</p>
+        <div id="deal-nudge-alert" class="deal-nudge-alert" role="alert" aria-live="assertive" hidden>
+            <span id="deal-nudge-alert-text"></span>
+            <button id="deal-nudge-alert-dismiss" type="button" aria-label="إغلاق التنبيه العاجل">×</button>
+        </div>
+        <div class="flipbook-pages" id="flipbook-pages">
+            <section class="flip-page" data-flip-page="1" aria-label="الصفحة 1: الرئيسية والترابط الحي"></section>
+            <section class="flip-page" data-flip-page="2" aria-label="الصفحة 2: السوق والبورصة"></section>
+            <section class="flip-page" data-flip-page="3" aria-label="الصفحة 3: غرفة الصفقة وتوزيع السعي"></section>
+            <section class="flip-page" data-flip-page="4" aria-label="الصفحة 4: المكتب وجدول الأعمال"></section>
+            <section class="flip-page" data-flip-page="5" aria-label="الصفحة 5: التواصل والتسويق بالعمولة"></section>
+            <section class="flip-page" data-flip-page="6" aria-label="الصفحة 6: حسابي والاشتراكات"></section>
+        </div>
+
         <section class="section-box connection-engine v7-section" id="connection-center" aria-labelledby="connection-center-heading">
             <p class="eyebrow">ANY-TO-ANY PARTNERSHIP</p>
             <h2 id="connection-center-heading" data-i18n="connectionHeading">مركز الترابط الحي والملخص السريع</h2>
@@ -556,7 +636,13 @@
                 </div>
                 <section id="connection-dialog-workspace" class="connection-dialog-workspace" aria-labelledby="connection-dialog-heading" hidden>
                     <h3 id="connection-dialog-heading">غرفة الحوار والمراسلة السريعة بين الأطراف</h3>
-                    <p class="muted">تُعرض المسودة والمراسلات في هذه الجلسة على هذا الجهاز فقط؛ لا تُرسل للطرف الآخر أو تحفظ في الخادم.</p>
+                    <p class="muted">تُحفظ الرسائل وتفاصيل الصفقة في PostgreSQL وتصل فوراً إلى المشاركين الذين يستخدمون رمز الغرفة نفسه.</p>
+                    <label for="connection-room-code">رمز غرفة التفاوض المشترك (Room Code)</label>
+                    <div class="v7-actions">
+                        <input id="connection-room-code" type="text" minlength="16" maxlength="64" autocomplete="off" placeholder="أدخل رمز الغرفة أو أنشئ غرفة جديدة">
+                        <button class="tool-button" id="connection-room-generate" type="button">إنشاء رمز غرفة</button>
+                        <button class="tool-button" id="connection-room-copy-invite" type="button">نسخ رابط الدعوة</button>
+                    </div>
                     <label for="connection-dialog-details">تفاصيل الصفقة / العرض / الشروط ومواصفات الأصل</label>
                     <textarea id="connection-dialog-details" rows="5" maxlength="5000" placeholder="اكتب تفاصيل الأصل والشروط والمعلومات التي وافق الأطراف على تداولها."></textarea>
                     <h4>سجل الحوار والتفاوض</h4>
@@ -568,13 +654,23 @@
                                 <input id="connection-chat-speaker" type="text" maxlength="100" value="الطرف الحالي" required>
                             </div>
                             <div>
+                                <label for="connection-chat-role">صفة الطرف</label>
+                                <select id="connection-chat-role">
+                                    <option value="owner">مالك</option>
+                                    <option value="broker">وسيط</option>
+                                    <option value="investor">مستثمر</option>
+                                    <option value="party">طرف آخر</option>
+                                </select>
+                            </div>
+                            <div>
                                 <label for="connection-chat-message">رسالة تفاوض</label>
-                                <textarea id="connection-chat-message" rows="3" maxlength="2000" placeholder="اكتب رسالة للمحادثة المحلية..." required></textarea>
+                                <textarea id="connection-chat-message" rows="3" maxlength="2000" placeholder="اكتب رسالة تفاوض..." required></textarea>
                             </div>
                         </div>
                         <div class="v7-actions">
                             <button class="secondary-button" type="submit">إرسال إلى سجل الحوار</button>
                             <button class="tool-button" id="connection-pin-details" type="button">تثبيت التفاصيل في ملخص الصفقة</button>
+                            <button class="primary-button" id="connection-room-nudge" type="button" disabled>🔔 إرسال وكزة استدعاء / رنين عاجل للأطراف</button>
                         </div>
                     </form>
                     <p id="connection-dialog-status" class="v7-status" role="status" aria-live="polite"></p>
@@ -1561,11 +1657,21 @@
 
         <section class="section-box v7-section" id="smart-agenda" aria-labelledby="smart-agenda-heading">
             <h2 id="smart-agenda-heading">جدول أعمالي الذكي</h2>
-            <p class="muted">المواعيد تحفظ محلياً. اختيار التاريخ الهجري يستخدم تقويم أم القرى المتاح في المتصفح، ويعرض المقابل الميلادي.</p>
+            <p class="muted">تتم مزامنة المواعيد مع PostgreSQL وتُحفظ نسخة احتياطية محلية. اختيار التاريخ الهجري يستخدم تقويم أم القرى المتاح في المتصفح.</p>
             <div class="v7-tabs" role="group" aria-label="نوع الاجتماع">
                 <a class="tool-button" href="#live-section">🎙️ صوتي</a>
                 <a class="tool-button" href="#live-section">🎥 مرئي</a>
                 <a class="tool-button" href="#conversations-section">✍️ نصي</a>
+            </div>
+            <div class="agenda-cloud-controls">
+                <p class="muted">مفتاح مزامنة سري يحفظ ملكية أجندتك على الخادم. انسخه إلى أجهزتك الأخرى للوصول إلى المواعيد نفسها.</p>
+                <label for="agenda-sync-key">مفتاح مزامنة الأجندة</label>
+                <div class="v7-actions">
+                    <input id="agenda-sync-key" type="password" maxlength="64" autocomplete="off" spellcheck="false">
+                    <button class="tool-button" id="agenda-sync-key-copy" type="button">نسخ مفتاح المزامنة</button>
+                    <button class="tool-button" id="agenda-sync-key-import" type="button">استخدام المفتاح على هذا الجهاز</button>
+                </div>
+                <p id="agenda-cloud-status" class="v7-status" role="status" aria-live="polite"></p>
             </div>
             <form id="agenda-form">
                 <div class="grid-two">
@@ -1626,6 +1732,7 @@
             </div>
             <div id="notification-list" aria-live="polite"><p class="v7-empty">لا توجد إشعارات محملة. ستظهر المطابقات عند تفعيل خدمة الإشعارات الخادمية.</p></div>
             <button class="secondary-button" id="notification-settings" type="button" aria-pressed="false">⚙️ إعدادات الإشعارات</button>
+            <button class="primary-button" id="notification-enable-center" type="button">تفعيل تنبيهات الجوال 🔔</button>
             <p id="notification-status" class="v7-status" role="status" aria-live="polite"></p>
         </section>
 

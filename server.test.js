@@ -15,7 +15,7 @@ const { createFlexibleDeal, dealSharePolicy, server: httpServer } = require('./s
 let server;
 let baseUrl;
 
-test('V8 interface includes CSP-safe localized collaboration, calendar, amount and contact flows', () => {
+test('V10 interface includes cloud collaboration, flipbook pages and smart device alerts', () => {
   const page = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
   const script = fs.readFileSync(path.join(__dirname, 'public', 'app.js'), 'utf8');
   const serverSource = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
@@ -32,10 +32,19 @@ test('V8 interface includes CSP-safe localized collaboration, calendar, amount a
     'connection-message-form',
     'connection-chat-log',
     'connection-pin-details',
+    'connection-room-code',
+    'connection-room-nudge',
     'connection-copy-summary',
     'connection-share-summary',
     'agenda-form',
+    'agenda-sync-key',
     'agenda-items',
+    'flipbook-mode-toggle',
+    'flipbook-page-track',
+    'flipbook-page-indicator',
+    'enable-mobile-notifications',
+    'notification-enable-center',
+    'deal-nudge-alert',
     'contacts-import-form',
     'contacts-list',
     'deal-signing-date-hijri',
@@ -49,6 +58,14 @@ test('V8 interface includes CSP-safe localized collaboration, calendar, amount a
   assert.match(page, /<script src="\/app\.js" defer><\/script>/);
   assert.doesNotMatch(page, /onclick=/i);
   assert.match(serverSource, /app\.get\('\/api\/deals\/share-policy'/);
+  assert.match(serverSource, /CREATE TABLE IF NOT EXISTS deal_dialog_messages/);
+  assert.match(serverSource, /CREATE TABLE IF NOT EXISTS user_agenda_items/);
+  assert.match(serverSource, /app\.get\('\/api\/deal-dialog\/:roomCode'/);
+  assert.match(serverSource, /app\.post\('\/api\/deal-dialog\/:roomCode'/);
+  assert.match(serverSource, /app\.get\('\/api\/agenda'/);
+  assert.match(serverSource, /app\.post\('\/api\/agenda'/);
+  assert.match(serverSource, /app\.patch\('\/api\/agenda\/:id'/);
+  assert.match(serverSource, /app\.delete\('\/api\/agenda\/:id'/);
   assert.match(serverSource, /DEAL_PLATFORM_SHARE_PERCENT/);
   assert.match(serverSource, /DEAL_OWNER_SHARE_PERCENT/);
   for (const helper of [
@@ -63,6 +80,21 @@ test('V8 interface includes CSP-safe localized collaboration, calendar, amount a
   }
   assert.match(page, /غرفة الحوار والمراسلة السريعة بين الأطراف/);
   assert.match(page, /تثبيت التفاصيل في ملخص الصفقة/);
+  assert.equal((page.match(/data-flip-page="/g) || []).length, 6);
+  assert.match(page, /إرسال وكزة استدعاء \/ رنين عاجل للأطراف/);
+  assert.match(page, /تفعيل تنبيهات الجوال/);
+  assert.match(serverSource, /socket\.on\('deal_room_nudge'/);
+  assert.match(serverSource, /emit\('deal_room_nudge'/);
+  assert.match(serverSource, /emit\('deal_dialog_update'/);
+  for (const helper of [
+    'function initializeFlipbook',
+    'function showSmartNotification',
+    'function playDealNudgeTone',
+    'function showDealRoomNudge',
+    'function checkAgendaDueNotifications',
+  ]) {
+    assert.ok(script.includes(helper), `Missing V10 behavior: ${helper}`);
+  }
   assert.match(script, /navigator\.share\(\{ title: 'ملخص الصفقة', text \}\)/);
 });
 
@@ -77,6 +109,27 @@ after(async () => {
   await new Promise((resolve, reject) => {
     server.close((error) => (error ? reject(error) : resolve()));
   });
+});
+
+test('cloud collaboration routes reject invalid room codes and missing agenda sync keys', async () => {
+  const invalidRoom = await fetch(`${baseUrl}/api/deal-dialog/short`);
+  assert.equal(invalidRoom.status, 400);
+  assert.equal((await invalidRoom.json()).code, 'INVALID_ROOM_CODE');
+
+  const unauthenticatedAgenda = await fetch(`${baseUrl}/api/agenda`);
+  assert.equal(unauthenticatedAgenda.status, 401);
+  assert.equal((await unauthenticatedAgenda.json()).code, 'AGENDA_AUTH_REQUIRED');
+
+  const invalidAgendaUpdate = await fetch(`${baseUrl}/api/agenda/not-an-id`, {
+    method: 'PATCH',
+    headers: {
+      'content-type': 'application/json',
+      'x-agenda-key': 'a'.repeat(64),
+    },
+    body: JSON.stringify({ completed: true }),
+  });
+  assert.equal(invalidAgendaUpdate.status, 400);
+  assert.equal((await invalidAgendaUpdate.json()).code, 'INVALID_AGENDA_UPDATE');
 });
 
 test('website assets use same-origin CSP with an allowlisted Cairo font', async () => {

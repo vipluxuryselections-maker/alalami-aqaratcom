@@ -384,6 +384,32 @@ async function initializeSuperAppTables() {
     );
     CREATE INDEX IF NOT EXISTS security_events_created_at_idx
       ON security_events (created_at DESC);
+    CREATE TABLE IF NOT EXISTS deal_dialog_messages (
+      id BIGSERIAL PRIMARY KEY,
+      room_code VARCHAR(64) NOT NULL,
+      speaker_name VARCHAR(100) NOT NULL DEFAULT '',
+      speaker_role VARCHAR(40) NOT NULL DEFAULT 'party',
+      message_text TEXT,
+      deal_details TEXT,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS deal_dialog_messages_room_created_idx
+      ON deal_dialog_messages (room_code, created_at, id);
+    CREATE TABLE IF NOT EXISTS user_agenda_items (
+      id BIGSERIAL PRIMARY KEY,
+      user_key VARCHAR(64) NOT NULL,
+      title VARCHAR(180) NOT NULL,
+      period VARCHAR(10) NOT NULL CHECK (period IN ('daily', 'weekly', 'monthly', 'yearly')),
+      input_mode VARCHAR(20) NOT NULL DEFAULT 'gregorian'
+        CHECK (input_mode IN ('gregorian', 'hijri')),
+      due_date DATE NOT NULL,
+      hijri_date VARCHAR(10),
+      completed BOOLEAN NOT NULL DEFAULT FALSE,
+      details JSONB NOT NULL DEFAULT '{}'::jsonb,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS user_agenda_items_owner_due_idx
+      ON user_agenda_items (user_key, due_date, created_at);
   `);
   await databasePool.query(
     `DELETE FROM security_events WHERE created_at < CURRENT_TIMESTAMP - INTERVAL '90 days'`,
@@ -1014,9 +1040,21 @@ io.use((socket, next) => {
     return;
   }
 
+  const dealDialogRoomCode = socket.handshake.auth?.dealDialogRoomCode;
+  if (dealDialogRoomCode !== undefined && dealDialogRoomCode !== null && dealDialogRoomCode !== '') {
+    if (
+      typeof dealDialogRoomCode !== 'string' ||
+      !/^[A-Za-z0-9_-]{16,64}$/.test(dealDialogRoomCode)
+    ) {
+      next(new Error('Deal dialog room authentication failed'));
+      return;
+    }
+    socket.data.dealDialogRoomCode = dealDialogRoomCode.toUpperCase();
+  }
+
   const liveRoomId = socket.handshake.auth?.liveRoomId;
   if (liveRoomId === undefined || liveRoomId === null || liveRoomId === '') {
-    socket.data.isStatusClient = true;
+    if (!socket.data.dealDialogRoomCode) socket.data.isStatusClient = true;
     next();
     return;
   }
@@ -1037,6 +1075,34 @@ io.use((socket, next) => {
 
 io.on('connection', (socket) => {
   if (socket.data.isDeveloper) socket.join('super_developer');
+  if (socket.data.dealDialogRoomCode) {
+    socket.join(`deal_dialog_${socket.data.dealDialogRoomCode}`);
+  }
+  let lastDealRoomNudgeAt = 0;
+  socket.on('deal_room_nudge', (data) => {
+    const roomCode = socket.data.dealDialogRoomCode;
+    const senderName = typeof data?.senderName === 'string' ? data.senderName.trim() : '';
+    const now = Date.now();
+    if (
+      !roomCode ||
+      data?.roomCode !== roomCode ||
+      !socket.rooms.has(`deal_dialog_${roomCode}`) ||
+      !isNonEmptyString(senderName, 100) ||
+      now - lastDealRoomNudgeAt < 10000
+    ) {
+      socket.emit('deal_room_nudge_error', {
+        message: 'تعذر إرسال الوكزة؛ تحقق من اتصال الغرفة وانتظر قبل إعادة المحاولة.',
+      });
+      return;
+    }
+
+    lastDealRoomNudgeAt = now;
+    socket.to(`deal_dialog_${roomCode}`).emit('deal_room_nudge', {
+      roomCode,
+      senderName,
+      sentAt: new Date(now).toISOString(),
+    });
+  });
   if (socket.data.liveRoomId) {
     const room = `live_room_${socket.data.liveRoomId}`;
     const existingPeers = [...(io.sockets.adapter.rooms.get(room) || [])];
@@ -1153,6 +1219,263 @@ app.get('/api/health', (req, res) => {
     success: true,
     service: 'aqarat-app-api',
   });
+});
+
+function normalizeDealDialogRoomCode(value) {
+  return typeof value === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(value)
+    ? value.toUpperCase()
+    : null;
+}
+
+function isValidAgendaDate(value, allowEmpty = false) {
+  if (allowEmpty && value === '') return true;
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function requireAgendaSyncKey(req, res, next) {
+  const syncKey = req.get('x-agenda-key');
+  if (typeof syncKey !== 'string' || !/^[a-f0-9]{64}$/i.test(syncKey)) {
+    res.status(401).json({
+      success: false,
+      code: 'AGENDA_AUTH_REQUIRED',
+      message: 'مفتاح مزامنة الأجندة غير صالح أو غير موجود.',
+    });
+    return;
+  }
+  req.agendaUserKey = crypto.createHash('sha256').update(syncKey.toLowerCase()).digest('hex');
+  next();
+}
+
+app.get('/api/deal-dialog/:roomCode', async (req, res) => {
+  const roomCode = normalizeDealDialogRoomCode(req.params.roomCode);
+  if (!roomCode) {
+    res.status(400).json({ success: false, code: 'INVALID_ROOM_CODE' });
+    return;
+  }
+  const pool = await getDatabaseOrRespond(res);
+  if (!pool) return;
+
+  try {
+    const result = await pool.query(
+      `SELECT id, speaker_name AS "speakerName", speaker_role AS "speakerRole",
+              message_text AS "messageText", deal_details AS "dealDetails", created_at AS "createdAt"
+       FROM deal_dialog_messages
+       WHERE room_code = $1
+       ORDER BY created_at ASC, id ASC`,
+      [roomCode],
+    );
+    const messages = result.rows
+      .filter((row) => row.messageText)
+      .map((row) => ({
+        id: String(row.id),
+        speakerName: row.speakerName,
+        speakerRole: row.speakerRole,
+        messageText: row.messageText,
+        createdAt: row.createdAt,
+      }));
+    const pinned = [...result.rows].reverse().find((row) => row.dealDetails !== null);
+    res.set('Cache-Control', 'no-store').json({
+      success: true,
+      roomCode,
+      messages,
+      dealDetails: pinned ? pinned.dealDetails : '',
+    });
+  } catch (error) {
+    console.error('Deal dialog retrieval failed:', error.message);
+    res.status(500).json({ success: false, code: 'DEAL_DIALOG_READ_FAILED' });
+  }
+});
+
+app.post('/api/deal-dialog/:roomCode', async (req, res) => {
+  const roomCode = normalizeDealDialogRoomCode(req.params.roomCode);
+  const body = req.body ?? {};
+  const hasMessage = typeof body.messageText === 'string';
+  const hasDealDetails = typeof body.dealDetails === 'string';
+  const speakerName = typeof body.speakerName === 'string' ? body.speakerName.trim() : '';
+  const speakerRole = typeof body.speakerRole === 'string' ? body.speakerRole : 'party';
+  const validRoles = ['owner', 'broker', 'investor', 'party'];
+  if (
+    !roomCode ||
+    (!hasMessage && !hasDealDetails) ||
+    (hasMessage && (!body.messageText.trim() || body.messageText.length > 2000)) ||
+    (hasDealDetails && body.dealDetails.length > 5000) ||
+    speakerName.length > 100 ||
+    !validRoles.includes(speakerRole)
+  ) {
+    res.status(400).json({ success: false, code: 'INVALID_DEAL_DIALOG_ENTRY' });
+    return;
+  }
+  const pool = await getDatabaseOrRespond(res);
+  if (!pool) return;
+
+  try {
+    const result = await pool.query(
+      `INSERT INTO deal_dialog_messages
+         (room_code, speaker_name, speaker_role, message_text, deal_details)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING id, room_code AS "roomCode", speaker_name AS "speakerName",
+                 speaker_role AS "speakerRole", message_text AS "messageText",
+                 deal_details AS "dealDetails", created_at AS "createdAt"`,
+      [
+        roomCode,
+        speakerName,
+        speakerRole,
+        hasMessage ? body.messageText.trim() : null,
+        hasDealDetails ? body.dealDetails : null,
+      ],
+    );
+    const entry = result.rows[0];
+    const update = {
+      roomCode: entry.roomCode,
+      message: entry.messageText
+        ? {
+            id: String(entry.id),
+            speakerName: entry.speakerName,
+            speakerRole: entry.speakerRole,
+            messageText: entry.messageText,
+            createdAt: entry.createdAt,
+          }
+        : null,
+      dealDetails: entry.dealDetails,
+    };
+    io.to(`deal_dialog_${roomCode}`).emit('deal_dialog_update', update);
+    res.status(201).json({ success: true, ...update });
+  } catch (error) {
+    console.error('Deal dialog save failed:', error.message);
+    res.status(500).json({ success: false, code: 'DEAL_DIALOG_SAVE_FAILED' });
+  }
+});
+
+app.get('/api/agenda', requireAgendaSyncKey, async (req, res) => {
+  const pool = await getDatabaseOrRespond(res);
+  if (!pool) return;
+
+  try {
+    const result = await pool.query(
+      `SELECT id, title, period, input_mode AS "inputMode", due_date AS "dueDate",
+              hijri_date AS "hijriDate", completed, details, created_at AS "createdAt"
+       FROM user_agenda_items
+       WHERE user_key = $1
+       ORDER BY due_date ASC, created_at ASC, id ASC`,
+      [req.agendaUserKey],
+    );
+    res.set('Cache-Control', 'no-store').json({
+      success: true,
+      items: result.rows.map((item) => ({ ...item, id: String(item.id) })),
+    });
+  } catch (error) {
+    console.error('Agenda retrieval failed:', error.message);
+    res.status(500).json({ success: false, code: 'AGENDA_READ_FAILED' });
+  }
+});
+
+app.post('/api/agenda', requireAgendaSyncKey, async (req, res) => {
+  const body = req.body ?? {};
+  const validPeriods = ['daily', 'weekly', 'monthly', 'yearly'];
+  const validInputModes = ['gregorian', 'hijri'];
+  const hijriDate = body.hijriDate ?? '';
+  const details = body.details ?? {};
+  if (
+    typeof body.title !== 'string' ||
+    !body.title.trim() ||
+    body.title.trim().length > 180 ||
+    !validPeriods.includes(body.period) ||
+    !validInputModes.includes(body.inputMode ?? 'gregorian') ||
+    !isValidAgendaDate(body.dueDate) ||
+    !isValidAgendaDate(hijriDate, true) ||
+    typeof body.completed !== 'boolean' && body.completed !== undefined ||
+    !details || typeof details !== 'object' || Array.isArray(details) ||
+    typeof (details.client ?? '') !== 'string' || (details.client ?? '').length > 120 ||
+    typeof (details.note ?? '') !== 'string' || (details.note ?? '').length > 500
+  ) {
+    res.status(400).json({ success: false, code: 'INVALID_AGENDA_ITEM' });
+    return;
+  }
+  const pool = await getDatabaseOrRespond(res);
+  if (!pool) return;
+
+  try {
+    const result = await pool.query(
+      `INSERT INTO user_agenda_items
+         (user_key, title, period, input_mode, due_date, hijri_date, completed, details)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)
+       RETURNING id, title, period, input_mode AS "inputMode", due_date AS "dueDate",
+                 hijri_date AS "hijriDate", completed, details, created_at AS "createdAt"`,
+      [
+        req.agendaUserKey,
+        body.title.trim(),
+        body.period,
+        body.inputMode ?? 'gregorian',
+        body.dueDate,
+        hijriDate || null,
+        body.completed ?? false,
+        JSON.stringify({ client: details.client ?? '', note: details.note ?? '' }),
+      ],
+    );
+    res.status(201).json({
+      success: true,
+      item: { ...result.rows[0], id: String(result.rows[0].id) },
+    });
+  } catch (error) {
+    console.error('Agenda save failed:', error.message);
+    res.status(500).json({ success: false, code: 'AGENDA_SAVE_FAILED' });
+  }
+});
+
+app.patch('/api/agenda/:id', requireAgendaSyncKey, async (req, res) => {
+  if (!/^\d+$/.test(req.params.id) || typeof req.body?.completed !== 'boolean') {
+    res.status(400).json({ success: false, code: 'INVALID_AGENDA_UPDATE' });
+    return;
+  }
+  const pool = await getDatabaseOrRespond(res);
+  if (!pool) return;
+
+  try {
+    const result = await pool.query(
+      `UPDATE user_agenda_items SET completed = $1
+       WHERE id = $2 AND user_key = $3
+       RETURNING id, title, period, input_mode AS "inputMode", due_date AS "dueDate",
+                 hijri_date AS "hijriDate", completed, details, created_at AS "createdAt"`,
+      [req.body.completed, req.params.id, req.agendaUserKey],
+    );
+    if (result.rowCount === 0) {
+      res.status(404).json({ success: false, code: 'AGENDA_ITEM_NOT_FOUND' });
+      return;
+    }
+    res.json({
+      success: true,
+      item: { ...result.rows[0], id: String(result.rows[0].id) },
+    });
+  } catch (error) {
+    console.error('Agenda update failed:', error.message);
+    res.status(500).json({ success: false, code: 'AGENDA_UPDATE_FAILED' });
+  }
+});
+
+app.delete('/api/agenda/:id', requireAgendaSyncKey, async (req, res) => {
+  if (!/^\d+$/.test(req.params.id)) {
+    res.status(400).json({ success: false, code: 'INVALID_AGENDA_ID' });
+    return;
+  }
+  const pool = await getDatabaseOrRespond(res);
+  if (!pool) return;
+
+  try {
+    const result = await pool.query(
+      'DELETE FROM user_agenda_items WHERE id = $1 AND user_key = $2',
+      [req.params.id, req.agendaUserKey],
+    );
+    if (result.rowCount === 0) {
+      res.status(404).json({ success: false, code: 'AGENDA_ITEM_NOT_FOUND' });
+      return;
+    }
+    res.json({ success: true, id: req.params.id });
+  } catch (error) {
+    console.error('Agenda deletion failed:', error.message);
+    res.status(500).json({ success: false, code: 'AGENDA_DELETE_FAILED' });
+  }
 });
 
 app.post('/api/live/rooms', (req, res) => {

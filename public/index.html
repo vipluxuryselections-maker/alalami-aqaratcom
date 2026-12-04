@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#090D16">
     <meta name="description" content="منصة العالمي للأصول والعقارات مع فحص آلي للرسائل.">
-    <title>بورصة العالمي الدولية للأصول والعقارات</title>
+    <title data-i18n="appTitle">بورصة العالمي الدولية للأصول والعقارات</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
@@ -575,8 +575,8 @@
             <div class="brand">
                 <div class="brand-mark" aria-hidden="true">🏠</div>
                 <div>
-                    <h1>بورصة العالمي الدولية للأصول والعقارات</h1>
-                    <div class="subtitle">منصة الأصول والعقارات</div>
+                    <h1 data-i18n="appTitle">بورصة العالمي الدولية للأصول والعقارات</h1>
+                    <div class="subtitle" data-i18n="appSubtitle">منصة الأصول والعقارات</div>
                 </div>
             </div>
             <div id="api-status" class="api-status" data-state="checking" role="status" aria-live="polite">
@@ -588,7 +588,7 @@
             </div>
             <label class="language-picker" for="language-select-header">
                 <span class="sr-only">لغة الواجهة</span>
-                <select id="language-select-header" data-language-selector aria-label="لغة الواجهة">
+                <select id="language-select-header" data-language-selector data-i18n-aria-label="languageLabel" aria-label="لغة الواجهة">
                     <option value="ar">العربية</option><option value="en">English</option>
                     <option value="fr">Français</option><option value="es">Español</option>
                     <option value="tr">Türkçe</option><option value="ur">اردو</option><option value="zh">中文</option>
@@ -602,7 +602,7 @@
                 <span id="live-date" aria-label="التاريخ الميلادي والهجري">جارٍ تحميل التاريخ</span>
                 <div class="weather-control" aria-label="اختيار موقع الطقس">
                     الطقس
-                    <input id="weather-location-search" type="search" list="saudi-location-options" autocomplete="off" placeholder="ابحث عن مدينة">
+                    <input id="weather-location-search" type="search" list="saudi-location-options" autocomplete="off" data-i18n-placeholder="searchCityPlaceholder" placeholder="ابحث عن مدينة">
                     <select id="weather-region" aria-label="منطقة الطقس"></select>
                     <select id="weather-province" aria-label="محافظة الطقس"></select>
                     <select id="weather-city" aria-label="مدينة الطقس"></select>
@@ -619,17 +619,17 @@
         </section>
 
         <nav class="home-nav" aria-label="التنقل الرئيسي">
-            <a href="#home-hub">الرئيسية</a>
-            <a href="#listing-section">إضافة إعلان</a>
-            <a href="#affiliate-section">المنتجات والتسويق بالعمولة</a>
-            <a href="#stories-section">قصص VIP</a>
-            <a href="#market-section">السوق</a>
-            <a href="#office-section">المكتب والدفتر</a>
-            <a href="#partners-section">الشركاء والتمويل</a>
-            <a href="/careers">الوظائف</a>
-            <a href="#staff-section">بوابة الموظفين</a>
-            <a href="#invite-section">دعوة جهات الاتصال</a>
-            <a href="#contact-section">تواصل معنا</a>
+            <a href="#home-hub" data-i18n="navHome">الرئيسية</a>
+            <a href="#listing-section" data-i18n="navAddListing">إضافة إعلان</a>
+            <a href="#affiliate-section" data-i18n="navAffiliate">المنتجات والتسويق بالعمولة</a>
+            <a href="#stories-section" data-i18n="navStories">قصص VIP</a>
+            <a href="#market-section" data-i18n="navMarket">السوق</a>
+            <a href="#office-section" data-i18n="navOffice">المكتب والدفتر</a>
+            <a href="#partners-section" data-i18n="navPartners">الشركاء والتمويل</a>
+            <a href="/careers" data-i18n="navJobs">الوظائف</a>
+            <a href="#staff-section" data-i18n="navStaff">بوابة الموظفين</a>
+            <a href="#invite-section" data-i18n="navInvite">دعوة جهات الاتصال</a>
+            <a href="#contact-section" data-i18n="navContact">تواصل معنا</a>
         </nav>
         <nav id="flipbook-controls" class="flipbook-controls" aria-label="التنقل بين صفحات الدفتر" hidden>
             <button class="tool-button" id="flipbook-previous" type="button" aria-label="الصفحة السابقة">السابق</button>
@@ -653,9 +653,9 @@
             <h2 id="connection-center-heading" data-i18n="connectionHeading">مركز الترابط الحي والملخص السريع</h2>
             <p class="muted" data-i18n="connectionIntro">اختر العلاقة، ثم وزّع النسب من المتبقي بعد تثبيت نصيب المنصة والمالك. هذا ملخص حسابي محلي، وليس عقداً أو اعتماداً أو تحصيلاً.</p>
             <div class="connection-tabs" role="tablist" aria-label="خطوات الترابط">
-                <button class="tool-button" type="button" role="tab" data-connection-tab="relationship" aria-selected="true">العلاقة والفرصة</button>
-                <button class="tool-button" type="button" role="tab" data-connection-tab="allocation" aria-selected="false">الحصص والأطراف</button>
-                <button class="tool-button" type="button" role="tab" data-connection-tab="summary" aria-selected="false">ملخص وانتقال</button>
+                <button class="tool-button" type="button" role="tab" data-connection-tab="relationship" data-i18n="connectionTabRelationship" aria-selected="true">العلاقة والفرصة</button>
+                <button class="tool-button" type="button" role="tab" data-connection-tab="allocation" data-i18n="connectionTabAllocation" aria-selected="false">الحصص والأطراف</button>
+                <button class="tool-button" type="button" role="tab" data-connection-tab="summary" data-i18n="connectionTabSummary" aria-selected="false">ملخص وانتقال</button>
             </div>
             <section class="connection-panel" data-connection-panel="relationship" role="tabpanel">
                 <label for="connection-relation">العلاقة بين الأطراف</label>
@@ -673,16 +673,16 @@
                     <div><strong>خيارات متاحة</strong><div id="connection-actions" class="connection-actions"></div></div>
                 </div>
                 <section id="connection-dialog-workspace" class="connection-dialog-workspace" aria-labelledby="connection-dialog-heading" hidden>
-                    <h3 id="connection-dialog-heading">غرفة الحوار والمراسلة السريعة بين الأطراف</h3>
+                    <h3 id="connection-dialog-heading" data-i18n="connectionDialogHeading">غرفة الحوار والمراسلة السريعة بين الأطراف</h3>
                     <p class="muted">تُحفظ الرسائل وتفاصيل الصفقة في PostgreSQL وتصل فوراً إلى المشاركين الذين يستخدمون رمز الغرفة نفسه.</p>
                     <label for="connection-room-code">رمز غرفة التفاوض المشترك (Room Code)</label>
                     <div class="v7-actions">
-                        <input id="connection-room-code" type="text" minlength="16" maxlength="64" autocomplete="off" placeholder="أدخل رمز الغرفة أو أنشئ غرفة جديدة">
-                        <button class="tool-button" id="connection-room-generate" type="button">إنشاء رمز غرفة</button>
-                        <button class="tool-button" id="connection-room-copy-invite" type="button">نسخ رابط الدعوة</button>
+                        <input id="connection-room-code" type="text" minlength="16" maxlength="64" autocomplete="off" data-i18n-placeholder="connectionRoomPlaceholder" placeholder="أدخل رمز الغرفة أو أنشئ غرفة جديدة">
+                        <button class="tool-button" id="connection-room-generate" data-i18n="connectionGenerateRoom" type="button">إنشاء رمز غرفة</button>
+                        <button class="tool-button" id="connection-room-copy-invite" data-i18n="connectionCopyInvite" type="button">نسخ رابط الدعوة</button>
                     </div>
                     <label for="connection-dialog-details">تفاصيل الصفقة / العرض / الشروط ومواصفات الأصل</label>
-                    <textarea id="connection-dialog-details" rows="5" maxlength="5000" placeholder="اكتب تفاصيل الأصل والشروط والمعلومات التي وافق الأطراف على تداولها."></textarea>
+                    <textarea id="connection-dialog-details" rows="5" maxlength="5000" data-i18n-placeholder="connectionDetailsPlaceholder" placeholder="اكتب تفاصيل الأصل والشروط والمعلومات التي وافق الأطراف على تداولها."></textarea>
                     <h4>سجل الحوار والتفاوض</h4>
                     <div id="connection-chat-log" class="connection-chat-log" role="log" aria-live="polite" aria-relevant="additions text" aria-label="سجل الحوار"></div>
                     <form id="connection-message-form">
@@ -702,13 +702,13 @@
                             </div>
                             <div>
                                 <label for="connection-chat-message">رسالة تفاوض</label>
-                                <textarea id="connection-chat-message" rows="3" maxlength="2000" placeholder="اكتب رسالة تفاوض..." required></textarea>
+                                <textarea id="connection-chat-message" rows="3" maxlength="2000" data-i18n-placeholder="connectionMessagePlaceholder" placeholder="اكتب رسالة تفاوض..." required></textarea>
                             </div>
                         </div>
                         <div class="v7-actions">
-                            <button class="secondary-button" type="submit">إرسال إلى سجل الحوار</button>
-                            <button class="tool-button" id="connection-pin-details" type="button">تثبيت التفاصيل في ملخص الصفقة</button>
-                            <button class="primary-button" id="connection-room-nudge" type="button" disabled>🔔 إرسال وكزة استدعاء / رنين عاجل للأطراف</button>
+                            <button class="secondary-button" data-i18n="connectionSend" type="submit">إرسال إلى سجل الحوار</button>
+                            <button class="tool-button" id="connection-pin-details" data-i18n="connectionPin" type="button">تثبيت التفاصيل في ملخص الصفقة</button>
+                            <button class="primary-button" id="connection-room-nudge" data-i18n="connectionNudge" type="button" disabled>🔔 إرسال وكزة استدعاء / رنين عاجل للأطراف</button>
                         </div>
                     </form>
                     <p id="connection-dialog-status" class="v7-status" role="status" aria-live="polite"></p>
@@ -746,20 +746,20 @@
                 <p id="connection-share-status" class="v7-status" role="status" aria-live="polite">جارٍ تحميل سياسة الحصص من الخادم...</p>
             </section>
             <section class="connection-panel" data-connection-panel="summary" role="tabpanel" hidden>
-                <h3>الملخص السريع</h3>
+                <h3 data-i18n="connectionSummaryHeading">الملخص السريع</h3>
                 <div id="connection-summary" class="v7-card" tabindex="-1" aria-live="polite">أدخل بيانات الفرصة والأطراف لعرض الملخص.</div>
                 <div class="v7-actions">
-                    <button class="secondary-button" id="connection-copy-summary" type="button">نسخ ملخص الصفقة</button>
-                    <button class="secondary-button" id="connection-share-summary" type="button">مشاركة الملخص</button>
+                    <button class="secondary-button" id="connection-copy-summary" data-i18n="connectionCopySummary" type="button">نسخ ملخص الصفقة</button>
+                    <button class="secondary-button" id="connection-share-summary" data-i18n="connectionShareSummary" type="button">مشاركة الملخص</button>
                 </div>
                 <p id="connection-summary-status" class="v7-status" role="status" aria-live="polite"></p>
                 <div class="connection-shortcuts">
-                    <a class="tool-button" href="#deal-room">توثيق العقد وخطاب البنك</a>
-                    <a class="tool-button" href="#live-section">اتصال مرئي / سمعي / نصي</a>
-                    <button class="tool-button" id="connection-review-deal" type="button">إغلاق / مراجعة الصفقة</button>
+                    <a class="tool-button" href="#deal-room" data-i18n="connectionDealDocs">توثيق العقد وخطاب البنك</a>
+                    <a class="tool-button" href="#live-section" data-i18n="connectionCall">اتصال مرئي / سمعي / نصي</a>
+                    <button class="tool-button" id="connection-review-deal" data-i18n="connectionReview" type="button">إغلاق / مراجعة الصفقة</button>
                     <a class="tool-button" href="#market-section">السوق</a>
-                    <a class="tool-button" href="#office-ledger">الدفتر</a>
-                    <a class="tool-button" href="#account-section">حسابي</a>
+                    <a class="tool-button" href="#office-ledger" data-i18n="connectionOffice">الدفتر</a>
+                    <a class="tool-button" href="#account-section" data-i18n="connectionAccount">حسابي</a>
                 </div>
                 <p id="connection-close-status" class="v7-status" role="status" aria-live="polite"></p>
             </section>
@@ -810,7 +810,7 @@
         </section>
 
         <div class="legal-notice">
-            ⚖️ <strong>تنبيه قانوني:</strong> المنصة وسيط تقني بين الأطراف. لا يُعد هذا التنبيه إعفاءً قانونياً شاملاً ولا بديلاً عن مراجعة العقود والالتزامات النظامية. لا تتم أي حوالة مالية من هذه الصفحة.
+            ⚖️ <strong data-i18n="legalHeading">تنبيه قانوني:</strong> <span data-i18n="legalText">المنصة وسيط تقني بين الأطراف. لا يُعد هذا التنبيه إعفاءً قانونياً شاملاً ولا بديلاً عن مراجعة العقود والالتزامات النظامية. لا تتم أي حوالة مالية من هذه الصفحة.</span>
         </div>
 
         <section class="section-box home-hub" id="home-hub" aria-labelledby="home-hub-heading">
@@ -1155,7 +1155,7 @@
                     </div>
                     <div>
                         <label for="listing-title">عنوان الإعلان:</label>
-                        <input id="listing-title" type="text" maxlength="200" required placeholder="مثال: أرض تجارية في شمال الرياض">
+                        <input id="listing-title" type="text" maxlength="200" required data-i18n-placeholder="listingTitlePlaceholder" placeholder="مثال: أرض تجارية في شمال الرياض">
                     </div>
                     <div>
                         <label for="listing-price">السعر (ريال):</label>
@@ -1179,7 +1179,7 @@
                     </div>
                     <div>
                         <label for="listing-location">المدينة / الموقع:</label>
-                        <input id="listing-location" type="text" maxlength="150" required placeholder="المدينة والحي">
+                        <input id="listing-location" type="text" maxlength="150" required data-i18n-placeholder="listingLocationPlaceholder" placeholder="المدينة والحي">
                     </div>
                     <div>
                         <label for="listing-owner-type">صفة المعلن (اختياري):</label>
@@ -1214,7 +1214,7 @@
             </div>
             <div class="market-controls">
                 <label for="market-location">بحث/تصفية المنطقة أو المدينة</label>
-                <input id="market-location" type="search" list="saudi-location-options" autocomplete="off" placeholder="كل المواقع">
+                <input id="market-location" type="search" list="saudi-location-options" autocomplete="off" data-i18n-placeholder="marketLocationPlaceholder" placeholder="كل المواقع">
                 <div class="market-tabs" role="group" aria-label="تصنيف السوق">
                     <button class="market-tab is-active" data-market-filter="all" type="button">الكل</button>
                     <button class="market-tab" data-market-filter="request" type="button">الطلبات</button>
@@ -1278,33 +1278,33 @@
         </dialog>
 
         <section class="section-box" id="market-section" aria-labelledby="market-heading">
-            <h2 id="market-heading">🛒 بورصة تجارة الأصول المتعددة</h2>
-            <div class="v7-tabs" role="group" aria-label="أقسام السوق">
-                <button class="tool-button" type="button" data-market-filter="request">الطلبات</button>
-                <button class="tool-button" type="button" data-market-filter="listing">الإعلانات</button>
-                <button class="tool-button" type="button" data-market-filter="broker">عقارات الوسطاء</button>
-                <button class="tool-button" type="button" data-market-filter="owner">عقارات الملاك</button>
-                <button class="tool-button" type="button" data-market-filter="developer">عقارات المطورين</button>
-                <button class="tool-button" type="button" data-market-filter="broker-deal">صفقات وسطاء المنصة</button>
+            <h2 id="market-heading" data-i18n="marketHeading">🛒 بورصة تجارة الأصول المتعددة</h2>
+            <div class="v7-tabs" role="group" data-i18n-aria-label="marketSections" aria-label="أقسام السوق">
+                <button class="tool-button" type="button" data-market-filter="request" data-i18n="marketRequests">الطلبات</button>
+                <button class="tool-button" type="button" data-market-filter="listing" data-i18n="marketListings">الإعلانات</button>
+                <button class="tool-button" type="button" data-market-filter="broker" data-i18n="marketBrokers">عقارات الوسطاء</button>
+                <button class="tool-button" type="button" data-market-filter="owner" data-i18n="marketOwners">عقارات الملاك</button>
+                <button class="tool-button" type="button" data-market-filter="developer" data-i18n="marketDevelopers">عقارات المطورين</button>
+                <button class="tool-button" type="button" data-market-filter="broker-deal" data-i18n="marketBrokerDeals">صفقات وسطاء المنصة</button>
             </div>
             <div class="v7-toolbar">
-                <label for="market-type-filter">نوع العقار
+                <label for="market-type-filter"><span data-i18n="marketType">نوع العقار</span>
                     <select id="market-type-filter">
-                        <option value="">كل الأنواع</option><option value="real-estate">عقار</option><option value="asset">أصل أو منشأة</option>
+                        <option value="" data-i18n="marketAllTypes">كل الأنواع</option><option value="real-estate" data-i18n="marketRealEstate">عقار</option><option value="asset" data-i18n="marketAsset">أصل أو منشأة</option>
                     </select>
                 </label>
-                <button class="secondary-button" id="market-map-open" type="button">خريطة النتائج</button>
-                <button class="secondary-button" id="market-use-location" type="button">موقعي</button>
+                <button class="secondary-button" id="market-map-open" data-i18n="marketMap" type="button">خريطة النتائج</button>
+                <button class="secondary-button" id="market-use-location" data-i18n="marketMyLocation" type="button">موقعي</button>
             </div>
             <div id="market-map-results" class="v7-grid" aria-live="polite"></div>
             <p id="market-map-status" class="v7-status" role="status" aria-live="polite"></p>
             <section class="deal-room" id="deal-room" aria-labelledby="deal-room-heading">
-                <h3 id="deal-room-heading">غرفة الصفقة والتفاوض الموحدة</h3>
-                <p class="muted">مساحة إعداد محلية لعرض بيانات الصفقة على المالك والمشتري والسعاة عند استخدام الجهاز نفسه. لا تُرسل البيانات أو تُحفظ في الخادم، ولا تستبدل عقداً أو تحققاً نظامياً.</p>
+                <h3 id="deal-room-heading" data-i18n="dealHeading">غرفة الصفقة والتفاوض الموحدة</h3>
+                <p class="muted" data-i18n="dealIntro">مساحة إعداد محلية لعرض بيانات الصفقة على المالك والمشتري والسعاة عند استخدام الجهاز نفسه. لا تُرسل البيانات أو تُحفظ في الخادم، ولا تستبدل عقداً أو تحققاً نظامياً.</p>
                 <details class="advanced-drawer">
-                    <summary>⚙️ خيارات وأدوات متقدمة</summary>
+                    <summary data-i18n="advancedOptions">⚙️ خيارات وأدوات متقدمة</summary>
                 <div class="grid-two">
-                    <div><label for="deal-title">موضوع الصفقة</label><input id="deal-title" maxlength="200" placeholder="مثال: بيع أرض تجارية"></div>
+                    <div><label for="deal-title">موضوع الصفقة</label><input id="deal-title" maxlength="200" data-i18n-placeholder="dealTitlePlaceholder" placeholder="مثال: بيع أرض تجارية"></div>
                     <div><label for="deal-location">الموقع</label><input id="deal-location" list="saudi-location-options" maxlength="150"></div>
                     <div><label for="deal-valuation">شركة التقييم العقاري وتاريخ التقرير (اختياري)</label><input id="deal-valuation" maxlength="200"></div>
                     <div><label for="deal-owner-name">المالك / البائع</label><input id="deal-owner-name" maxlength="120"></div>
@@ -1333,11 +1333,11 @@
                 </div>
                 <button class="secondary-button" id="deal-lock-shares" type="button" aria-pressed="true" disabled>النسب مثبتة بسياسة الخادم</button>
                 <p id="deal-share-lock-status" class="v7-status" role="status" aria-live="polite">جارٍ تحميل سياسة الحصص من الخادم...</p>
-                <label for="deal-specifications">تفاصيل ومواصفات الصفقة وشروط الأطراف</label>
-                <textarea id="deal-specifications" maxlength="3000" rows="3" placeholder="المساحة، مواصفات الأصل، الشروط والملاحظات التي يرغب الأطراف بعرضها"></textarea>
+                <label for="deal-specifications" data-i18n="dealSpecifications">تفاصيل ومواصفات الصفقة وشروط الأطراف</label>
+                <textarea id="deal-specifications" maxlength="3000" rows="3" data-i18n-placeholder="dealSpecificationsPlaceholder" placeholder="المساحة، مواصفات الأصل، الشروط والملاحظات التي يرغب الأطراف بعرضها"></textarea>
                 <div class="deal-room-actions">
-                    <button class="secondary-button" id="deal-showcase-open" type="button">عرض ملخص الصفقة للأطراف</button>
-                    <button class="secondary-button" id="deal-start-meeting" type="button">إنشاء اجتماع تفاوض مرئي</button>
+                    <button class="secondary-button" id="deal-showcase-open" data-i18n="dealShowcase" type="button">عرض ملخص الصفقة للأطراف</button>
+                    <button class="secondary-button" id="deal-start-meeting" data-i18n="dealMeeting" type="button">إنشاء اجتماع تفاوض مرئي</button>
                 </div>
                 <section id="deal-showcase" class="affiliate-referral" aria-labelledby="deal-showcase-heading" hidden>
                     <h4 id="deal-showcase-heading">ملخص الصفقة المعروض على هذا الجهاز</h4>
@@ -1345,11 +1345,11 @@
                     <p class="footnote">للمشاركة عن بُعد، استخدم غرفة الاجتماع أو انسخ/اطبع المسودة. هذا الملخص لا يُنشر أو يُزامن تلقائياً مع بقية الأطراف.</p>
                 </section>
                 <div class="saei-live-view" aria-live="polite">
-                    <span>إجمالي السعي التقديري:</span><strong id="deal-fee-total">0 ريال</strong>
-                    <span>نصيب المنصة الموثق في المستند:</span><strong id="deal-platform-total">0 ريال (0%)</strong>
-                    <span>نصيب المالك الأعلى في المسودة:</span><strong id="deal-owner-total">0 ريال (0%)</strong>
+                    <span data-i18n="dealFeeTotal">إجمالي السعي التقديري:</span><strong id="deal-fee-total">0 ريال</strong>
+                    <span data-i18n="dealPlatformTotal">نصيب المنصة الموثق في المستند:</span><strong id="deal-platform-total">0 ريال (0%)</strong>
+                    <span data-i18n="dealOwnerTotal">نصيب المالك الأعلى في المسودة:</span><strong id="deal-owner-total">0 ريال (0%)</strong>
                 </div>
-                <h4>توزيع السعي على السعاة</h4>
+                <h4 data-i18n="dealBrokersHeading">توزيع السعي على السعاة</h4>
                 <p class="muted">النسب أدناه حصص من إجمالي السعي، بعد خصم حصة المنصة. أضف ساعياً واحداً على الأقل؛ يمكن توسيع الجدول حتى 100 وسيط.</p>
                 <div class="deal-room-actions">
                     <button class="secondary-button" id="deal-broker-add" type="button">إضافة ساعٍ</button>
@@ -1492,7 +1492,7 @@
                     <div class="msg system">أرسل رسالة لبدء الفحص. لن تظهر نتيجة التحليل قبل رد الخادم.</div>
                 </div>
                 <form class="chat-input-area" id="chat-form">
-                    <input type="text" id="chat-input-field" maxlength="4000" autocomplete="off" placeholder="اكتب رسالتك للتفاوض هنا..." aria-label="رسالة التفاوض" required>
+                    <input type="text" id="chat-input-field" maxlength="4000" autocomplete="off" data-i18n-placeholder="chatMessagePlaceholder" placeholder="اكتب رسالتك للتفاوض هنا..." aria-label="رسالة التفاوض" required>
                     <button class="primary-button" id="send-message" type="submit">فحص وإرسال 🚀</button>
                 </form>
             </div>
@@ -1550,7 +1550,7 @@
         <section class="section-box v7-section" id="account-section" aria-labelledby="account-heading">
             <p class="eyebrow">MY ACCOUNT</p>
             <h2 id="account-heading" data-i18n="accountHeading">حسابي | My account</h2>
-            <p class="muted">إعدادات هذا العرض تحفظ محلياً على جهازك فقط. لا توجد هنا معالجة دفع أو تفعيل اشتراك.</p>
+            <p class="muted" data-i18n="accountIntro">إعدادات هذا العرض تحفظ محلياً على جهازك فقط. لا توجد هنا معالجة دفع أو تفعيل اشتراك.</p>
             <div class="grid-two">
                 <div>
                     <label for="account-role">الصفة</label>
@@ -1595,18 +1595,18 @@
             <form id="account-promo-form">
                 <label for="account-promo-code">كود الخصم الترويجي</label>
                 <div class="v7-toolbar">
-                    <input id="account-promo-code" maxlength="64" autocomplete="off" placeholder="أدخل الرمز للتحقق">
+                    <input id="account-promo-code" maxlength="64" autocomplete="off" data-i18n-placeholder="accountPromoPlaceholder" placeholder="أدخل الرمز للتحقق">
                     <button class="secondary-button" type="submit">التحقق من الرمز</button>
                 </div>
                 <p id="account-promo-status" class="v7-status" role="status" aria-live="polite"></p>
             </form>
-            <div class="v7-tabs" aria-label="خدمات الحساب">
-                <button class="tool-button" type="button" data-account-action="payments">المدفوعات</button>
-                <button class="tool-button" type="button" data-account-action="search">سجل البحث</button>
-                <button class="tool-button" type="button" data-account-action="archive">الأرشيف</button>
-                <button class="tool-button" type="button" data-account-action="feedback">الاقتراحات والشكاوى</button>
-                <label for="language-select-account">لغة الواجهة</label>
-                <select id="language-select-account" data-language-selector aria-label="لغة الواجهة">
+            <div class="v7-tabs" data-i18n-aria-label="accountServices" aria-label="خدمات الحساب">
+                <button class="tool-button" type="button" data-account-action="payments" data-i18n="accountPayments">المدفوعات</button>
+                <button class="tool-button" type="button" data-account-action="search" data-i18n="accountSearchHistory">سجل البحث</button>
+                <button class="tool-button" type="button" data-account-action="archive" data-i18n="accountArchive">الأرشيف</button>
+                <button class="tool-button" type="button" data-account-action="feedback" data-i18n="accountFeedback">الاقتراحات والشكاوى</button>
+                <label for="language-select-account" data-i18n="languageLabel">لغة الواجهة</label>
+                <select id="language-select-account" data-language-selector data-i18n-aria-label="languageLabel" aria-label="لغة الواجهة">
                     <option value="ar">العربية</option><option value="en">English</option>
                     <option value="fr">Français</option><option value="es">Español</option>
                     <option value="tr">Türkçe</option><option value="ur">اردو</option><option value="zh">中文</option>
@@ -1624,10 +1624,10 @@
 
         <section class="section-box v7-section" id="office-dashboard" aria-labelledby="office-dashboard-heading">
             <p class="eyebrow">OFFICE &amp; LEDGER</p>
-            <h2 id="office-dashboard-heading">إدارة المكتب والدفتر</h2>
+            <h2 id="office-dashboard-heading" data-i18n="officeHeading">إدارة المكتب والدفتر</h2>
             <div class="v7-grid">
                 <article class="v7-card">
-                    <h3>هوية الوسيط / المنشأة</h3>
+                    <h3 data-i18n="officeIdentity">هوية الوسيط / المنشأة</h3>
                     <p>الصفة: غير مرتبطة بحساب مسجل · شارة فال: بانتظار التحقق</p>
                     <p class="muted">لا تعرض هذه الواجهة شارة اعتماد أو هوية غير متحقق منهما.</p>
                     <a href="#account-section">إدارة الصفة والحساب</a>
@@ -1655,7 +1655,7 @@
         </section>
 
         <section class="section-box v7-section" id="office-ledger" aria-labelledby="ledger-heading">
-            <h2 id="ledger-heading">إحصائيات الدفتر</h2>
+            <h2 id="ledger-heading" data-i18n="officeLedgerHeading">إحصائيات الدفتر</h2>
             <p class="muted">الإحصائيات محسوبة من السجلات الظاهرة في هذا المتصفح، والسعي تقديري وليس استحقاقاً مالياً.</p>
             <div class="v7-tabs" role="group" aria-label="نوع سجلات الدفتر">
                 <button class="tool-button is-active" type="button" data-ledger-kind="all" aria-pressed="true">الكل</button>
@@ -1684,7 +1684,7 @@
         </section>
 
         <section class="section-box v7-section" id="task-manager" aria-labelledby="task-manager-heading">
-            <h2 id="task-manager-heading">مدير المهام والملاحظات</h2>
+            <h2 id="task-manager-heading" data-i18n="officeTasksHeading">مدير المهام والملاحظات</h2>
             <p class="muted">قائمة محلية على هذا الجهاز فقط؛ لا تتم مزامنة مهام العملاء مع الخادم.</p>
             <form id="office-task-form">
                 <div class="grid-two">
@@ -1694,7 +1694,7 @@
                     <div><label for="office-task-due-hijri">الموعد الهجري (أم القرى)</label><input id="office-task-due-hijri" type="text" inputmode="numeric" placeholder="1448-01-01" pattern="\d{4}-\d{2}-\d{2}"></div>
                     <div><label for="office-task-note">ملاحظة</label><input id="office-task-note" maxlength="500"></div>
                 </div>
-                <button class="primary-button" type="submit">إضافة مهمة</button>
+                <button class="primary-button" data-i18n="officeAddTask" type="submit">إضافة مهمة</button>
             </form>
             <div class="v7-grid" id="office-task-groups"></div>
         </section>

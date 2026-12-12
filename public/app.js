@@ -2627,6 +2627,60 @@ async function submitAffiliateProduct(event) {
 
 const inviteMessage =
   'أدعوك لاكتشاف بورصة العالمي الدولية للأصول والعقارات VIP للعقارات والمنتجات والفرص الاستثمارية. تابع الرابط: ';
+const officialPlatformUrl = 'https://alalami-aqaratcom.onrender.com';
+let officialInviteAudience = 'investor';
+
+function getOfficialInviteText() {
+  const messageKey = officialInviteAudience === 'investor'
+    ? 'officialInviteInvestorMessage'
+    : 'officialInviteBusinessMessage';
+  return `${translateV8(messageKey)}\n${officialPlatformUrl}`;
+}
+
+function updateOfficialInviteMessage() {
+  const message = getOfficialInviteText();
+  document.getElementById('official-invite-message').value = message;
+  document.getElementById('official-invite-whatsapp').href =
+    `https://wa.me/?text=${encodeURIComponent(message)}`;
+}
+
+function initializeOfficialInviteDialog() {
+  const dialog = document.getElementById('official-invite-dialog');
+  const status = document.getElementById('official-invite-status');
+  for (const id of ['official-invite-open-header', 'official-invite-open-connection']) {
+    document.getElementById(id).addEventListener('click', () => {
+      updateOfficialInviteMessage();
+      dialog.showModal();
+    });
+  }
+  const investorButton = document.getElementById('official-invite-investor');
+  const businessButton = document.getElementById('official-invite-business');
+  const setAudience = (audience) => {
+    officialInviteAudience = audience;
+    const investorSelected = audience === 'investor';
+    investorButton.classList.toggle('is-active', investorSelected);
+    investorButton.setAttribute('aria-pressed', String(investorSelected));
+    businessButton.classList.toggle('is-active', !investorSelected);
+    businessButton.setAttribute('aria-pressed', String(!investorSelected));
+    updateOfficialInviteMessage();
+    status.textContent = '';
+  };
+  investorButton.addEventListener('click', () => setAudience('investor'));
+  businessButton.addEventListener('click', () => setAudience('business'));
+  document.getElementById('official-invite-close').addEventListener('click', () => dialog.close());
+  document.getElementById('official-invite-copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(getOfficialInviteText());
+      status.textContent = translateV8('officialInviteCopied');
+      status.dataset.state = 'success';
+    } catch (error) {
+      console.error('Official invitation copy failed:', error);
+      status.textContent = translateV8('officialInviteCopyFailed');
+      status.dataset.state = 'error';
+    }
+  });
+  updateOfficialInviteMessage();
+}
 
 async function copyText(text, successMessage) {
   try {
@@ -2642,7 +2696,7 @@ async function copyText(text, successMessage) {
 }
 
 function getInviteText() {
-  return `${inviteMessage}${window.location.origin}`;
+  return `${inviteMessage}${officialPlatformUrl}`;
 }
 
 async function pickInviteContacts() {
@@ -2691,7 +2745,7 @@ async function shareInvite() {
   const text = getInviteText();
   try {
     if (typeof navigator.share === 'function') {
-      await navigator.share({ title: 'دعوة بورصة العالمي VIP', text, url: window.location.origin });
+      await navigator.share({ title: 'دعوة VIP البورصة العالمية ستيشن', text, url: officialPlatformUrl });
       document.getElementById('invite-status').textContent = 'تم فتح قائمة المشاركة.';
       return;
     }
@@ -3134,6 +3188,9 @@ const v7StorageKeys = Object.freeze({
   agendaAlerted: 'aqarat-v10-agenda-alerted',
   marketAlerted: 'aqarat-v10-market-alerted',
   language: 'aqarat-v7-language',
+  developerProjects: 'aqarat-v12-developer-projects',
+  brokerCredential: 'aqarat-v12-broker-credential',
+  qualifiedLeads: 'aqarat-v12-qualified-leads',
 });
 
 function readV7Storage(key, fallback) {
@@ -3379,14 +3436,15 @@ function initializeNotifications() {
 }
 
 function initializeFlipbook() {
-  const pageTitles = [
-    'الرئيسية والترابط الحي',
-    'السوق والبورصة',
-    'غرفة الصفقة وتوزيع السعي',
-    'المكتب وجدول الأعمال',
-    'التواصل والتسويق بالعمولة',
-    'حسابي والاشتراكات',
+  const pageTitleKeys = [
+    'flipbookPage1',
+    'flipbookPage2',
+    'flipbookPage3',
+    'flipbookPage4',
+    'flipbookPage5',
+    'flipbookPage6',
   ];
+  const pageTitles = pageTitleKeys.map(translateV8);
   const pageGroups = [
     ['connection-center', 'offer-ticker', 'stories-section', 'home-hub', 'about-section', 'live-section'],
     ['listing-section', 'market-section'],
@@ -3406,14 +3464,18 @@ function initializeFlipbook() {
     page.className = 'flipbook-page';
     page.dataset.pageNumber = String(index + 1);
     page.setAttribute('role', 'region');
-    page.setAttribute('aria-label', `صفحة ${index + 1}: ${title}`);
+    page.setAttribute('aria-label', translateV8('flipbookPageAria')
+      .replace('{page}', String(index + 1))
+      .replace('{title}', title));
     const heading = document.createElement('h2');
     heading.className = 'flipbook-page-title';
+    heading.dataset.i18n = pageTitleKeys[index];
     heading.textContent = title;
     page.append(heading);
     if (index === 0) {
       const coverCopy = document.createElement('p');
       coverCopy.className = 'flipbook-cover-copy';
+      coverCopy.dataset.i18n = 'flipbookCoverCopy';
       coverCopy.textContent = 'ابدأ من مركز الترابط السريع، ثم استكشف بقية صفحات المنصة عند الحاجة.';
       page.append(coverCopy);
     }
@@ -3499,7 +3561,8 @@ function initializeFlipbook() {
   const setPage = (pageNumber, direction = 'next') => {
     flipbookCurrentPage = Math.max(1, Math.min(6, Number(pageNumber) || 1));
     range.value = String(flipbookCurrentPage);
-    indicator.textContent = `صفحة ${flipbookCurrentPage} من 6`;
+    indicator.textContent = translateV8('flipbookPageIndicator')
+      .replace('{page}', String(flipbookCurrentPage));
     pages.forEach((page, index) => {
       const active = index + 1 === flipbookCurrentPage;
       const bookMode = document.body.classList.contains('flipbook-mode');
@@ -3706,6 +3769,385 @@ function renderOfficeDashboard() {
   banner.append(goToMarket);
 }
 
+function loadDeveloperProjects() {
+  const projects = readV7Storage(v7StorageKeys.developerProjects, []);
+  return Array.isArray(projects)
+    ? projects.filter((project) =>
+      project &&
+      typeof project.id === 'string' &&
+      typeof project.name === 'string' &&
+      typeof project.developer === 'string' &&
+      typeof project.city === 'string' &&
+      typeof project.district === 'string',
+    )
+    : [];
+}
+
+function loadBrokerCredential() {
+  const credential = readV7Storage(v7StorageKeys.brokerCredential, {});
+  return credential && typeof credential === 'object' && !Array.isArray(credential)
+    ? {
+      name: typeof credential.name === 'string' ? credential.name : '',
+      license: typeof credential.license === 'string' ? credential.license : '',
+      company: typeof credential.company === 'string' ? credential.company : '',
+      phone: typeof credential.phone === 'string' ? credential.phone : '',
+    }
+    : { name: '', license: '', company: '', phone: '' };
+}
+
+function loadQualifiedLeads() {
+  const leads = readV7Storage(v7StorageKeys.qualifiedLeads, []);
+  return Array.isArray(leads)
+    ? leads.filter((lead) =>
+      lead &&
+      typeof lead.id === 'string' &&
+      typeof lead.name === 'string' &&
+      typeof lead.phone === 'string' &&
+      typeof lead.project === 'string' &&
+      ['qualified', 'followup', 'unqualified'].includes(lead.status) &&
+      Number.isFinite(lead.createdAt) &&
+      Number.isFinite(lead.expiresAt),
+    )
+    : [];
+}
+
+function formatLocalDisplayDate(timestamp) {
+  return new Intl.DateTimeFormat(currentUiLanguage, { dateStyle: 'medium' })
+    .format(new Date(timestamp));
+}
+
+function formatLocalizedCurrency(value) {
+  return new Intl.NumberFormat(currentUiLanguage, {
+    style: 'currency',
+    currency: 'SAR',
+    maximumFractionDigits: 2,
+  }).format(value);
+}
+
+function renderDeveloperProjects() {
+  const projects = loadDeveloperProjects();
+  const list = document.getElementById('developer-project-list');
+  const datalist = document.getElementById('developer-project-options');
+  list.replaceChildren();
+  datalist.replaceChildren();
+  for (const project of projects) {
+    const option = document.createElement('option');
+    option.value = project.name;
+    datalist.append(option);
+
+    const card = document.createElement('article');
+    card.className = 'developer-project-card';
+    const heading = document.createElement('h4');
+    heading.textContent = project.name;
+    const details = [
+      `${translateV8('developerCompanyName')}: ${project.developer}`,
+      `${translateV8('developerProjectCity')}: ${project.city}`,
+      `${translateV8('developerProjectDistrict')}: ${project.district}`,
+      `${translateV8('developerProjectUnits')}: ${project.units}`,
+      `${translateV8('developerStartingPrice')}: ${formatLocalizedCurrency(project.startingPrice)}`,
+      `${translateV8('developerCommission')}: ${project.commissionRate}%`,
+      `${translateV8('developerAvailability')}: ${translateV8(`developerStatus_${project.availability}`)}`,
+    ];
+    const detailParagraphs = details.map((text) => {
+      const paragraph = document.createElement('p');
+      paragraph.textContent = text;
+      return paragraph;
+    });
+    card.append(heading, ...detailParagraphs);
+    if (project.brochureUrl) {
+      const brochure = document.createElement('a');
+      brochure.href = project.brochureUrl;
+      brochure.target = '_blank';
+      brochure.rel = 'noopener noreferrer';
+      brochure.textContent = translateV8('developerBrochureOpen');
+      card.append(brochure);
+    }
+    const actions = document.createElement('div');
+    actions.className = 'v7-actions';
+    const share = document.createElement('button');
+    share.type = 'button';
+    share.className = 'secondary-button';
+    share.textContent = translateV8('developerShareProject');
+    share.addEventListener('click', () => shareDeveloperProject(project));
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'tool-button';
+    remove.textContent = translateV8('developerProjectDelete');
+    remove.addEventListener('click', () => {
+      const updated = loadDeveloperProjects().filter((item) => item.id !== project.id);
+      if (writeV7Storage(v7StorageKeys.developerProjects, updated)) {
+        renderDeveloperProjects();
+        document.getElementById('developer-project-status').textContent =
+          translateV8('developerProjectDeleted');
+      } else {
+        document.getElementById('developer-project-status').textContent =
+          translateV8('developerSaveError');
+      }
+    });
+    actions.append(share, remove);
+    card.append(actions);
+    list.append(card);
+  }
+  if (projects.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'v7-empty';
+    empty.textContent = translateV8('developerProjectsEmpty');
+    list.append(empty);
+  }
+}
+
+function renderQualifiedLeads() {
+  const leads = loadQualifiedLeads();
+  document.getElementById('qualified-lead-total').textContent = String(leads.length);
+  document.getElementById('qualified-lead-qualified').textContent =
+    String(leads.filter((lead) => lead.status === 'qualified').length);
+  document.getElementById('qualified-lead-followup').textContent =
+    String(leads.filter((lead) => lead.status === 'followup').length);
+  document.getElementById('qualified-lead-unqualified').textContent =
+    String(leads.filter((lead) => lead.status === 'unqualified').length);
+  const list = document.getElementById('qualified-lead-list');
+  list.replaceChildren();
+  for (const lead of [...leads].reverse()) {
+    const card = document.createElement('article');
+    card.className = 'qualified-lead-card';
+    const heading = document.createElement('h4');
+    heading.textContent = lead.name;
+    const expired = Date.now() >= lead.expiresAt;
+    const details = [
+      `${translateV8('qualifiedLeadPhone')}: ${lead.phone}`,
+      `${translateV8('qualifiedLeadProject')}: ${lead.project}`,
+      `${translateV8('qualifiedLeadInterest')}: ${lead.interest}%`,
+      `${translateV8('qualifiedLeadStatus')}: ${translateV8(`qualifiedLeadStatus_${lead.status}`)}`,
+      `${translateV8('qualifiedLeadAdded')}: ${formatLocalDisplayDate(lead.createdAt)}`,
+      `${translateV8('qualifiedLeadProtectionUntil')}: ${formatLocalDisplayDate(lead.expiresAt)}`,
+      expired ? translateV8('qualifiedLeadProtectionExpired') : translateV8('qualifiedLeadProtectionActive'),
+    ];
+    const paragraphs = details.map((text) => {
+      const paragraph = document.createElement('p');
+      paragraph.textContent = text;
+      return paragraph;
+    });
+    if (expired) card.dataset.expired = 'true';
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'tool-button';
+    remove.textContent = translateV8('qualifiedLeadDelete');
+    remove.addEventListener('click', () => {
+      const updated = loadQualifiedLeads().filter((item) => item.id !== lead.id);
+      if (writeV7Storage(v7StorageKeys.qualifiedLeads, updated)) {
+        renderQualifiedLeads();
+        document.getElementById('qualified-lead-status').textContent =
+          translateV8('qualifiedLeadDeleted');
+      } else {
+        document.getElementById('qualified-lead-status').textContent =
+          translateV8('developerSaveError');
+      }
+    });
+    card.append(heading, ...paragraphs, remove);
+    list.append(card);
+  }
+  if (leads.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'v7-empty';
+    empty.textContent = translateV8('qualifiedLeadsEmpty');
+    list.append(empty);
+  }
+}
+
+async function shareDeveloperProject(project) {
+  const broker = loadBrokerCredential();
+  const status = document.getElementById('developer-project-status');
+  if (!broker.name) {
+    status.textContent = translateV8('brokerCredentialRequired');
+    status.dataset.state = 'error';
+    return;
+  }
+  const text = [
+    `${translateV8('developerProjectOffer')}: ${project.name}`,
+    `${translateV8('developerCompanyName')}: ${project.developer}`,
+    `${translateV8('developerProjectCity')}: ${project.city} — ${project.district}`,
+    `${translateV8('developerStartingPrice')}: ${formatLocalizedCurrency(project.startingPrice)}`,
+    `${translateV8('developerCommission')}: ${project.commissionRate}%`,
+    `${translateV8('developerShareBrokerLabel')}: ${broker.name}`,
+    `${translateV8('brokerCredentialLicense')}: ${broker.license}`,
+  ].join('\n');
+  await shareOrCopy({
+    title: project.name,
+    text,
+    url: project.brochureUrl || undefined,
+  }, status, 'developerProjectShared', 'developerProjectCopied');
+}
+
+async function shareOrCopy(data, status, sharedKey, copiedKey) {
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share(data);
+      status.textContent = translateV8(sharedKey);
+      status.dataset.state = 'success';
+      return;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+      console.error('Share operation failed:', error);
+    }
+  }
+  await copyV7Text([data.text, data.url].filter(Boolean).join('\n'), status, translateV8(copiedKey));
+}
+
+function initializeDeveloperPortal() {
+  const projectForm = document.getElementById('developer-project-form');
+  projectForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const brochureUrl = document.getElementById('developer-project-brochure').value.trim();
+    if (brochureUrl) {
+      let parsedUrl;
+      try {
+        parsedUrl = new URL(brochureUrl);
+      } catch (error) {
+        document.getElementById('developer-project-status').textContent =
+          translateV8('developerBrochureUrlInvalid');
+        document.getElementById('developer-project-status').dataset.state = 'error';
+        return;
+      }
+      if (parsedUrl.protocol !== 'https:') {
+        document.getElementById('developer-project-status').textContent =
+          translateV8('developerBrochureHttpsRequired');
+        document.getElementById('developer-project-status').dataset.state = 'error';
+        return;
+      }
+    }
+    const project = {
+      id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+      name: document.getElementById('developer-project-name').value.trim(),
+      developer: document.getElementById('developer-project-company').value.trim(),
+      city: document.getElementById('developer-project-city').value.trim(),
+      district: document.getElementById('developer-project-district').value.trim(),
+      units: Number(document.getElementById('developer-project-units').value),
+      startingPrice: Number(document.getElementById('developer-project-price').value),
+      commissionRate: Number(document.getElementById('developer-project-commission').value),
+      brochureUrl,
+      availability: document.getElementById('developer-project-availability').value,
+    };
+    if (
+      !project.name ||
+      !project.developer ||
+      !project.city ||
+      !project.district ||
+      !Number.isInteger(project.units) ||
+      project.units < 0 ||
+      !Number.isFinite(project.startingPrice) ||
+      project.startingPrice < 0 ||
+      !Number.isFinite(project.commissionRate) ||
+      project.commissionRate < 0 ||
+      project.commissionRate > 100
+    ) {
+      document.getElementById('developer-project-status').textContent =
+        translateV8('developerProjectInvalid');
+      document.getElementById('developer-project-status').dataset.state = 'error';
+      return;
+    }
+    if (writeV7Storage(v7StorageKeys.developerProjects, [...loadDeveloperProjects(), project])) {
+      event.currentTarget.reset();
+      document.getElementById('developer-project-status').textContent =
+        translateV8('developerProjectSaved');
+      document.getElementById('developer-project-status').dataset.state = 'success';
+      renderDeveloperProjects();
+    } else {
+      document.getElementById('developer-project-status').textContent =
+        translateV8('developerSaveError');
+      document.getElementById('developer-project-status').dataset.state = 'error';
+    }
+  });
+
+  const credentialForm = document.getElementById('broker-credential-form');
+  const credential = loadBrokerCredential();
+  document.getElementById('broker-credential-name').value = credential.name;
+  document.getElementById('broker-credential-license').value = credential.license;
+  document.getElementById('broker-credential-company').value = credential.company;
+  document.getElementById('broker-credential-phone').value = credential.phone;
+  credentialForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const value = {
+      name: document.getElementById('broker-credential-name').value.trim(),
+      license: document.getElementById('broker-credential-license').value.trim(),
+      company: document.getElementById('broker-credential-company').value.trim(),
+      phone: document.getElementById('broker-credential-phone').value.trim(),
+    };
+    const status = document.getElementById('broker-credential-status');
+    if (!value.name || !value.license) {
+      status.textContent = translateV8('brokerCredentialInvalid');
+      status.dataset.state = 'error';
+      return;
+    }
+    if (writeV7Storage(v7StorageKeys.brokerCredential, value)) {
+      status.textContent = translateV8('brokerCredentialSaved');
+      status.dataset.state = 'success';
+      document.getElementById('poster-broker-name').value = value.name;
+    } else {
+      status.textContent = translateV8('developerSaveError');
+      status.dataset.state = 'error';
+    }
+  });
+  document.getElementById('broker-credential-share').addEventListener('click', async () => {
+    const value = loadBrokerCredential();
+    const status = document.getElementById('broker-credential-status');
+    if (!value.name || !value.license) {
+      status.textContent = translateV8('brokerCredentialInvalid');
+      status.dataset.state = 'error';
+      return;
+    }
+    const text = [
+      `${translateV8('brokerCredentialName')}: ${value.name}`,
+      `${translateV8('brokerCredentialLicense')}: ${value.license}`,
+      value.company ? `${translateV8('brokerCredentialCompany')}: ${value.company}` : '',
+      value.phone ? `${translateV8('brokerCredentialPhone')}: ${value.phone}` : '',
+      translateV8('brokerCredentialShareDisclaimer'),
+    ].filter(Boolean).join('\n');
+    await shareOrCopy({
+      title: translateV8('brokerCredentialHeading'),
+      text,
+    }, status, 'brokerCredentialShared', 'brokerCredentialCopied');
+  });
+
+  document.getElementById('qualified-lead-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const phone = document.getElementById('qualified-lead-phone').value.trim();
+    const phoneDigits = phone.replace(/\D/g, '');
+    const interest = Number(document.getElementById('qualified-lead-interest').value);
+    const name = document.getElementById('qualified-lead-name').value.trim();
+    const project = document.getElementById('qualified-lead-project').value.trim();
+    const status = document.getElementById('qualified-lead-status');
+    if (!name || phoneDigits.length < 7 || phoneDigits.length > 15 || !project || interest < 0 || interest > 100) {
+      document.getElementById('qualified-lead-status').textContent =
+        translateV8('qualifiedLeadInvalid');
+      document.getElementById('qualified-lead-status').dataset.state = 'error';
+      return;
+    }
+    const createdAt = Date.now();
+    const lead = {
+      id: `${createdAt.toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+      name,
+      phone,
+      project,
+      interest,
+      status: document.getElementById('qualified-lead-state').value,
+      createdAt,
+      expiresAt: createdAt + 365 * 24 * 60 * 60 * 1000,
+    };
+    if (writeV7Storage(v7StorageKeys.qualifiedLeads, [...loadQualifiedLeads(), lead])) {
+      event.currentTarget.reset();
+      document.getElementById('qualified-lead-interest').value = '0';
+      status.textContent = translateV8('qualifiedLeadSaved');
+      status.dataset.state = 'success';
+      renderQualifiedLeads();
+    } else {
+      status.textContent = translateV8('developerSaveError');
+      status.dataset.state = 'error';
+    }
+  });
+  renderDeveloperProjects();
+  renderQualifiedLeads();
+}
+
 function loadOfficeTasks() {
   const tasks = readV7Storage(v7StorageKeys.tasks, []);
   return Array.isArray(tasks)
@@ -3776,25 +4218,66 @@ function renderOfficeTasks() {
 }
 
 function getPosterText() {
+  const kind = document.getElementById('poster-kind').value;
+  const brokerName = document.getElementById('poster-broker-name').value.trim();
+  const projectName = document.getElementById('poster-project-name').value.trim();
+  if (kind !== 'listing') {
+    const headingKey = kind === 'booking' ? 'posterBookingHeadline' : 'posterCompletedHeadline';
+    return [
+      translateV8(headingKey),
+      `${translateV8('posterProjectName')}: ${projectName}`,
+      `${translateV8('posterBrokerName')}: ${brokerName}`,
+      translateV8('posterCelebrationDisclaimer'),
+    ].join('\n');
+  }
   const fields = [
-    ['العقار', 'poster-title'],
-    ['المدينة', 'poster-city'],
-    ['المخطط', 'poster-plan'],
-    ['البلوك', 'poster-block'],
-    ['رقم القطعة', 'poster-plot'],
-    ['المساحة', 'poster-area'],
-    ['الاستخدام', 'poster-use'],
-    ['آخر سومة', 'poster-bid'],
-    ['حد المالك المطلوب', 'poster-owner-price'],
+    ['posterProperty', 'poster-title'],
+    ['posterCity', 'poster-city'],
+    ['posterPlan', 'poster-plan'],
+    ['posterBlock', 'poster-block'],
+    ['posterPlot', 'poster-plot'],
+    ['posterArea', 'poster-area'],
+    ['posterUse', 'poster-use'],
+    ['posterLastBid', 'poster-bid'],
+    ['posterOwnerPrice', 'poster-owner-price'],
   ];
   return [
-    'عقار صيدة | فرصة عقارية',
+    translateV8('posterListingHeadline'),
+    `${translateV8('posterProjectName')}: ${projectName}`,
+    `${translateV8('posterBrokerName')}: ${brokerName}`,
     ...fields.map(([label, id]) => {
       const value = document.getElementById(id).value.trim();
-      return value ? `${label}: ${value}${id === 'poster-area' ? ' م²' : ''}` : null;
+      const localizedLabel = translateV8(label);
+      return value
+        ? `${localizedLabel}: ${value}${id === 'poster-area' ? ' m²' : ''}`
+        : null;
     }).filter(Boolean),
-    'للاستفسار، يرجى التواصل عبر القنوات الرسمية والتحقق من التفاصيل قبل أي التزام.',
+    translateV8('posterListingDisclaimer'),
   ].join('\n');
+}
+
+function renderPosterPreview() {
+  const kind = document.getElementById('poster-kind').value;
+  const preview = document.getElementById('poster-preview');
+  preview.value = getPosterText();
+  const artwork = document.getElementById('poster-artwork');
+  artwork.hidden = false;
+  const headlineKey = kind === 'listing'
+    ? 'posterListingHeadline'
+    : kind === 'booking' ? 'posterBookingHeadline' : 'posterCompletedHeadline';
+  document.getElementById('poster-artwork-headline').textContent = translateV8(headlineKey);
+  document.getElementById('poster-artwork-project').textContent =
+    `${translateV8('posterProjectName')}: ${document.getElementById('poster-project-name').value.trim()}`;
+  document.getElementById('poster-artwork-broker').textContent =
+    `${translateV8('posterBrokerName')}: ${document.getElementById('poster-broker-name').value.trim()}`;
+}
+
+function updatePosterFormFields() {
+  const isListing = document.getElementById('poster-kind').value === 'listing';
+  document.querySelectorAll('[data-poster-listing-field]').forEach((field) => {
+    field.hidden = !isListing;
+  });
+  document.getElementById('poster-city').required = isListing;
 }
 
 async function copyV7Text(text, status, message) {
@@ -3810,10 +4293,29 @@ async function copyV7Text(text, status, message) {
 }
 
 function formatDealCurrency(value) {
-  return `${new Intl.NumberFormat('ar-SA', {
+  return new Intl.NumberFormat(currentUiLanguage, {
+    style: 'currency',
+    currency: 'SAR',
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(Number.isFinite(value) ? value : 0)} ريال`;
+  }).format(Number.isFinite(value) ? value : 0);
+}
+
+function getDealPaymentPlan() {
+  const saleType = document.getElementById('deal-sale-type').value;
+  const match = /^(deferred|lease)(5|10)$/.exec(saleType);
+  if (!match) return { kind: 'cash', installments: 0, percentage: 0, amount: 0 };
+  const installments = Number(match[2]);
+  const price = Number(document.getElementById('deal-price').value);
+  const amount = Number.isFinite(price) && price > 0
+    ? Math.floor((price / installments) * 100) / 100
+    : 0;
+  return {
+    kind: match[1],
+    installments,
+    percentage: 100 / installments,
+    amount,
+  };
 }
 
 function getDealPlatformShare() {
@@ -3855,6 +4357,7 @@ function getDealTotals(rate = Number(document.getElementById('deal-saei-rate').v
 
 function updateDealCalculations() {
   const totals = getDealTotals();
+  const paymentPlan = getDealPaymentPlan();
   const rows = getDealBrokerRows();
   const shareTotal = rows.reduce((total, row) => total + row.share, 0);
   const difference = totals.brokerShareTarget - shareTotal;
@@ -3863,6 +4366,12 @@ function updateDealCalculations() {
     `${formatDealCurrency(totals.platformAmount)} (${totals.platformShare}%)`;
   document.getElementById('deal-owner-total').textContent =
     `${formatDealCurrency(totals.ownerAmount)} (${totals.ownerShare}%)`;
+  const installmentSummary = document.getElementById('deal-installment-summary');
+  installmentSummary.hidden = paymentPlan.installments === 0;
+  document.getElementById('deal-installment-amount').textContent =
+    paymentPlan.installments > 0
+      ? `${formatDealCurrency(paymentPlan.amount)} (${paymentPlan.percentage}%)`
+      : '—';
   const brokerStatus = document.getElementById('deal-broker-status');
   if (totals.platformShare + totals.ownerShare > 100) {
     brokerStatus.textContent = 'مجموع حصتي المنصة والمالك يجب ألا يتجاوز 100% من السعي.';
@@ -4027,14 +4536,15 @@ const regulatoryDocumentDisclaimerEn =
 
 function buildDealDocument() {
   const documentType = document.getElementById('deal-document-type').value;
+  const paymentPlan = getDealPaymentPlan();
   const dateInput = document.getElementById('deal-signing-date');
   if (!dateInput.value) dateInput.value = getLocalDateValue();
-  const title = document.getElementById('deal-title').value.trim() || 'صفقة بيع';
-  const location = document.getElementById('deal-location').value.trim() || 'غير محدد';
-  const owner = document.getElementById('deal-owner-name').value.trim() || 'غير محدد';
-  const buyer = document.getElementById('deal-buyer-name').value.trim() || 'غير محدد';
+  const title = document.getElementById('deal-title').value.trim() || '____________________';
+  const location = document.getElementById('deal-location').value.trim() || '____________________';
+  const owner = document.getElementById('deal-owner-name').value.trim() || '____________________';
+  const buyer = document.getElementById('deal-buyer-name').value.trim() || '____________________';
   const price = Number(document.getElementById('deal-price').value) || 0;
-  const initialTotals = getDealTotals(documentType === 'deferred' ? 5 : undefined);
+  const initialTotals = getDealTotals(paymentPlan.kind === 'cash' ? undefined : 5);
   if (initialTotals.platformShare + initialTotals.ownerShare > 100) {
     const status = document.getElementById('deal-broker-status');
     status.textContent = 'لا يمكن توليد المسودة قبل ضبط مجموع حصتي المنصة والمالك إلى 100% أو أقل.';
@@ -4043,42 +4553,60 @@ function buildDealDocument() {
   }
   let lines;
 
-  if (documentType === 'deferred') {
+  if (documentType === 'deferred' || documentType === 'lease') {
+    const expectedKind = documentType === 'lease' ? 'lease' : 'deferred';
+    if (paymentPlan.kind !== expectedKind) {
+      const status = document.getElementById('deal-broker-status');
+      status.textContent = 'اختر طريقة السداد المطابقة للنموذج قبل توليد المسودة.';
+      status.dataset.state = 'error';
+      return;
+    }
     const totals = getDealDocumentContext(5);
-    const installmentAmount = Math.floor((price / 5) * 100) / 100;
+    const installmentAmount = Math.floor((price / paymentPlan.installments) * 100) / 100;
     let paid = 0;
-    const installments = Array.from({ length: 5 }, (_, index) => {
-      const amount = index === 4 ? Math.round((price - paid) * 100) / 100 : installmentAmount;
+    const installments = Array.from({ length: paymentPlan.installments }, (_, index) => {
+      const amount = index === paymentPlan.installments - 1
+        ? Math.round((price - paid) * 100) / 100
+        : installmentAmount;
       paid += amount;
-      return `الدفعة ${index + 1}: 20% — ${formatDealCurrency(amount)}، تستحق ${index === 0 ? 'عند التوقيع' : `في ${addMonthsToDate(dateInput.value, index)}`}.`;
+      return `الدفعة ${index + 1}: ${paymentPlan.percentage}% — ${formatDealCurrency(amount)}، تستحق ${index === 0 ? 'عند التوقيع' : `في ${addMonthsToDate(dateInput.value, index)}`}.`;
     });
+    const isLease = documentType === 'lease';
     lines = [
-      'نموذج إقرار ومسودة اتفاق بيع آجل — للمراجعة والتعبئة',
+      isLease
+        ? 'نموذج إقرار وموافقة إيجار المنفعة — للمراجعة والتعبئة'
+        : 'نموذج إقرار وموافقة البيع بالآجل — للمراجعة والتعبئة',
       `التاريخ المتوقع للتوقيع: ${addMonthsToDate(dateInput.value, 0)}`,
       `موضوع الصفقة: ${title}`,
-      `المواصفات والشروط: ${document.getElementById('deal-specifications').value.trim() || 'غير مدخلة'}`,
+      `المواصفات والشروط: ${document.getElementById('deal-specifications').value.trim() || '____________________'}`,
       `الموقع: ${location}`,
-      `شركة التقييم العقاري / التقرير: ${document.getElementById('deal-valuation').value.trim() || 'غير محدد'}`,
+      `شركة التقييم العقاري / التقرير: ${document.getElementById('deal-valuation').value.trim() || '____________________'}`,
       `البائع / المالك: ${owner}`,
-      `المشتري: ${buyer}`,
-      `الجهة المنفذة: ${document.getElementById('deal-executing-entity').value.trim() || 'غير محدد'}`,
+      `${isLease ? 'المستأجر / المنتفع' : 'المشتري'}: ${buyer}`,
+      `الجهة المنفذة: ${document.getElementById('deal-executing-entity').value.trim() || '____________________'}`,
       `قيمة الصفقة الإجمالية: ${formatDealCurrency(price)}`,
       '',
-      'خطة السداد: خمس دفعات شهرية متساوية، قيمة كل دفعة 20% من إجمالي قيمة الصفقة:',
+      `خطة السداد: ${paymentPlan.installments} دفعات شهرية متساوية، قيمة كل دفعة ${paymentPlan.percentage}% من إجمالي قيمة الصفقة:`,
       ...installments,
       '',
-      `السعي للجهة المنفذة بنسبة 5% من قيمة الصفقة: ${formatDealCurrency(totals.fee)}.`,
+      isLease
+        ? `السعي للجهة المنفذة بنسبة 5% خلال مدة العقد، ويتجدد مع كل تجديد للعقد وبنفس السعاة الواردة أسماؤهم في خطاب الالتزام: ${formatDealCurrency(totals.fee)}.`
+        : `السعي للجهة المنفذة بنسبة 5% من قيمة الصفقة لمرة واحدة: ${formatDealCurrency(totals.fee)}.`,
       `حصة المنصة المدرجة في المسودة: ${totals.platformShare}% — ${formatDealCurrency(totals.platformAmount)}.`,
       `حصة المالك الأعلى المدرجة في المسودة: ${totals.ownerShare}% — ${formatDealCurrency(totals.ownerAmount)}.`,
-      'تحدد هوية الجهة المنفذة واستحقاق السعي وموعد سداده باتفاق مكتوب مستقل بين الأطراف.',
+      'يرتبط هذا الإقرار بخطاب التزام وتوزيع السعي الموقع من السعاة، وتثبت فيه هوياتهم ورخص فال وبياناتهم البنكية.',
+      isLease
+        ? 'يبقى العقار باسم المالك طوال مدة العقد وتجديداته، ولا يجوز رهنه أو إفراغه بموجب هذا النموذج.'
+        : 'يبقى الصك باسم المالك دون رهن أو وكالة استثمارية حتى سداد آخر دفعة كاملة.',
       '',
       'إقرار الأطراف:',
-      'نقر بأن البيانات والمواعيد الواردة أعلاه مسودة قابلة للمراجعة، ولا تصبح اتفاقاً ملزماً إلا بعد مراجعتها واعتمادها وتوقيع الأطراف وفق الأنظمة المنطبقة.',
+      'نقر بموافقتنا على خطة السداد والشروط أعلاه بعد مراجعتها، وتخضع الصيغة النهائية للأنظمة المنطبقة ومراجعة المختصين.',
       `البائع: ${owner} — التوقيع: ____________________`,
-      `المشتري: ${buyer} — التوقيع: ____________________`,
+      `${isLease ? 'المستأجر / المنتفع' : 'المشتري'}: ${buyer} — التوقيع: ____________________`,
+      'إذا تعذر تقسيم قيمة العقد إلى هللات متساوية، يضبط مبلغ الدفعة الأخيرة بفارق التقريب لإكمال الإجمالي.',
       `${document.getElementById('deal-executing-entity').value.trim() || 'الجهة المنفذة'} — التوقيع: ____________________`,
       '',
-      'تنبيه: هذا نموذج معلوماتي غير صادر عن جهة رسمية ولا يغني عن عقد يراجعه مختص قانوني.',
+      'تنبيه: هذا نموذج مسودة للتعبئة والمراجعة، وليس صادراً عن جهة حكومية أو مصرفية ولا يغني عن عقد يراجعه مختص قانوني.',
     ];
   } else {
     const totals = getDealDocumentContext();
@@ -4112,6 +4640,20 @@ function buildDealDocument() {
       ),
       '',
       'نرجو مراجعة هذه البيانات والإفادة بمتطلباتكم وإجراءاتكم. لا يمثل هذا الخطاب أمراً بتحويل الأموال ولا تفويضاً بالخصم.',
+      '',
+      'السعاة من طرف المالك:',
+      'الاسم: ____________________ | رخصة فال: ____________________ | البنك: ____________________',
+      'الآيبان: ____________________ | رقم الهوية: ____________________',
+      '',
+      'السعاة من طرف الجهة المنفذة:',
+      'الاسم: ____________________ | رخصة فال: ____________________ | البنك: ____________________',
+      'الآيبان: ____________________ | رقم الهوية: ____________________',
+      '',
+      'تفاصيل التوزيع على السعاة:',
+      ...totals.rows.map((broker, index) =>
+        `${index + 1}. الاسم: ${broker.name || '____________________'} | الهوية: ${broker.identity || '____________________'} | رخصة فال: ____________________ | البنك: ____________________ | الآيبان: ${broker.iban || '____________________'} | الحصة: ${broker.share.toFixed(6)}% | المبلغ التقديري: ${formatDealCurrency(broker.amount)}.`,
+      ),
+      '',
       `ممثل الأطراف: ${owner} / ${buyer} — التوقيع: ____________________`,
       '',
       'تنبيه: هذه مسودة معلوماتية غير صادرة عن البنك ولا تثبت اعتماده أو التزامه أو صحة بيانات الحسابات. تخضع أي عمولة لاتفاق الأطراف والأنظمة المنطبقة.',
@@ -4159,25 +4701,28 @@ function initializeDealRoom() {
   const saleType = document.getElementById('deal-sale-type');
   const rate = document.getElementById('deal-saei-rate');
   const documentType = document.getElementById('deal-document-type');
-  const updateSaleTerms = () => {
-    const deferred = saleType.value === 'deferred';
-    rate.disabled = deferred;
-    if (deferred) {
+  const updateSaleTerms = (syncDocument = false) => {
+    const paymentPlan = getDealPaymentPlan();
+    const isInstallmentPlan = paymentPlan.kind !== 'cash';
+    rate.disabled = isInstallmentPlan;
+    if (isInstallmentPlan) {
       rate.value = '5';
-      documentType.value = 'deferred';
-    } else if (documentType.value === 'deferred') {
+      if (syncDocument) documentType.value = paymentPlan.kind;
+    } else if (syncDocument) {
       documentType.value = 'commitment';
     }
     updateDealCalculations();
   };
-  saleType.addEventListener('change', updateSaleTerms);
+  saleType.addEventListener('change', () => updateSaleTerms(true));
   documentType.addEventListener('change', () => {
-    if (documentType.value === 'deferred' && saleType.value !== 'deferred') {
-      saleType.value = 'deferred';
-      updateSaleTerms();
+    if (documentType.value === 'deferred' && getDealPaymentPlan().kind !== 'deferred') {
+      saleType.value = 'deferred5';
+    } else if (documentType.value === 'lease' && getDealPaymentPlan().kind !== 'lease') {
+      saleType.value = 'lease10';
     }
+    updateSaleTerms();
   });
-  updateSaleTerms();
+  updateSaleTerms(true);
   document.getElementById('deal-document-generate').addEventListener('click', buildDealDocument);
   document.getElementById('deal-document-editor').addEventListener('input', (event) => {
     document.getElementById('deal-document-preview').textContent = event.currentTarget.value;
@@ -4850,21 +5395,23 @@ for (const id of ['ledger-status-filter', 'ledger-city-filter', 'ledger-category
 
 document.getElementById('poster-form').addEventListener('submit', (event) => {
   event.preventDefault();
-  document.getElementById('poster-preview').value = getPosterText();
-  document.getElementById('poster-status').textContent = 'تم إنشاء معاينة نصية محلية. راجع البيانات قبل مشاركتها.';
+  renderPosterPreview();
+  document.getElementById('poster-status').textContent = translateV8('posterCreated');
 });
+document.getElementById('poster-kind').addEventListener('change', updatePosterFormFields);
+updatePosterFormFields();
 document.getElementById('poster-copy').addEventListener('click', () => {
   const preview = document.getElementById('poster-preview');
   if (!preview.value) {
-    document.getElementById('poster-status').textContent = 'أنشئ المعاينة أولاً.';
+    document.getElementById('poster-status').textContent = translateV8('posterCreateFirst');
     return;
   }
-  copyV7Text(preview.value, document.getElementById('poster-status'), 'تم نسخ نص البوستر.');
+  copyV7Text(preview.value, document.getElementById('poster-status'), translateV8('posterCopied'));
 });
 let posterPrintDrawerState = [];
 document.getElementById('poster-print').addEventListener('click', () => {
   if (!document.getElementById('poster-preview').value) {
-    document.getElementById('poster-status').textContent = 'أنشئ المعاينة أولاً.';
+    document.getElementById('poster-status').textContent = translateV8('posterCreateFirst');
     return;
   }
   posterPrintDrawerState = [];
@@ -4888,19 +5435,20 @@ document.getElementById('poster-share').addEventListener('click', async () => {
   const preview = document.getElementById('poster-preview');
   const status = document.getElementById('poster-status');
   if (!preview.value) {
-    status.textContent = 'أنشئ المعاينة أولاً.';
+    status.textContent = translateV8('posterCreateFirst');
     return;
   }
   if (typeof navigator.share !== 'function') {
-    await copyV7Text(preview.value, status, 'تم نسخ النص للمشاركة.');
+    await copyV7Text(preview.value, status, translateV8('posterSharedByCopy'));
     return;
   }
   try {
-    await navigator.share({ title: 'عقار صيدة', text: preview.value });
-    status.textContent = 'تم فتح قائمة المشاركة.';
+    await navigator.share({ title: translateV8('posterHeading'), text: preview.value });
+    status.textContent = translateV8('posterShareOpened');
   } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') return;
     console.error('Poster sharing failed:', error);
-    status.textContent = 'تعذرت المشاركة من هذا الجهاز؛ يمكنك نسخ النص يدوياً.';
+    status.textContent = translateV8('posterShareError');
     status.dataset.state = 'error';
   }
 });
@@ -6505,6 +7053,11 @@ const translations = Object.freeze({
   ar: {
     appTitle: 'بورصة العالمي الدولية للأصول والعقارات',
     appSubtitle: 'منصة الأصول والعقارات',
+    flipbookPage1: 'الرئيسية والترابط الحي', flipbookPage2: 'السوق والبورصة',
+    flipbookPage3: 'غرفة الصفقة وتوزيع السعي', flipbookPage4: 'المكتب وجدول الأعمال',
+    flipbookPage5: 'التواصل والتسويق بالعمولة', flipbookPage6: 'حسابي والاشتراكات',
+    flipbookCoverCopy: 'ابدأ من مركز الترابط السريع، ثم استكشف بقية صفحات المنصة عند الحاجة.',
+    flipbookPageAria: 'صفحة {page}: {title}', flipbookPageIndicator: 'صفحة {page} من 6',
     navHome: 'الرئيسية', navAddListing: 'إضافة إعلان', navAffiliate: 'المنتجات والتسويق بالعمولة',
     navStories: 'قصص VIP', navMarket: 'السوق', navOffice: 'المكتب والدفتر',
     navPartners: 'الشركاء والتمويل', navJobs: 'الوظائف', navStaff: 'بوابة الموظفين',
@@ -6531,6 +7084,36 @@ const translations = Object.freeze({
     marketMap: 'خريطة النتائج', marketMyLocation: 'موقعي',
     dealHeading: 'غرفة الصفقة والتفاوض الموحدة',
     dealIntro: 'مساحة إعداد محلية لعرض بيانات الصفقة على المالك والمشتري والسعاة عند استخدام الجهاز نفسه. لا تُرسل البيانات أو تُحفظ في الخادم، ولا تستبدل عقداً أو تحققاً نظامياً.',
+    dealTitleLabel: 'موضوع الصفقة', dealSaleMethod: 'طريقة البيع / السداد',
+    dealSaleCash: 'بيع نقدي / حسب اتفاق الأطراف',
+    dealSaleDeferred5: 'بيع بالآجل — 5 دفعات متساوية (20% لكل دفعة شهرياً) + 5% سعي مرة واحدة',
+    dealSaleDeferred10: 'بيع بالآجل — 10 دفعات متساوية (10% لكل دفعة شهرياً) + 5% سعي مرة واحدة',
+    dealSaleLease10: 'إيجار المنفعة — 10 دفعات/أشهر (10% شهرياً) + 5% سعي تتجدد مع العقد',
+    dealSaleLease5: 'إيجار المنفعة — 5 دفعات (20% لكل دفعة) + 5% سعي تتجدد مع العقد',
+    dealInstallmentAmountLabel: 'قيمة الدفعة الواحدة:',
+    dealDocumentCommitment: 'مسودة خطاب التزام وتوزيع السعي للبنك',
+    dealDocumentDeferred: 'نموذج إقرار وموافقة البيع بالآجل',
+    dealDocumentLease: 'نموذج إقرار وموافقة إيجار المنفعة',
+    dealDocumentGenerate: 'توليد / تحديث المسودة', dealDocumentCopy: 'نسخ النص',
+    dealDocumentPrint: 'طباعة المسودة',
+    dealDocumentEditorLabel: 'النص قابل للتحرير قبل النسخ أو الطباعة',
+    dealFieldLocation: 'الموقع', dealFieldValuation: 'شركة التقييم العقاري وتاريخ التقرير (اختياري)',
+    dealFieldOwner: 'المالك / البائع', dealFieldBuyer: 'المشتري',
+    dealFieldExecutor: 'الجهة المنفذة (عند انطباقها)', dealFieldPrice: 'قيمة الصفقة (ريال)',
+    dealFieldSaei: 'نسبة السعي', dealFieldPlatformShare: 'حصة المنصة من إجمالي السعي (%)',
+    dealFieldOwnerShare: 'حصة المالك الأعلى من إجمالي السعي (%)',
+    dealFieldSignDate: 'تاريخ التوقيع المتوقع (ميلادي)',
+    dealFieldSignDateHijri: 'تاريخ التوقيع المتوقع (هجري - أم القرى)',
+    dealFieldDocumentType: 'النموذج', dealRateOption1: '1% — نسبة الإطلاق',
+    dealRateOption25: '2.5% — النسبة النظامية (وفق الاتفاق والأنظمة المنطبقة)',
+    dealRateOption5: '5% — البيع الآجل', dealSharesLocked: 'النسب مثبتة بسياسة الخادم',
+    dealShowcaseHeading: 'ملخص الصفقة المعروض على هذا الجهاز',
+    dealShowcaseNote: 'للمشاركة عن بُعد، استخدم غرفة الاجتماع أو انسخ/اطبع المسودة. هذا الملخص لا يُنشر أو يُزامن تلقائياً مع بقية الأطراف.',
+    dealBrokersIntro: 'النسب أدناه حصص من إجمالي السعي، بعد خصم حصة المنصة. أضف ساعياً واحداً على الأقل؛ يمكن توسيع الجدول حتى 100 وسيط.',
+    dealBrokerAdd: 'إضافة ساعٍ', dealBrokerEqual: 'التوزيع المتساوي',
+    dealBrokerName: 'اسم الساعي', dealBrokerIdentity: 'رقم الهوية / رخصة فال',
+    dealBrokerIban: 'الآيبان IBAN', dealBrokerShare: 'الحصة من السعي (%)',
+    dealBrokerRemove: 'إزالة',
     advancedOptions: '⚙️ خيارات وأدوات متقدمة', dealTitlePlaceholder: 'مثال: بيع أرض تجارية',
     dealSpecifications: 'تفاصيل ومواصفات الصفقة وشروط الأطراف',
     dealSpecificationsPlaceholder: 'المساحة، مواصفات الأصل، الشروط والملاحظات التي يرغب الأطراف بعرضها',
@@ -6557,6 +7140,11 @@ const translations = Object.freeze({
   en: {
     appTitle: 'Al Alami International Exchange for Assets and Real Estate',
     appSubtitle: 'Assets and Real Estate Platform',
+    flipbookPage1: 'Home & live connections', flipbookPage2: 'Market & exchange',
+    flipbookPage3: 'Deal room & brokerage allocation', flipbookPage4: 'Office & agenda',
+    flipbookPage5: 'Communications & affiliate marketing', flipbookPage6: 'Account & subscriptions',
+    flipbookCoverCopy: 'Start at the quick connection center, then explore the other platform pages as needed.',
+    flipbookPageAria: 'Page {page}: {title}', flipbookPageIndicator: 'Page {page} of 6',
     navHome: 'Home', navAddListing: 'Add a listing', navAffiliate: 'Products & affiliate marketing',
     navStories: 'VIP Stories', navMarket: 'Market', navOffice: 'Office & ledger',
     navPartners: 'Partners & finance', navJobs: 'Careers', navStaff: 'Staff portal',
@@ -6583,6 +7171,36 @@ const translations = Object.freeze({
     marketMap: 'Results map', marketMyLocation: 'My location',
     dealHeading: 'Unified Deal & Negotiation Room',
     dealIntro: 'A local workspace to show deal details to the owner, buyer, and brokers on this device. Data is not sent to or saved on the server and this does not replace a contract or legal verification.',
+    dealTitleLabel: 'Deal title', dealSaleMethod: 'Sale / payment method',
+    dealSaleCash: 'Cash sale / as agreed by the parties',
+    dealSaleDeferred5: 'Deferred sale — 5 equal monthly installments (20% each) + 5% one-time brokerage fee',
+    dealSaleDeferred10: 'Deferred sale — 10 equal monthly installments (10% each) + 5% one-time brokerage fee',
+    dealSaleLease10: 'Benefit lease — 10 monthly installments (10% monthly) + 5% brokerage fee renewed with the contract',
+    dealSaleLease5: 'Benefit lease — 5 installments (20% each) + 5% brokerage fee renewed with the contract',
+    dealInstallmentAmountLabel: 'Amount per installment:',
+    dealDocumentCommitment: 'Draft bank letter of commitment and brokerage allocation',
+    dealDocumentDeferred: 'Deferred sale acknowledgment and consent',
+    dealDocumentLease: 'Benefit lease acknowledgment and consent',
+    dealDocumentGenerate: 'Generate / update draft', dealDocumentCopy: 'Copy text',
+    dealDocumentPrint: 'Print draft',
+    dealDocumentEditorLabel: 'Edit the text before copying or printing',
+    dealFieldLocation: 'Location', dealFieldValuation: 'Property valuation firm and report date (optional)',
+    dealFieldOwner: 'Owner / seller', dealFieldBuyer: 'Buyer',
+    dealFieldExecutor: 'Executing entity (if applicable)', dealFieldPrice: 'Deal value (SAR)',
+    dealFieldSaei: 'Brokerage fee rate', dealFieldPlatformShare: 'Platform share of total brokerage fee (%)',
+    dealFieldOwnerShare: 'Top owner share of total brokerage fee (%)',
+    dealFieldSignDate: 'Expected signing date (Gregorian)',
+    dealFieldSignDateHijri: 'Expected signing date (Hijri - Umm Al-Qura)',
+    dealFieldDocumentType: 'Template', dealRateOption1: '1% — launch rate',
+    dealRateOption25: '2.5% — statutory rate (subject to agreement and applicable law)',
+    dealRateOption5: '5% — deferred sale', dealSharesLocked: 'Shares fixed by server policy',
+    dealShowcaseHeading: 'Deal summary shown on this device',
+    dealShowcaseNote: 'For remote sharing, use the meeting room or copy/print the draft. This summary is not published or automatically synchronized with other parties.',
+    dealBrokersIntro: 'The percentages below are shares of the total brokerage fee after the platform share. Add at least one broker; the table supports up to 100 brokers.',
+    dealBrokerAdd: 'Add broker', dealBrokerEqual: 'Split equally',
+    dealBrokerName: 'Broker name', dealBrokerIdentity: 'ID / Fal license',
+    dealBrokerIban: 'IBAN', dealBrokerShare: 'Share of brokerage fee (%)',
+    dealBrokerRemove: 'Remove',
     advancedOptions: '⚙️ Advanced options and tools', dealTitlePlaceholder: 'Example: Sale of commercial land',
     dealSpecifications: 'Deal details, specifications, and party terms',
     dealSpecificationsPlaceholder: 'Area, asset details, terms, and notes the parties wish to share',
@@ -6609,6 +7227,11 @@ const translations = Object.freeze({
   fr: {
     appTitle: 'Bourse internationale Al Alami des actifs et de l’immobilier',
     appSubtitle: 'Plateforme des actifs et de l’immobilier',
+    flipbookPage1: 'Accueil et connexions en direct', flipbookPage2: 'Marché et bourse',
+    flipbookPage3: 'Transaction et répartition des commissions', flipbookPage4: 'Bureau et agenda',
+    flipbookPage5: 'Communication et affiliation', flipbookPage6: 'Compte et abonnements',
+    flipbookCoverCopy: 'Commencez par le centre de connexion rapide, puis explorez les autres pages selon vos besoins.',
+    flipbookPageAria: 'Page {page} : {title}', flipbookPageIndicator: 'Page {page} sur 6',
     navHome: 'Accueil', navAddListing: 'Ajouter une annonce', navAffiliate: 'Produits et affiliation',
     navStories: 'Stories VIP', navMarket: 'Marché', navOffice: 'Bureau et registre',
     navPartners: 'Partenaires et financement', navJobs: 'Emplois', navStaff: 'Portail du personnel',
@@ -6635,6 +7258,36 @@ const translations = Object.freeze({
     marketMap: 'Carte des résultats', marketMyLocation: 'Ma position',
     dealHeading: 'Salle de transaction et de négociation unifiée',
     dealIntro: 'Espace local pour présenter la transaction au propriétaire, à l’acheteur et aux courtiers sur cet appareil. Les données ne sont ni envoyées ni enregistrées sur le serveur et cela ne remplace pas un contrat ni une vérification juridique.',
+    dealTitleLabel: 'Objet de la transaction', dealSaleMethod: 'Mode de vente / paiement',
+    dealSaleCash: 'Vente comptant / selon accord des parties',
+    dealSaleDeferred5: 'Vente à terme — 5 mensualités égales (20 % chacune) + commission unique de 5 %',
+    dealSaleDeferred10: 'Vente à terme — 10 mensualités égales (10 % chacune) + commission unique de 5 %',
+    dealSaleLease10: 'Location de jouissance — 10 mensualités (10 % par mois) + commission de 5 % renouvelée avec le contrat',
+    dealSaleLease5: 'Location de jouissance — 5 mensualités (20 % chacune) + commission de 5 % renouvelée avec le contrat',
+    dealInstallmentAmountLabel: 'Montant de chaque échéance :',
+    dealDocumentCommitment: 'Projet de lettre bancaire d’engagement et de répartition de la commission',
+    dealDocumentDeferred: 'Reconnaissance et consentement à la vente à terme',
+    dealDocumentLease: 'Reconnaissance et consentement à la location de jouissance',
+    dealDocumentGenerate: 'Générer / mettre à jour le projet', dealDocumentCopy: 'Copier le texte',
+    dealDocumentPrint: 'Imprimer le projet',
+    dealDocumentEditorLabel: 'Modifiez le texte avant de le copier ou de l’imprimer',
+    dealFieldLocation: 'Emplacement', dealFieldValuation: 'Société d’évaluation et date du rapport (facultatif)',
+    dealFieldOwner: 'Propriétaire / vendeur', dealFieldBuyer: 'Acheteur',
+    dealFieldExecutor: 'Entité exécutante (le cas échéant)', dealFieldPrice: 'Valeur de la transaction (SAR)',
+    dealFieldSaei: 'Taux de commission', dealFieldPlatformShare: 'Part de la plateforme sur la commission totale (%)',
+    dealFieldOwnerShare: 'Part du propriétaire principal sur la commission totale (%)',
+    dealFieldSignDate: 'Date de signature prévue (grégorienne)',
+    dealFieldSignDateHijri: 'Date de signature prévue (hégirienne - Oumm al-Qura)',
+    dealFieldDocumentType: 'Modèle', dealRateOption1: '1 % — taux de lancement',
+    dealRateOption25: '2,5 % — taux réglementaire (selon accord et règles applicables)',
+    dealRateOption5: '5 % — vente à terme', dealSharesLocked: 'Parts fixées par la politique du serveur',
+    dealShowcaseHeading: 'Résumé de la transaction affiché sur cet appareil',
+    dealShowcaseNote: 'Pour partager à distance, utilisez la salle de réunion ou copiez/imprimez le projet. Ce résumé n’est ni publié ni synchronisé automatiquement.',
+    dealBrokersIntro: 'Les pourcentages ci-dessous représentent les parts de la commission totale après celle de la plateforme. Ajoutez au moins un courtier ; le tableau accepte jusqu’à 100 courtiers.',
+    dealBrokerAdd: 'Ajouter un courtier', dealBrokerEqual: 'Répartir à parts égales',
+    dealBrokerName: 'Nom du courtier', dealBrokerIdentity: 'Identité / licence Fal',
+    dealBrokerIban: 'IBAN', dealBrokerShare: 'Part de la commission (%)',
+    dealBrokerRemove: 'Supprimer',
     advancedOptions: '⚙️ Options et outils avancés', dealTitlePlaceholder: 'Exemple : vente d’un terrain commercial',
     dealSpecifications: 'Détails, caractéristiques et conditions de la transaction',
     dealSpecificationsPlaceholder: 'Surface, caractéristiques du bien, conditions et notes à partager',
@@ -6661,6 +7314,11 @@ const translations = Object.freeze({
   es: {
     appTitle: 'Bolsa Internacional Al Alami de Activos e Inmuebles',
     appSubtitle: 'Plataforma de activos e inmuebles',
+    flipbookPage1: 'Inicio y conexiones en directo', flipbookPage2: 'Mercado y bolsa',
+    flipbookPage3: 'Sala de operaciones y reparto de comisiones', flipbookPage4: 'Oficina y agenda',
+    flipbookPage5: 'Comunicación y afiliación', flipbookPage6: 'Cuenta y suscripciones',
+    flipbookCoverCopy: 'Empieza en el centro de conexión rápida y explora las demás páginas cuando lo necesites.',
+    flipbookPageAria: 'Página {page}: {title}', flipbookPageIndicator: 'Página {page} de 6',
     navHome: 'Inicio', navAddListing: 'Añadir anuncio', navAffiliate: 'Productos y afiliación',
     navStories: 'Historias VIP', navMarket: 'Mercado', navOffice: 'Oficina y libro',
     navPartners: 'Socios y financiación', navJobs: 'Empleo', navStaff: 'Portal del personal',
@@ -6687,6 +7345,36 @@ const translations = Object.freeze({
     marketMap: 'Mapa de resultados', marketMyLocation: 'Mi ubicación',
     dealHeading: 'Sala unificada de operaciones y negociación',
     dealIntro: 'Espacio local para mostrar los datos de la operación al propietario, comprador y agentes en este dispositivo. Los datos no se envían ni guardan en el servidor y esto no sustituye un contrato ni la verificación legal.',
+    dealTitleLabel: 'Asunto de la operación', dealSaleMethod: 'Método de venta / pago',
+    dealSaleCash: 'Venta al contado / según acuerdo de las partes',
+    dealSaleDeferred5: 'Venta aplazada — 5 cuotas mensuales iguales (20% cada una) + comisión única del 5%',
+    dealSaleDeferred10: 'Venta aplazada — 10 cuotas mensuales iguales (10% cada una) + comisión única del 5%',
+    dealSaleLease10: 'Arrendamiento del usufructo — 10 cuotas mensuales (10% al mes) + comisión del 5% renovable con el contrato',
+    dealSaleLease5: 'Arrendamiento del usufructo — 5 cuotas (20% cada una) + comisión del 5% renovable con el contrato',
+    dealInstallmentAmountLabel: 'Importe de cada cuota:',
+    dealDocumentCommitment: 'Borrador de carta bancaria de compromiso y distribución de comisiones',
+    dealDocumentDeferred: 'Declaración y consentimiento de venta aplazada',
+    dealDocumentLease: 'Declaración y consentimiento de arrendamiento del usufructo',
+    dealDocumentGenerate: 'Generar / actualizar borrador', dealDocumentCopy: 'Copiar texto',
+    dealDocumentPrint: 'Imprimir borrador',
+    dealDocumentEditorLabel: 'Edite el texto antes de copiarlo o imprimirlo',
+    dealFieldLocation: 'Ubicación', dealFieldValuation: 'Empresa de tasación y fecha del informe (opcional)',
+    dealFieldOwner: 'Propietario / vendedor', dealFieldBuyer: 'Comprador',
+    dealFieldExecutor: 'Entidad ejecutora (si corresponde)', dealFieldPrice: 'Valor de la operación (SAR)',
+    dealFieldSaei: 'Tasa de comisión', dealFieldPlatformShare: 'Parte de la plataforma sobre la comisión total (%)',
+    dealFieldOwnerShare: 'Parte del propietario principal sobre la comisión total (%)',
+    dealFieldSignDate: 'Fecha prevista de firma (gregoriana)',
+    dealFieldSignDateHijri: 'Fecha prevista de firma (hijri - Umm al-Qura)',
+    dealFieldDocumentType: 'Plantilla', dealRateOption1: '1% — tasa de lanzamiento',
+    dealRateOption25: '2,5% — tasa normativa (según el acuerdo y la legislación aplicable)',
+    dealRateOption5: '5% — venta aplazada', dealSharesLocked: 'Participaciones fijadas por la política del servidor',
+    dealShowcaseHeading: 'Resumen de la operación mostrado en este dispositivo',
+    dealShowcaseNote: 'Para compartir a distancia, usa la sala de reuniones o copia/imprime el borrador. Este resumen no se publica ni se sincroniza automáticamente.',
+    dealBrokersIntro: 'Los porcentajes siguientes son partes de la comisión total después de la plataforma. Añade al menos un agente; la tabla admite hasta 100.',
+    dealBrokerAdd: 'Añadir agente', dealBrokerEqual: 'Repartir por igual',
+    dealBrokerName: 'Nombre del agente', dealBrokerIdentity: 'Identidad / licencia Fal',
+    dealBrokerIban: 'IBAN', dealBrokerShare: 'Parte de la comisión (%)',
+    dealBrokerRemove: 'Eliminar',
     advancedOptions: '⚙️ Opciones y herramientas avanzadas', dealTitlePlaceholder: 'Ejemplo: venta de terreno comercial',
     dealSpecifications: 'Detalles, características y condiciones de la operación',
     dealSpecificationsPlaceholder: 'Superficie, características del activo, condiciones y notas que se desean compartir',
@@ -6713,6 +7401,11 @@ const translations = Object.freeze({
   tr: {
     appTitle: 'Al Alami Uluslararası Gayrimenkul ve Varlık Borsası',
     appSubtitle: 'Gayrimenkul ve varlık platformu',
+    flipbookPage1: 'Ana sayfa ve canlı bağlantılar', flipbookPage2: 'Pazar ve borsa',
+    flipbookPage3: 'İşlem odası ve komisyon dağıtımı', flipbookPage4: 'Ofis ve ajanda',
+    flipbookPage5: 'İletişim ve satış ortaklığı', flipbookPage6: 'Hesap ve abonelikler',
+    flipbookCoverCopy: 'Hızlı bağlantı merkezinden başlayın, ardından ihtiyaç duyduğunuz diğer sayfaları keşfedin.',
+    flipbookPageAria: 'Sayfa {page}: {title}', flipbookPageIndicator: '6 sayfadan {page}. sayfa',
     navHome: 'Ana sayfa', navAddListing: 'İlan ekle', navAffiliate: 'Ürünler ve satış ortaklığı',
     navStories: 'VIP hikâyeleri', navMarket: 'Pazar', navOffice: 'Ofis ve defter',
     navPartners: 'Ortaklar ve finansman', navJobs: 'Kariyer', navStaff: 'Personel portalı',
@@ -6739,6 +7432,36 @@ const translations = Object.freeze({
     marketMap: 'Sonuç haritası', marketMyLocation: 'Konumum',
     dealHeading: 'Birleşik İşlem ve Müzakere Odası',
     dealIntro: 'Bu cihazda işlem bilgilerini malike, alıcıya ve emlakçılara göstermek için yerel alan. Veriler sunucuya gönderilmez veya kaydedilmez; bu alan sözleşmenin ya da hukuki doğrulamanın yerini tutmaz.',
+    dealTitleLabel: 'İşlem konusu', dealSaleMethod: 'Satış / ödeme yöntemi',
+    dealSaleCash: 'Peşin satış / tarafların anlaşmasına göre',
+    dealSaleDeferred5: 'Vadeli satış — 5 eşit aylık taksit (her biri %20) + tek seferlik %5 komisyon',
+    dealSaleDeferred10: 'Vadeli satış — 10 eşit aylık taksit (her biri %10) + tek seferlik %5 komisyon',
+    dealSaleLease10: 'Kullanım hakkı kiralaması — 10 aylık taksit (%10/ay) + sözleşmeyle yenilenen %5 komisyon',
+    dealSaleLease5: 'Kullanım hakkı kiralaması — 5 taksit (her biri %20) + sözleşmeyle yenilenen %5 komisyon',
+    dealInstallmentAmountLabel: 'Her taksit tutarı:',
+    dealDocumentCommitment: 'Banka için komisyon taahhüt ve dağıtım yazısı taslağı',
+    dealDocumentDeferred: 'Vadeli satış beyanı ve onayı',
+    dealDocumentLease: 'Kullanım hakkı kiralama beyanı ve onayı',
+    dealDocumentGenerate: 'Taslağı oluştur / güncelle', dealDocumentCopy: 'Metni kopyala',
+    dealDocumentPrint: 'Taslağı yazdır',
+    dealDocumentEditorLabel: 'Kopyalamadan veya yazdırmadan önce metni düzenleyin',
+    dealFieldLocation: 'Konum', dealFieldValuation: 'Değerleme şirketi ve rapor tarihi (isteğe bağlı)',
+    dealFieldOwner: 'Malik / satıcı', dealFieldBuyer: 'Alıcı',
+    dealFieldExecutor: 'Uygulayıcı kuruluş (varsa)', dealFieldPrice: 'İşlem değeri (SAR)',
+    dealFieldSaei: 'Komisyon oranı', dealFieldPlatformShare: 'Toplam komisyon içindeki platform payı (%)',
+    dealFieldOwnerShare: 'Toplam komisyondaki en üst malik payı (%)',
+    dealFieldSignDate: 'Beklenen imza tarihi (Miladi)',
+    dealFieldSignDateHijri: 'Beklenen imza tarihi (Hicri - Ümmü’l-Kura)',
+    dealFieldDocumentType: 'Şablon', dealRateOption1: '1% — başlangıç oranı',
+    dealRateOption25: '2,5% — yasal oran (anlaşma ve yürürlükteki mevzuata bağlıdır)',
+    dealRateOption5: '5% — vadeli satış', dealSharesLocked: 'Paylar sunucu ilkesiyle sabitlendi',
+    dealShowcaseHeading: 'Bu cihazda gösterilen işlem özeti',
+    dealShowcaseNote: 'Uzaktan paylaşmak için toplantı odasını kullanın veya taslağı kopyalayıp yazdırın. Özet yayımlanmaz ya da otomatik eşitlenmez.',
+    dealBrokersIntro: 'Aşağıdaki yüzdeler, platform payı düşüldükten sonraki toplam komisyon paylarıdır. En az bir emlakçı ekleyin; tablo en fazla 100 kişiyi destekler.',
+    dealBrokerAdd: 'Emlakçı ekle', dealBrokerEqual: 'Eşit dağıt',
+    dealBrokerName: 'Emlakçı adı', dealBrokerIdentity: 'Kimlik / Fal lisansı',
+    dealBrokerIban: 'IBAN', dealBrokerShare: 'Komisyon payı (%)',
+    dealBrokerRemove: 'Kaldır',
     advancedOptions: '⚙️ Gelişmiş seçenekler ve araçlar', dealTitlePlaceholder: 'Örnek: ticari arsa satışı',
     dealSpecifications: 'İşlem ayrıntıları, özellikleri ve tarafların şartları',
     dealSpecificationsPlaceholder: 'Alan, varlık özellikleri, şartlar ve paylaşılacak notlar',
@@ -6765,6 +7488,11 @@ const translations = Object.freeze({
   ur: {
     appTitle: 'العالمی انٹرنیشنل اثاثہ اور جائیداد ایکسچینج',
     appSubtitle: 'اثاثہ اور جائیداد پلیٹ فارم',
+    flipbookPage1: 'صفحۂ اول اور براہِ راست روابط', flipbookPage2: 'مارکیٹ اور ایکسچینج',
+    flipbookPage3: 'سودے کا کمرہ اور کمیشن کی تقسیم', flipbookPage4: 'دفتر اور ایجنڈا',
+    flipbookPage5: 'رابطہ اور افیلی ایٹ مارکیٹنگ', flipbookPage6: 'اکاؤنٹ اور سبسکرپشنز',
+    flipbookCoverCopy: 'فوری رابطہ مرکز سے شروع کریں، پھر ضرورت کے مطابق پلیٹ فارم کے دوسرے صفحات دیکھیں۔',
+    flipbookPageAria: 'صفحہ {page}: {title}', flipbookPageIndicator: '6 میں سے صفحہ {page}',
     navHome: 'صفحۂ اول', navAddListing: 'اشتہار شامل کریں', navAffiliate: 'مصنوعات اور افیلی ایٹ مارکیٹنگ',
     navStories: 'VIP کہانیاں', navMarket: 'مارکیٹ', navOffice: 'دفتر اور رجسٹر',
     navPartners: 'شراکت دار اور فنانس', navJobs: 'ملازمتیں', navStaff: 'عملے کا پورٹل',
@@ -6791,6 +7519,36 @@ const translations = Object.freeze({
     marketMap: 'نتائج کا نقشہ', marketMyLocation: 'میرا مقام',
     dealHeading: 'متحدہ سودا اور مذاکرات کا کمرہ',
     dealIntro: 'اسی آلے پر مالک، خریدار اور ایجنٹوں کو سودے کی تفصیلات دکھانے کی مقامی جگہ۔ ڈیٹا سرور پر نہیں بھیجا یا محفوظ کیا جاتا، اور یہ معاہدے یا قانونی تصدیق کا متبادل نہیں۔',
+    dealTitleLabel: 'سودے کا عنوان', dealSaleMethod: 'فروخت / ادائیگی کا طریقہ',
+    dealSaleCash: 'نقد فروخت / فریقوں کے معاہدے کے مطابق',
+    dealSaleDeferred5: 'ادھار فروخت — 5 برابر ماہانہ اقساط (ہر ایک 20%) + ایک بار 5% کمیشن',
+    dealSaleDeferred10: 'ادھار فروخت — 10 برابر ماہانہ اقساط (ہر ایک 10%) + ایک بار 5% کمیشن',
+    dealSaleLease10: 'منفعت کا کرایہ — 10 ماہانہ اقساط (ماہانہ 10%) + معاہدے کے ساتھ تجدید ہونے والا 5% کمیشن',
+    dealSaleLease5: 'منفعت کا کرایہ — 5 اقساط (ہر ایک 20%) + معاہدے کے ساتھ تجدید ہونے والا 5% کمیشن',
+    dealInstallmentAmountLabel: 'ہر قسط کی رقم:',
+    dealDocumentCommitment: 'بینک کے لیے کمیشن کی تقسیم اور عہد نامے کا مسودہ',
+    dealDocumentDeferred: 'ادھار فروخت کا اقرار اور منظوری',
+    dealDocumentLease: 'منفعت کے کرایے کا اقرار اور منظوری',
+    dealDocumentGenerate: 'مسودہ بنائیں / اپ ڈیٹ کریں', dealDocumentCopy: 'متن نقل کریں',
+    dealDocumentPrint: 'مسودہ پرنٹ کریں',
+    dealDocumentEditorLabel: 'نقل یا پرنٹ کرنے سے پہلے متن میں ترمیم کریں',
+    dealFieldLocation: 'مقام', dealFieldValuation: 'جائیداد کی تشخیص کرنے والی کمپنی اور رپورٹ کی تاریخ (اختیاری)',
+    dealFieldOwner: 'مالک / فروخت کنندہ', dealFieldBuyer: 'خریدار',
+    dealFieldExecutor: 'عمل درآمد کرنے والا ادارہ (اگر قابل اطلاق ہو)', dealFieldPrice: 'سودے کی قیمت (SAR)',
+    dealFieldSaei: 'کمیشن کی شرح', dealFieldPlatformShare: 'کل کمیشن میں پلیٹ فارم کا حصہ (%)',
+    dealFieldOwnerShare: 'کل کمیشن میں اعلیٰ مالک کا حصہ (%)',
+    dealFieldSignDate: 'متوقع دستخط کی تاریخ (عیسوی)',
+    dealFieldSignDateHijri: 'متوقع دستخط کی تاریخ (ہجری - ام القریٰ)',
+    dealFieldDocumentType: 'نمونہ', dealRateOption1: '1% — ابتدائی شرح',
+    dealRateOption25: '2.5% — قانونی شرح (معاہدے اور قابل اطلاق قوانین کے مطابق)',
+    dealRateOption5: '5% — ادھار فروخت', dealSharesLocked: 'حصے سرور پالیسی کے مطابق مقرر ہیں',
+    dealShowcaseHeading: 'اس آلے پر دکھایا گیا سودے کا خلاصہ',
+    dealShowcaseNote: 'دور سے شیئر کرنے کے لیے میٹنگ روم استعمال کریں یا مسودہ نقل / پرنٹ کریں۔ یہ خلاصہ شائع یا خودکار طور پر ہم وقت نہیں ہوتا۔',
+    dealBrokersIntro: 'نیچے دیے گئے فیصد پلیٹ فارم کا حصہ منہا کرنے کے بعد کل کمیشن میں حصے ہیں۔ کم از کم ایک ایجنٹ شامل کریں؛ جدول 100 ایجنٹ تک قبول کرتا ہے۔',
+    dealBrokerAdd: 'ایجنٹ شامل کریں', dealBrokerEqual: 'برابر تقسیم کریں',
+    dealBrokerName: 'ایجنٹ کا نام', dealBrokerIdentity: 'شناخت / فال لائسنس',
+    dealBrokerIban: 'IBAN', dealBrokerShare: 'کمیشن میں حصہ (%)',
+    dealBrokerRemove: 'حذف کریں',
     advancedOptions: '⚙️ جدید اختیارات اور ٹولز', dealTitlePlaceholder: 'مثال: تجارتی زمین کی فروخت',
     dealSpecifications: 'سودے کی تفصیلات، خصوصیات اور فریقوں کی شرائط',
     dealSpecificationsPlaceholder: 'رقبہ، اثاثے کی خصوصیات، شرائط اور قابلِ اشتراک نوٹس',
@@ -6817,6 +7575,11 @@ const translations = Object.freeze({
   zh: {
     appTitle: 'Al Alami 国际房地产与资产交易平台',
     appSubtitle: '房地产与资产平台',
+    flipbookPage1: '首页与实时连接', flipbookPage2: '市场与交易平台',
+    flipbookPage3: '交易室与佣金分配', flipbookPage4: '办公室与日程',
+    flipbookPage5: '沟通与联盟营销', flipbookPage6: '账户与订阅',
+    flipbookCoverCopy: '从快速连接中心开始，并按需浏览平台的其他页面。',
+    flipbookPageAria: '第 {page} 页：{title}', flipbookPageIndicator: '第 {page} 页，共 6 页',
     navHome: '首页', navAddListing: '添加房源', navAffiliate: '商品与联盟营销',
     navStories: 'VIP 故事', navMarket: '市场', navOffice: '办公室与账簿',
     navPartners: '合作伙伴与融资', navJobs: '职位', navStaff: '员工门户',
@@ -6843,6 +7606,36 @@ const translations = Object.freeze({
     marketMap: '结果地图', marketMyLocation: '我的位置',
     dealHeading: '统一交易与协商室',
     dealIntro: '在此设备上向业主、买家和经纪人展示交易信息的本地空间。数据不会发送或保存到服务器，也不能替代合同或法律核验。',
+    dealTitleLabel: '交易主题', dealSaleMethod: '销售 / 付款方式',
+    dealSaleCash: '现金销售 / 按各方约定',
+    dealSaleDeferred5: '延期销售 — 5 期等额月付（每期 20%）+ 一次性 5% 佣金',
+    dealSaleDeferred10: '延期销售 — 10 期等额月付（每期 10%）+ 一次性 5% 佣金',
+    dealSaleLease10: '使用权租赁 — 10 期月付（每月 10%）+ 随合同续期的 5% 佣金',
+    dealSaleLease5: '使用权租赁 — 5 期付款（每期 20%）+ 随合同续期的 5% 佣金',
+    dealInstallmentAmountLabel: '每期金额：',
+    dealDocumentCommitment: '致银行的佣金承诺与分配函草案',
+    dealDocumentDeferred: '延期销售声明与同意书',
+    dealDocumentLease: '使用权租赁声明与同意书',
+    dealDocumentGenerate: '生成 / 更新草案', dealDocumentCopy: '复制文本',
+    dealDocumentPrint: '打印草案',
+    dealDocumentEditorLabel: '复制或打印前可编辑文本',
+    dealFieldLocation: '位置', dealFieldValuation: '房地产评估公司及报告日期（可选）',
+    dealFieldOwner: '业主 / 卖方', dealFieldBuyer: '买方',
+    dealFieldExecutor: '执行方（如适用）', dealFieldPrice: '交易金额（SAR）',
+    dealFieldSaei: '佣金比例', dealFieldPlatformShare: '平台占佣金总额的份额（%）',
+    dealFieldOwnerShare: '最高业主占佣金总额的份额（%）',
+    dealFieldSignDate: '预计签署日期（公历）',
+    dealFieldSignDateHijri: '预计签署日期（伊斯兰历 - 乌姆库拉）',
+    dealFieldDocumentType: '模板', dealRateOption1: '1% — 启动比例',
+    dealRateOption25: '2.5% — 法定比例（以协议和适用法规为准）',
+    dealRateOption5: '5% — 延期销售', dealSharesLocked: '份额由服务器策略固定',
+    dealShowcaseHeading: '在此设备上显示的交易摘要',
+    dealShowcaseNote: '远程分享请使用会议室，或复制/打印草案。此摘要不会发布或自动同步给其他参与方。',
+    dealBrokersIntro: '以下百分比为扣除平台份额后的佣金分配。至少添加一名经纪人；表格最多支持 100 名经纪人。',
+    dealBrokerAdd: '添加经纪人', dealBrokerEqual: '平均分配',
+    dealBrokerName: '经纪人姓名', dealBrokerIdentity: '身份证 / Fal 许可证',
+    dealBrokerIban: 'IBAN', dealBrokerShare: '佣金份额（%）',
+    dealBrokerRemove: '移除',
     advancedOptions: '⚙️ 高级选项与工具', dealTitlePlaceholder: '示例：出售商业用地',
     dealSpecifications: '交易详情、资产规格与各方条款',
     dealSpecificationsPlaceholder: '面积、资产规格、条款以及各方希望展示的备注',
@@ -6868,8 +7661,815 @@ const translations = Object.freeze({
   },
 });
 
+const extendedTranslations = Object.freeze({
+  ar: {
+    developerProjectsHeading: 'مشاريع المطورين والوحدات المتاحة',
+    developerProjectsLocalNotice: 'تحفظ المشاريع والعملاء على هذا الجهاز فقط ولا تُرسل إلى الخادم. لا تستخدم هذا السجل كإثبات قانوني.',
+    developerProjectAdd: 'إضافة مشروع مطور', developerProjectName: 'اسم المشروع',
+    developerCompanyName: 'اسم المطور', developerProjectCity: 'المدينة',
+    developerProjectDistrict: 'الحي', developerProjectUnits: 'عدد الوحدات',
+    developerStartingPrice: 'السعر يبدأ من (ريال)', developerCommission: 'نسبة العمولة (%)',
+    developerBrochureUrl: 'رابط البروشور PDF (اختياري)', developerAvailability: 'حالة التوفر',
+    developerAvailable: 'متاح', developerReserved: 'محجوز', developerSold: 'مباع / غير متاح',
+    developerStatus_available: 'متاح', developerStatus_reserved: 'محجوز', developerStatus_sold: 'مباع / غير متاح',
+    developerProjectSave: 'حفظ المشروع', developerProjectSaved: 'تم حفظ المشروع على هذا الجهاز.',
+    developerProjectInvalid: 'تحقق من الحقول والقيم المدخلة.', developerSaveError: 'تعذر حفظ البيانات محلياً.',
+    developerBrochureUrlInvalid: 'رابط البروشور غير صالح.', developerBrochureHttpsRequired: 'يجب أن يبدأ رابط البروشور بـ HTTPS.',
+    developerBrochureOpen: 'فتح البروشور', developerShareProject: 'مشاركة العرض',
+    developerProjectOffer: 'عرض المشروع', developerShareBrokerLabel: 'الوسيط المسؤول',
+    developerProjectDelete: 'حذف المشروع', developerProjectDeleted: 'تم حذف المشروع.',
+    developerProjectsEmpty: 'لا توجد مشاريع محفوظة.',
+    brokerCredentialHeading: 'بطاقة بيانات اعتماد الوسيط',
+    brokerCredentialNotice: 'أدخل بياناتك بنفسك. لا تتحقق المنصة من رخصة فال ولا تمنح اعتماداً رسمياً.',
+    brokerCredentialName: 'اسم الوسيط', brokerCredentialLicense: 'رقم رخصة فال',
+    brokerCredentialCompany: 'اسم المنشأة', brokerCredentialPhone: 'هاتف التواصل',
+    brokerCredentialSave: 'حفظ بيانات البطاقة', brokerCredentialShare: '🪪 مشاركة بطاقة اعتماد الوسيط (رخصة فال)',
+    brokerCredentialInvalid: 'أدخل اسم الوسيط ورقم الرخصة.', brokerCredentialSaved: 'تم حفظ بيانات البطاقة.',
+    brokerCredentialRequired: 'أدخل بيانات بطاقة الوسيط أولاً.',
+    brokerCredentialShareDisclaimer: 'البيانات مقدمة من المستخدم ولم تتحقق المنصة من صحتها.',
+    brokerCredentialShared: 'تم فتح قائمة المشاركة.', brokerCredentialCopied: 'تم نسخ بيانات البطاقة.',
+    qualifiedLeadsHeading: 'سجل العملاء المؤهلين وحفظ حق الوسيط (365 يوماً)',
+    qualifiedLeadsNotice: 'السجل محلي وغير موثق خادمياً؛ مدة 365 يوماً تذكير تنظيمي فقط ولا تثبت حقاً قانونياً.',
+    qualifiedLeadTotal: 'إجمالي العملاء', qualifiedLeadCount: 'مؤهل',
+    qualifiedLeadFollowupCount: 'التواصل الأولي / قيد المتابعة', qualifiedLeadUnqualifiedCount: 'غير مؤهل',
+    qualifiedLeadAdd: '+ إضافة عميل', qualifiedLeadName: 'اسم العميل',
+    qualifiedLeadPhone: 'الجوال', qualifiedLeadProject: 'المشروع',
+    qualifiedLeadInterest: 'نسبة الاهتمام (%)', qualifiedLeadStatus: 'حالة العميل',
+    qualifiedLeadStatusQualified: 'مؤهل', qualifiedLeadStatusFollowup: 'قيد المتابعة',
+    qualifiedLeadStatusUnqualified: 'غير مؤهل', qualifiedLeadStatus_qualified: 'مؤهل',
+    qualifiedLeadStatus_followup: 'قيد المتابعة', qualifiedLeadStatus_unqualified: 'غير مؤهل',
+    qualifiedLeadSave: 'حفظ العميل', qualifiedLeadSaved: 'تم حفظ العميل محلياً.',
+    qualifiedLeadInvalid: 'تحقق من الاسم ورقم الجوال والمشروع ونسبة الاهتمام.',
+    qualifiedLeadAdded: 'تاريخ الإضافة', qualifiedLeadProtectionUntil: 'انتهاء مدة التذكير',
+    qualifiedLeadProtectionExpired: 'انتهت مدة التذكير البالغة 365 يوماً.',
+    qualifiedLeadProtectionActive: 'تذكير 365 يوماً نشط؛ لا يثبت حقاً قانونياً.',
+    qualifiedLeadDelete: 'حذف العميل', qualifiedLeadDeleted: 'تم حذف العميل.',
+    qualifiedLeadsEmpty: 'لا يوجد عملاء محفوظون.',
+    faqHeading: 'الأسئلة الشائعة', faqPriceQuestion: 'كيف يُحدد السعر المعروض؟',
+    faqPriceAnswer: 'السعر يقدمه المعلن أو المطور وقد يتغير؛ تحقّق من العرض المكتوب والمخزون والرسوم.',
+    faqRettQuestion: 'هل تشمل الأسعار ضريبة التصرفات العقارية؟',
+    faqRettAnswer: 'قد تنطبق الضريبة أو إعفاءات بحسب الحالة. راجع الجهة المختصة أو مستشاراً ضريبياً.',
+    faqAreaQuestion: 'كيف أتحقق من مساحة الوحدة أو الأرض؟',
+    faqAreaAnswer: 'طابق المساحة والحدود مع الصك والمخططات والرفع المساحي، واطلب مستندات حديثة.',
+    faqBookingQuestion: 'هل رسوم الحجز مستردة؟',
+    faqBookingAnswer: 'تتوقف الشروط على الاتفاق المكتوب والجهة المستلمة؛ تحقق من الاسترداد والخصومات قبل الدفع.',
+    faqPaymentQuestion: 'ما خطط الدفع المتاحة؟',
+    faqPaymentAnswer: 'خطط الدفع توضيحية حسب الاتفاق ولا تمثل تمويلاً أو موافقة ائتمانية أو ضماناً للسداد.',
+    faqGuaranteeQuestion: 'هل تضمن المنصة المشروع أو العائد؟',
+    faqGuaranteeAnswer: 'لا. تحقق من التراخيص والعقود والضمانات مباشرةً لدى الجهات المعنية.',
+    faqEarnestQuestion: 'ما عقد العربون وما الذي يجب مراجعته؟',
+    faqEarnestAnswer: 'حدد كتابةً المبلغ وأثر العدول ومهلة السداد وآلية الرد، واستشر مختصاً قبل التوقيع.',
+    privacyLink: 'سياسة الخصوصية', termsLink: 'الشروط والأحكام',
+    intellectualPropertyLink: 'سياسة الملكية الفكرية',
+    policyLegalDisclaimer: 'المعلومات لا تنشئ عقداً أو التزاماً مالياً ولا تغني عن مراجعة مختص.',
+    languagePrivacyNotice: 'تُطبّق ترجمة الواجهة محلياً دون إرسال بياناتك إلى خدمة ترجمة خارجية.',
+    brokerLicenseDisplayNote: 'لا تعرض المنصة رقم رخصة أو شارة اعتماد ثابتة؛ أدخل بياناتك للتحرير والمشاركة مع التنبيه إلى ضرورة التحقق منها.',
+    officialInviteButton: '📣 دعوة عميل / تاجر للمنصة',
+    officialInviteDialogTitle: 'مشاركة رابط الدعوة الرسمي',
+    officialInviteDialogIntro: 'اختر صيغة الدعوة. لن تتضمن الرسالة بيانات المالك أو معلومات شخصية.',
+    officialInviteAudience: 'فئة المدعوين', officialInviteInvestorOption: 'المستثمرون والعملاء',
+    officialInviteBusinessOption: 'التجار والوسطاء والمطورون',
+    officialInvitePreviewLabel: 'معاينة رسالة الدعوة', officialInviteCopy: 'نسخ الدعوة',
+    officialInviteWhatsApp: 'المشاركة عبر واتساب', officialInviteClose: 'إغلاق',
+    officialInviteCopied: 'تم نسخ رابط الدعوة والرسالة.', officialInviteCopyFailed: 'تعذر النسخ؛ حدّد النص وانسخه يدوياً.',
+    officialInviteInvestorMessage: 'مرحباً، ندعوك لاستكشاف الفرص العقارية والاستثمارية عبر منصة VIP البورصة العالمية ستيشن. تعرّف على الإعلانات والمشاريع وتواصل مع الأطراف المعنية عبر الرابط الرسمي:',
+    officialInviteBusinessMessage: 'مرحباً، ندعوك للانضمام إلى منصة VIP البورصة العالمية ستيشن لعرض المشاريع والتعاون مع التجار والوسطاء والمطورين عبر الرابط الرسمي:',
+    posterHeading: '🎉 مولّد بوستر الحجز وإتمام الصفقة', posterIntro: 'أنشئ نصاً تسويقياً قابلاً للمراجعة؛ البيانات لا تُنشر تلقائياً.',
+    posterKindLabel: 'نوع البوستر',
+    posterBooking: 'مبروك الحجز', posterCompleted: 'مبروك إتمام الصفقة',
+    posterListing: 'عرض عقار', posterBrokerName: 'اسم الوسيط',
+    posterProjectName: 'اسم المشروع / العقار', posterPropertyTitle: 'عنوان العقار (اختياري)',
+    posterBookingHeadline: '🎉 مبروك الحجز', posterCompletedHeadline: '🎉 مبروك إتمام الصفقة',
+    posterListingHeadline: 'فرصة عقارية', posterProperty: 'العقار', posterCity: 'المدينة',
+    posterPlan: 'المخطط', posterBlock: 'البلوك', posterPlot: 'رقم القطعة', posterArea: 'المساحة',
+    posterUse: 'الاستخدام', posterLastBid: 'آخر سومة', posterOwnerPrice: 'حد المالك المطلوب',
+    posterCreate: 'إنشاء البوستر', posterPreviewLabel: 'معاينة النص القابل للنسخ',
+    posterCopy: 'نسخ', posterPrint: 'طباعة', posterShare: 'مشاركة',
+    posterCelebrationDisclaimer: 'تم إعداد هذا المنشور من بيانات أدخلها المستخدم؛ تحقّق من صحتها قبل النشر.',
+    posterListingDisclaimer: 'للاستفسار، يرجى التحقق من تفاصيل العرض قبل أي التزام.',
+    posterCreated: 'تم إنشاء معاينة البوستر. راجع البيانات قبل مشاركتها.',
+    posterCreateFirst: 'أنشئ المعاينة أولاً.', posterCopied: 'تم نسخ نص البوستر.',
+    posterSharedByCopy: 'تم نسخ النص للمشاركة.', posterShareOpened: 'تم فتح قائمة المشاركة.',
+    posterShareError: 'تعذرت المشاركة من هذا الجهاز؛ يمكنك نسخ النص يدوياً.',
+  },
+  en: {
+    developerProjectsHeading: 'Developer projects and available units',
+    developerProjectsLocalNotice: 'Projects and leads stay on this device and are not sent to a server. This record is not legal proof.',
+    developerProjectAdd: 'Add developer project', developerProjectName: 'Project name',
+    developerCompanyName: 'Developer name', developerProjectCity: 'City',
+    developerProjectDistrict: 'District', developerProjectUnits: 'Number of units',
+    developerStartingPrice: 'Starting price (SAR)', developerCommission: 'Commission rate (%)',
+    developerBrochureUrl: 'PDF brochure URL (optional)', developerAvailability: 'Availability',
+    developerAvailable: 'Available', developerReserved: 'Reserved', developerSold: 'Sold / unavailable',
+    developerStatus_available: 'Available', developerStatus_reserved: 'Reserved', developerStatus_sold: 'Sold / unavailable',
+    developerProjectSave: 'Save project', developerProjectSaved: 'Project saved on this device.',
+    developerProjectInvalid: 'Check the entered fields and values.', developerSaveError: 'Could not save data locally.',
+    developerBrochureUrlInvalid: 'The brochure URL is invalid.', developerBrochureHttpsRequired: 'The brochure URL must use HTTPS.',
+    developerBrochureOpen: 'Open brochure', developerShareProject: 'Share offer',
+    developerProjectOffer: 'Project offer', developerShareBrokerLabel: 'Broker',
+    developerProjectDelete: 'Delete project', developerProjectDeleted: 'Project deleted.',
+    developerProjectsEmpty: 'No saved projects.',
+    brokerCredentialHeading: 'Broker credential card',
+    brokerCredentialNotice: 'Enter your own details. The platform does not verify a FAL license or issue official accreditation.',
+    brokerCredentialName: 'Broker name', brokerCredentialLicense: 'FAL license number',
+    brokerCredentialCompany: 'Company name', brokerCredentialPhone: 'Contact phone',
+    brokerCredentialSave: 'Save card details', brokerCredentialShare: '🪪 Share broker credential card (FAL license)',
+    brokerCredentialInvalid: 'Enter the broker name and license number.', brokerCredentialSaved: 'Card details saved.',
+    brokerCredentialRequired: 'Enter broker card details first.',
+    brokerCredentialShareDisclaimer: 'Details are user-provided and have not been verified by the platform.',
+    brokerCredentialShared: 'Share menu opened.', brokerCredentialCopied: 'Card details copied.',
+    qualifiedLeadsHeading: 'Qualified leads and broker record (365 days)',
+    qualifiedLeadsNotice: 'This is a local, unverified record. The 365-day period is a reminder, not proof of legal rights.',
+    qualifiedLeadTotal: 'Total leads', qualifiedLeadCount: 'Qualified',
+    qualifiedLeadFollowupCount: 'Initial contact / follow-up', qualifiedLeadUnqualifiedCount: 'Unqualified',
+    qualifiedLeadAdd: '+ Add lead', qualifiedLeadName: 'Customer name',
+    qualifiedLeadPhone: 'Phone', qualifiedLeadProject: 'Project',
+    qualifiedLeadInterest: 'Interest (%)', qualifiedLeadStatus: 'Lead status',
+    qualifiedLeadStatusQualified: 'Qualified', qualifiedLeadStatusFollowup: 'Follow-up',
+    qualifiedLeadStatusUnqualified: 'Unqualified', qualifiedLeadStatus_qualified: 'Qualified',
+    qualifiedLeadStatus_followup: 'Follow-up', qualifiedLeadStatus_unqualified: 'Unqualified',
+    qualifiedLeadSave: 'Save lead', qualifiedLeadSaved: 'Lead saved locally.',
+    qualifiedLeadInvalid: 'Check the name, phone, project, and interest percentage.',
+    qualifiedLeadAdded: 'Added', qualifiedLeadProtectionUntil: 'Reminder expires',
+    qualifiedLeadProtectionExpired: 'The 365-day reminder period has expired.',
+    qualifiedLeadProtectionActive: '365-day reminder active; this does not establish legal rights.',
+    qualifiedLeadDelete: 'Delete lead', qualifiedLeadDeleted: 'Lead deleted.',
+    qualifiedLeadsEmpty: 'No saved leads.',
+    faqHeading: 'Frequently asked questions', faqPriceQuestion: 'How is the listed price set?',
+    faqPriceAnswer: 'The advertiser or developer provides the price, which may change. Verify the written offer, inventory, and fees.',
+    faqRettQuestion: 'Do prices include real estate transaction tax?',
+    faqRettAnswer: 'Tax or exemptions may apply depending on the case. Consult the competent authority or a tax adviser.',
+    faqAreaQuestion: 'How can I verify a unit or plot area?',
+    faqAreaAnswer: 'Compare the area and boundaries with the title deed, approved plans, and survey; request current documents.',
+    faqBookingQuestion: 'Are booking fees refundable?',
+    faqBookingAnswer: 'Terms depend on the written agreement and recipient. Confirm refund and deduction rules before paying.',
+    faqPaymentQuestion: 'What payment plans are available?',
+    faqPaymentAnswer: 'Payment plans are indicative and subject to agreement; they are not financing, credit approval, or a payment guarantee.',
+    faqGuaranteeQuestion: 'Does the platform guarantee the project or return?',
+    faqGuaranteeAnswer: 'No. Verify licenses, contracts, and guarantees directly with the relevant parties.',
+    faqEarnestQuestion: 'What should an earnest-money agreement cover?',
+    faqEarnestAnswer: 'Specify the amount, withdrawal consequences, due date, and refund process in writing; seek advice before signing.',
+    privacyLink: 'Privacy policy', termsLink: 'Terms and conditions',
+    intellectualPropertyLink: 'Intellectual property policy',
+    policyLegalDisclaimer: 'Information does not create a contract or financial obligation and is not a substitute for professional advice.',
+    languagePrivacyNotice: 'Interface translations are applied locally; your data is not sent to an external translation service.',
+    brokerLicenseDisplayNote: 'The platform does not show a fixed license number or credential badge. Enter details yourself and verify them.',
+    officialInviteButton: '📣 Invite a customer / merchant',
+    officialInviteDialogTitle: 'Share the official invitation link',
+    officialInviteDialogIntro: 'Choose an invitation message. It will not include owner details or personal information.',
+    officialInviteAudience: 'Invite audience', officialInviteInvestorOption: 'Investors and customers',
+    officialInviteBusinessOption: 'Merchants, brokers, and developers',
+    officialInvitePreviewLabel: 'Invitation message preview', officialInviteCopy: 'Copy invitation',
+    officialInviteWhatsApp: 'Share with WhatsApp', officialInviteClose: 'Close',
+    officialInviteCopied: 'Invitation message and link copied.', officialInviteCopyFailed: 'Copy failed; select and copy the text manually.',
+    officialInviteInvestorMessage: 'Hello! Explore real estate and investment opportunities on VIP Global Exchange Station. Browse listings and projects and connect with relevant parties using the official link:',
+    officialInviteBusinessMessage: 'Hello! Join VIP Global Exchange Station to present projects and collaborate with merchants, brokers, and developers using the official link:',
+    posterHeading: '🎉 Booking and deal-completion poster', posterIntro: 'Create editable promotional text; nothing is published automatically.',
+    posterKindLabel: 'Poster type',
+    posterBooking: 'Congratulations on booking', posterCompleted: 'Congratulations on closing',
+    posterListing: 'Property listing', posterBrokerName: 'Broker name',
+    posterProjectName: 'Project / property name', posterPropertyTitle: 'Property title (optional)',
+    posterBookingHeadline: '🎉 Booking confirmed', posterCompletedHeadline: '🎉 Deal completed',
+    posterListingHeadline: 'Property opportunity', posterProperty: 'Property', posterCity: 'City',
+    posterPlan: 'Plan', posterBlock: 'Block', posterPlot: 'Plot number', posterArea: 'Area',
+    posterUse: 'Use', posterLastBid: 'Latest offer', posterOwnerPrice: 'Owner’s asking price',
+    posterCreate: 'Create poster', posterPreviewLabel: 'Copyable text preview',
+    posterCopy: 'Copy', posterPrint: 'Print', posterShare: 'Share',
+    posterCelebrationDisclaimer: 'Created from user-entered details; verify them before publishing.',
+    posterListingDisclaimer: 'Please verify offer details before making any commitment.',
+    posterCreated: 'Poster preview created. Review details before sharing.',
+    posterCreateFirst: 'Create a preview first.', posterCopied: 'Poster text copied.',
+    posterSharedByCopy: 'Text copied for sharing.', posterShareOpened: 'Share menu opened.',
+    posterShareError: 'Sharing failed on this device; you can copy the text manually.',
+  },
+  fr: {
+    developerProjectsHeading: 'Projets des promoteurs et unités disponibles',
+    developerProjectsLocalNotice: 'Les projets et prospects restent sur cet appareil. Ce registre ne constitue pas une preuve juridique.',
+    developerProjectAdd: 'Ajouter un projet', developerProjectName: 'Nom du projet', developerCompanyName: 'Nom du promoteur',
+    developerProjectCity: 'Ville', developerProjectDistrict: 'Quartier', developerProjectUnits: 'Nombre d’unités',
+    developerStartingPrice: 'Prix à partir de (SAR)', developerCommission: 'Taux de commission (%)',
+    developerBrochureUrl: 'Lien PDF de la brochure (facultatif)', developerAvailability: 'Disponibilité',
+    developerAvailable: 'Disponible', developerReserved: 'Réservé', developerSold: 'Vendu / indisponible',
+    developerStatus_available: 'Disponible', developerStatus_reserved: 'Réservé', developerStatus_sold: 'Vendu / indisponible',
+    developerProjectSave: 'Enregistrer le projet', developerProjectSaved: 'Projet enregistré sur cet appareil.',
+    developerProjectInvalid: 'Vérifiez les champs et les valeurs.', developerSaveError: 'Échec de l’enregistrement local.',
+    developerBrochureUrlInvalid: 'Lien de brochure invalide.', developerBrochureHttpsRequired: 'Le lien doit utiliser HTTPS.',
+    developerBrochureOpen: 'Ouvrir la brochure', developerShareProject: 'Partager l’offre', developerProjectOffer: 'Offre du projet',
+    developerShareBrokerLabel: 'Agent', developerProjectDelete: 'Supprimer le projet', developerProjectDeleted: 'Projet supprimé.',
+    developerProjectsEmpty: 'Aucun projet enregistré.', brokerCredentialHeading: 'Carte professionnelle de l’agent',
+    brokerCredentialNotice: 'Saisissez vos données. La plateforme ne vérifie pas la licence FAL et ne délivre aucun agrément.',
+    brokerCredentialName: 'Nom de l’agent', brokerCredentialLicense: 'Numéro de licence FAL', brokerCredentialCompany: 'Entreprise',
+    brokerCredentialPhone: 'Téléphone', brokerCredentialSave: 'Enregistrer la carte',
+    brokerCredentialShare: '🪪 Partager la carte professionnelle (licence FAL)',
+    brokerCredentialInvalid: 'Saisissez le nom et le numéro de licence.', brokerCredentialSaved: 'Carte enregistrée.',
+    brokerCredentialRequired: 'Saisissez d’abord les données de la carte.',
+    brokerCredentialShareDisclaimer: 'Données fournies par l’utilisateur, non vérifiées par la plateforme.',
+    brokerCredentialShared: 'Menu de partage ouvert.', brokerCredentialCopied: 'Carte copiée.',
+    qualifiedLeadsHeading: 'Prospects qualifiés et suivi (365 jours)',
+    qualifiedLeadsNotice: 'Registre local non vérifié. Les 365 jours sont un rappel, pas une preuve de droit.',
+    qualifiedLeadTotal: 'Total des prospects', qualifiedLeadCount: 'Qualifiés',
+    qualifiedLeadFollowupCount: 'Premier contact / suivi', qualifiedLeadUnqualifiedCount: 'Non qualifiés',
+    qualifiedLeadAdd: '+ Ajouter un prospect', qualifiedLeadName: 'Nom du client', qualifiedLeadPhone: 'Téléphone',
+    qualifiedLeadProject: 'Projet', qualifiedLeadInterest: 'Intérêt (%)', qualifiedLeadStatus: 'Statut',
+    qualifiedLeadStatusQualified: 'Qualifié', qualifiedLeadStatusFollowup: 'À suivre', qualifiedLeadStatusUnqualified: 'Non qualifié',
+    qualifiedLeadStatus_qualified: 'Qualifié', qualifiedLeadStatus_followup: 'À suivre', qualifiedLeadStatus_unqualified: 'Non qualifié',
+    qualifiedLeadSave: 'Enregistrer', qualifiedLeadSaved: 'Prospect enregistré localement.',
+    qualifiedLeadInvalid: 'Vérifiez le nom, le téléphone, le projet et le pourcentage.',
+    qualifiedLeadAdded: 'Ajouté le', qualifiedLeadProtectionUntil: 'Rappel jusqu’au',
+    qualifiedLeadProtectionExpired: 'Le rappel de 365 jours a expiré.',
+    qualifiedLeadProtectionActive: 'Rappel actif de 365 jours, sans effet juridique.', qualifiedLeadDelete: 'Supprimer',
+    qualifiedLeadDeleted: 'Prospect supprimé.', qualifiedLeadsEmpty: 'Aucun prospect enregistré.',
+    faqHeading: 'Questions fréquentes', faqPriceQuestion: 'Comment le prix affiché est-il fixé ?',
+    faqPriceAnswer: 'Le prix est fourni par l’annonceur ou le promoteur et peut changer. Vérifiez l’offre écrite, le stock et les frais.',
+    faqRettQuestion: 'Le prix inclut-il la taxe sur les transactions immobilières ?',
+    faqRettAnswer: 'Une taxe ou une exonération peut s’appliquer. Consultez l’autorité compétente ou un conseiller fiscal.',
+    faqAreaQuestion: 'Comment vérifier la superficie ?', faqAreaAnswer: 'Comparez-la au titre, aux plans approuvés et au relevé topographique.',
+    faqBookingQuestion: 'Les frais de réservation sont-ils remboursables ?',
+    faqBookingAnswer: 'Cela dépend de l’accord écrit. Vérifiez les règles de remboursement avant de payer.',
+    faqPaymentQuestion: 'Quels plans de paiement sont proposés ?',
+    faqPaymentAnswer: 'Les échéanciers sont indicatifs et ne constituent ni financement ni garantie de paiement.',
+    faqGuaranteeQuestion: 'La plateforme garantit-elle le projet ou le rendement ?',
+    faqGuaranteeAnswer: 'Non. Vérifiez directement les licences, contrats et garanties auprès des parties compétentes.',
+    faqEarnestQuestion: 'Que vérifier dans un accord d’acompte ?',
+    faqEarnestAnswer: 'Précisez le montant, le retrait, l’échéance et le remboursement par écrit; demandez conseil avant de signer.',
+    privacyLink: 'Confidentialité', termsLink: 'Conditions générales',
+    intellectualPropertyLink: 'Propriété intellectuelle', policyLegalDisclaimer: 'Ces informations ne créent ni contrat ni obligation financière.',
+    languagePrivacyNotice: 'La traduction est appliquée localement; vos données ne sont pas envoyées à un service externe.',
+    brokerLicenseDisplayNote: 'Aucun numéro ni badge fixe n’est affiché. Saisissez les données et vérifiez-les.',
+    officialInviteButton: '📣 Inviter un client / commerçant',
+    officialInviteDialogTitle: 'Partager le lien officiel d’invitation',
+    officialInviteDialogIntro: 'Choisissez un message. Il ne contient aucune donnée du propriétaire ni information personnelle.',
+    officialInviteAudience: 'Public invité', officialInviteInvestorOption: 'Investisseurs et clients',
+    officialInviteBusinessOption: 'Commerçants, agents et promoteurs',
+    officialInvitePreviewLabel: 'Aperçu du message', officialInviteCopy: 'Copier l’invitation',
+    officialInviteWhatsApp: 'Partager sur WhatsApp', officialInviteClose: 'Fermer',
+    officialInviteCopied: 'Message et lien copiés.', officialInviteCopyFailed: 'Échec de la copie; sélectionnez le texte pour le copier.',
+    officialInviteInvestorMessage: 'Bonjour, découvrez les opportunités immobilières et d’investissement sur VIP Global Exchange Station. Consultez les annonces et projets via le lien officiel :',
+    officialInviteBusinessMessage: 'Bonjour, rejoignez VIP Global Exchange Station pour présenter des projets et collaborer avec commerçants, agents et promoteurs via le lien officiel :',
+    posterHeading: '🎉 Affiche de réservation et de conclusion', posterIntro: 'Créez un texte modifiable; rien n’est publié automatiquement.',
+    posterKindLabel: 'Type d’affiche',
+    posterBooking: 'Réservation confirmée', posterCompleted: 'Transaction conclue', posterListing: 'Annonce immobilière',
+    posterBrokerName: 'Nom de l’agent', posterProjectName: 'Projet / bien', posterPropertyTitle: 'Titre du bien (facultatif)',
+    posterBookingHeadline: '🎉 Réservation confirmée', posterCompletedHeadline: '🎉 Transaction conclue',
+    posterListingHeadline: 'Opportunité immobilière', posterProperty: 'Bien', posterCity: 'Ville',
+    posterPlan: 'Plan', posterBlock: 'Bloc', posterPlot: 'Parcelle', posterArea: 'Surface',
+    posterUse: 'Usage', posterLastBid: 'Dernière offre', posterOwnerPrice: 'Prix demandé',
+    posterCreate: 'Créer l’affiche', posterPreviewLabel: 'Aperçu du texte à copier',
+    posterCopy: 'Copier', posterPrint: 'Imprimer', posterShare: 'Partager',
+    posterCelebrationDisclaimer: 'Créé à partir des données saisies; vérifiez-les avant publication.',
+    posterListingDisclaimer: 'Vérifiez l’offre avant tout engagement.', posterCreated: 'Aperçu créé. Vérifiez avant partage.',
+    posterCreateFirst: 'Créez d’abord un aperçu.', posterCopied: 'Texte copié.',
+    posterSharedByCopy: 'Texte copié pour le partage.', posterShareOpened: 'Menu de partage ouvert.',
+    posterShareError: 'Échec du partage; copiez le texte manuellement.',
+  },
+  es: {
+    developerProjectsHeading: 'Proyectos de promotores y unidades disponibles',
+    developerProjectsLocalNotice: 'Los proyectos y clientes permanecen en este dispositivo. Este registro no es prueba legal.',
+    developerProjectAdd: 'Añadir proyecto', developerProjectName: 'Nombre del proyecto', developerCompanyName: 'Promotor',
+    developerProjectCity: 'Ciudad', developerProjectDistrict: 'Distrito', developerProjectUnits: 'Número de unidades',
+    developerStartingPrice: 'Precio desde (SAR)', developerCommission: 'Comisión (%)',
+    developerBrochureUrl: 'Enlace PDF del folleto (opcional)', developerAvailability: 'Disponibilidad',
+    developerAvailable: 'Disponible', developerReserved: 'Reservado', developerSold: 'Vendido / no disponible',
+    developerStatus_available: 'Disponible', developerStatus_reserved: 'Reservado', developerStatus_sold: 'Vendido / no disponible',
+    developerProjectSave: 'Guardar proyecto', developerProjectSaved: 'Proyecto guardado en este dispositivo.',
+    developerProjectInvalid: 'Comprueba los campos y valores.', developerSaveError: 'No se pudieron guardar los datos localmente.',
+    developerBrochureUrlInvalid: 'El enlace del folleto no es válido.', developerBrochureHttpsRequired: 'El enlace debe usar HTTPS.',
+    developerBrochureOpen: 'Abrir folleto', developerShareProject: 'Compartir oferta', developerProjectOffer: 'Oferta del proyecto',
+    developerShareBrokerLabel: 'Agente', developerProjectDelete: 'Eliminar proyecto', developerProjectDeleted: 'Proyecto eliminado.',
+    developerProjectsEmpty: 'No hay proyectos guardados.', brokerCredentialHeading: 'Tarjeta del agente',
+    brokerCredentialNotice: 'Introduce tus datos. La plataforma no verifica licencias FAL ni concede acreditación.',
+    brokerCredentialName: 'Nombre del agente', brokerCredentialLicense: 'Número de licencia FAL', brokerCredentialCompany: 'Empresa',
+    brokerCredentialPhone: 'Teléfono', brokerCredentialSave: 'Guardar tarjeta',
+    brokerCredentialShare: '🪪 Compartir tarjeta del agente (licencia FAL)',
+    brokerCredentialInvalid: 'Introduce el nombre y el número de licencia.', brokerCredentialSaved: 'Tarjeta guardada.',
+    brokerCredentialRequired: 'Introduce primero los datos de la tarjeta.',
+    brokerCredentialShareDisclaimer: 'Datos aportados por el usuario, no verificados por la plataforma.',
+    brokerCredentialShared: 'Menú para compartir abierto.', brokerCredentialCopied: 'Tarjeta copiada.',
+    qualifiedLeadsHeading: 'Clientes cualificados y seguimiento (365 días)',
+    qualifiedLeadsNotice: 'Registro local no verificado. Los 365 días son un recordatorio, no una prueba de derechos.',
+    qualifiedLeadTotal: 'Total de clientes', qualifiedLeadCount: 'Cualificados',
+    qualifiedLeadFollowupCount: 'Contacto inicial / seguimiento', qualifiedLeadUnqualifiedCount: 'No cualificados',
+    qualifiedLeadAdd: '+ Añadir cliente', qualifiedLeadName: 'Nombre del cliente', qualifiedLeadPhone: 'Teléfono',
+    qualifiedLeadProject: 'Proyecto', qualifiedLeadInterest: 'Interés (%)', qualifiedLeadStatus: 'Estado',
+    qualifiedLeadStatusQualified: 'Cualificado', qualifiedLeadStatusFollowup: 'En seguimiento',
+    qualifiedLeadStatusUnqualified: 'No cualificado', qualifiedLeadStatus_qualified: 'Cualificado',
+    qualifiedLeadStatus_followup: 'En seguimiento', qualifiedLeadStatus_unqualified: 'No cualificado',
+    qualifiedLeadSave: 'Guardar cliente', qualifiedLeadSaved: 'Cliente guardado localmente.',
+    qualifiedLeadInvalid: 'Comprueba nombre, teléfono, proyecto y porcentaje.',
+    qualifiedLeadAdded: 'Añadido', qualifiedLeadProtectionUntil: 'Recordatorio hasta',
+    qualifiedLeadProtectionExpired: 'El recordatorio de 365 días ha caducado.',
+    qualifiedLeadProtectionActive: 'Recordatorio de 365 días activo; no acredita derechos legales.',
+    qualifiedLeadDelete: 'Eliminar cliente', qualifiedLeadDeleted: 'Cliente eliminado.', qualifiedLeadsEmpty: 'No hay clientes guardados.',
+    faqHeading: 'Preguntas frecuentes', faqPriceQuestion: '¿Cómo se determina el precio publicado?',
+    faqPriceAnswer: 'El anunciante o promotor facilita el precio y puede cambiar. Verifica la oferta, disponibilidad y tarifas.',
+    faqRettQuestion: '¿El precio incluye el impuesto de transacciones inmobiliarias?',
+    faqRettAnswer: 'Puede aplicarse un impuesto o exención. Consulta a la autoridad o a un asesor fiscal.',
+    faqAreaQuestion: '¿Cómo verifico la superficie?', faqAreaAnswer: 'Compárala con el título, planos aprobados y levantamiento topográfico.',
+    faqBookingQuestion: '¿Se devuelven las tarifas de reserva?',
+    faqBookingAnswer: 'Depende del acuerdo escrito. Confirma la devolución antes de pagar.',
+    faqPaymentQuestion: '¿Qué planes de pago hay?', faqPaymentAnswer: 'Los planes son informativos; no son financiación ni garantía de pago.',
+    faqGuaranteeQuestion: '¿La plataforma garantiza el proyecto o el rendimiento?',
+    faqGuaranteeAnswer: 'No. Verifica licencias, contratos y garantías con las partes responsables.',
+    faqEarnestQuestion: '¿Qué revisar en un acuerdo de señal?',
+    faqEarnestAnswer: 'Define por escrito el importe, desistimiento, vencimiento y devolución; busca asesoramiento antes de firmar.',
+    privacyLink: 'Privacidad', termsLink: 'Términos y condiciones',
+    intellectualPropertyLink: 'Propiedad intelectual', policyLegalDisclaimer: 'La información no crea contratos ni obligaciones financieras.',
+    languagePrivacyNotice: 'La traducción se aplica localmente; tus datos no se envían a servicios externos.',
+    brokerLicenseDisplayNote: 'La plataforma no muestra un número ni una insignia fija. Introduce y verifica tus datos.',
+    officialInviteButton: '📣 Invitar a cliente / comerciante',
+    officialInviteDialogTitle: 'Compartir enlace oficial de invitación',
+    officialInviteDialogIntro: 'Elige un mensaje. No incluirá datos del propietario ni información personal.',
+    officialInviteAudience: 'Destinatarios', officialInviteInvestorOption: 'Inversores y clientes',
+    officialInviteBusinessOption: 'Comerciantes, agentes y promotores',
+    officialInvitePreviewLabel: 'Vista previa del mensaje', officialInviteCopy: 'Copiar invitación',
+    officialInviteWhatsApp: 'Compartir por WhatsApp', officialInviteClose: 'Cerrar',
+    officialInviteCopied: 'Mensaje y enlace copiados.', officialInviteCopyFailed: 'No se pudo copiar; selecciona y copia el texto manualmente.',
+    officialInviteInvestorMessage: 'Hola, descubre oportunidades inmobiliarias y de inversión en VIP Global Exchange Station. Consulta anuncios y proyectos mediante el enlace oficial:',
+    officialInviteBusinessMessage: 'Hola, únete a VIP Global Exchange Station para presentar proyectos y colaborar con comerciantes, agentes y promotores mediante el enlace oficial:',
+    posterHeading: '🎉 Cartel de reserva y cierre', posterIntro: 'Crea texto promocional editable; nada se publica automáticamente.',
+    posterKindLabel: 'Tipo de cartel',
+    posterBooking: 'Reserva confirmada', posterCompleted: 'Operación completada', posterListing: 'Anuncio inmobiliario',
+    posterBrokerName: 'Nombre del agente', posterProjectName: 'Proyecto / inmueble', posterPropertyTitle: 'Título (opcional)',
+    posterBookingHeadline: '🎉 Reserva confirmada', posterCompletedHeadline: '🎉 Operación completada',
+    posterListingHeadline: 'Oportunidad inmobiliaria', posterProperty: 'Inmueble', posterCity: 'Ciudad',
+    posterPlan: 'Plano', posterBlock: 'Bloque', posterPlot: 'Parcela', posterArea: 'Superficie',
+    posterUse: 'Uso', posterLastBid: 'Última oferta', posterOwnerPrice: 'Precio solicitado',
+    posterCreate: 'Crear cartel', posterPreviewLabel: 'Vista previa del texto para copiar',
+    posterCopy: 'Copiar', posterPrint: 'Imprimir', posterShare: 'Compartir',
+    posterCelebrationDisclaimer: 'Creado con datos del usuario; revísalos antes de publicar.',
+    posterListingDisclaimer: 'Verifica la oferta antes de asumir compromisos.', posterCreated: 'Vista previa creada. Revísala antes de compartir.',
+    posterCreateFirst: 'Crea primero una vista previa.', posterCopied: 'Texto copiado.',
+    posterSharedByCopy: 'Texto copiado para compartir.', posterShareOpened: 'Menú para compartir abierto.',
+    posterShareError: 'No se pudo compartir; copia el texto manualmente.',
+  },
+  tr: {
+    developerProjectsHeading: 'Geliştirici projeleri ve mevcut birimler',
+    developerProjectsLocalNotice: 'Projeler ve müşteriler yalnızca bu cihazda saklanır. Bu kayıt yasal kanıt değildir.',
+    developerProjectAdd: 'Proje ekle', developerProjectName: 'Proje adı', developerCompanyName: 'Geliştirici adı',
+    developerProjectCity: 'Şehir', developerProjectDistrict: 'Semt', developerProjectUnits: 'Birim sayısı',
+    developerStartingPrice: 'Başlangıç fiyatı (SAR)', developerCommission: 'Komisyon oranı (%)',
+    developerBrochureUrl: 'PDF broşür bağlantısı (isteğe bağlı)', developerAvailability: 'Durum',
+    developerAvailable: 'Mevcut', developerReserved: 'Rezerve', developerSold: 'Satıldı / mevcut değil',
+    developerStatus_available: 'Mevcut', developerStatus_reserved: 'Rezerve', developerStatus_sold: 'Satıldı / mevcut değil',
+    developerProjectSave: 'Projeyi kaydet', developerProjectSaved: 'Proje bu cihaza kaydedildi.',
+    developerProjectInvalid: 'Alanları ve değerleri kontrol edin.', developerSaveError: 'Veriler yerel olarak kaydedilemedi.',
+    developerBrochureUrlInvalid: 'Broşür bağlantısı geçersiz.', developerBrochureHttpsRequired: 'Bağlantı HTTPS kullanmalıdır.',
+    developerBrochureOpen: 'Broşürü aç', developerShareProject: 'Teklifi paylaş', developerProjectOffer: 'Proje teklifi',
+    developerShareBrokerLabel: 'Aracı', developerProjectDelete: 'Projeyi sil', developerProjectDeleted: 'Proje silindi.',
+    developerProjectsEmpty: 'Kaydedilmiş proje yok.', brokerCredentialHeading: 'Aracı kimlik kartı',
+    brokerCredentialNotice: 'Bilgilerinizi girin. Platform FAL lisansını doğrulamaz veya resmi akreditasyon vermez.',
+    brokerCredentialName: 'Aracı adı', brokerCredentialLicense: 'FAL lisans numarası',
+    brokerCredentialCompany: 'Şirket adı', brokerCredentialPhone: 'Telefon',
+    brokerCredentialSave: 'Kart bilgilerini kaydet', brokerCredentialShare: '🪪 Aracı kimlik kartını paylaş (FAL lisansı)',
+    brokerCredentialInvalid: 'Aracı adını ve lisans numarasını girin.', brokerCredentialSaved: 'Kart bilgileri kaydedildi.',
+    brokerCredentialRequired: 'Önce kart bilgilerini girin.',
+    brokerCredentialShareDisclaimer: 'Bilgiler kullanıcı tarafından sağlanmıştır ve platformca doğrulanmamıştır.',
+    brokerCredentialShared: 'Paylaşım menüsü açıldı.', brokerCredentialCopied: 'Kart bilgileri kopyalandı.',
+    qualifiedLeadsHeading: 'Nitelikli müşteriler ve takip (365 gün)',
+    qualifiedLeadsNotice: 'Bu yerel kayıt doğrulanmamıştır. 365 gün yalnızca hatırlatmadır, yasal hak kanıtı değildir.',
+    qualifiedLeadTotal: 'Toplam müşteri', qualifiedLeadCount: 'Nitelikli',
+    qualifiedLeadFollowupCount: 'İlk iletişim / takip', qualifiedLeadUnqualifiedCount: 'Niteliksiz',
+    qualifiedLeadAdd: '+ Müşteri ekle', qualifiedLeadName: 'Müşteri adı', qualifiedLeadPhone: 'Telefon',
+    qualifiedLeadProject: 'Proje', qualifiedLeadInterest: 'İlgi (%)', qualifiedLeadStatus: 'Durum',
+    qualifiedLeadStatusQualified: 'Nitelikli', qualifiedLeadStatusFollowup: 'Takipte',
+    qualifiedLeadStatusUnqualified: 'Niteliksiz', qualifiedLeadStatus_qualified: 'Nitelikli',
+    qualifiedLeadStatus_followup: 'Takipte', qualifiedLeadStatus_unqualified: 'Niteliksiz',
+    qualifiedLeadSave: 'Müşteriyi kaydet', qualifiedLeadSaved: 'Müşteri yerel olarak kaydedildi.',
+    qualifiedLeadInvalid: 'Adı, telefonu, projeyi ve oranı kontrol edin.',
+    qualifiedLeadAdded: 'Eklenme tarihi', qualifiedLeadProtectionUntil: 'Hatırlatma bitişi',
+    qualifiedLeadProtectionExpired: '365 günlük hatırlatma süresi doldu.',
+    qualifiedLeadProtectionActive: '365 günlük hatırlatma etkin; yasal hak sağlamaz.',
+    qualifiedLeadDelete: 'Müşteriyi sil', qualifiedLeadDeleted: 'Müşteri silindi.', qualifiedLeadsEmpty: 'Kayıtlı müşteri yok.',
+    faqHeading: 'Sık sorulan sorular', faqPriceQuestion: 'Listelenen fiyat nasıl belirlenir?',
+    faqPriceAnswer: 'Fiyatı ilan sahibi veya geliştirici verir ve değişebilir. Yazılı teklifi, stoku ve ücretleri doğrulayın.',
+    faqRettQuestion: 'Fiyata gayrimenkul işlem vergisi dahil mi?',
+    faqRettAnswer: 'Duruma göre vergi veya muafiyet uygulanabilir. Yetkili kuruma ya da vergi danışmanına başvurun.',
+    faqAreaQuestion: 'Alanı nasıl doğrularım?', faqAreaAnswer: 'Tapu, onaylı planlar ve ölçüm belgesiyle karşılaştırın.',
+    faqBookingQuestion: 'Rezervasyon ücreti iade edilir mi?',
+    faqBookingAnswer: 'Yazılı sözleşmeye bağlıdır. Ödeme öncesinde iade şartlarını doğrulayın.',
+    faqPaymentQuestion: 'Hangi ödeme planları var?', faqPaymentAnswer: 'Planlar bilgilendirme amaçlıdır; finansman veya ödeme garantisi değildir.',
+    faqGuaranteeQuestion: 'Platform projeyi veya getiriyi garanti eder mi?',
+    faqGuaranteeAnswer: 'Hayır. Lisansları, sözleşmeleri ve garantileri ilgili taraflarla doğrulayın.',
+    faqEarnestQuestion: 'Kapora sözleşmesinde ne kontrol edilmeli?',
+    faqEarnestAnswer: 'Tutarı, cayma şartlarını, vadeyi ve iadeyi yazılı belirleyin; imzadan önce danışın.',
+    privacyLink: 'Gizlilik politikası', termsLink: 'Şartlar ve koşullar',
+    intellectualPropertyLink: 'Fikri mülkiyet', policyLegalDisclaimer: 'Bilgiler sözleşme veya mali yükümlülük oluşturmaz.',
+    languagePrivacyNotice: 'Arayüz çevirisi yerel olarak uygulanır; verileriniz harici çeviri hizmetine gönderilmez.',
+    brokerLicenseDisplayNote: 'Platform sabit lisans numarası veya rozet göstermez. Bilgileri girin ve doğrulayın.',
+    officialInviteButton: '📣 Müşteri / tüccar davet et',
+    officialInviteDialogTitle: 'Resmî davet bağlantısını paylaş',
+    officialInviteDialogIntro: 'Bir davet mesajı seçin. Mesajda mülk sahibi veya kişisel bilgiler bulunmaz.',
+    officialInviteAudience: 'Davet edilecekler', officialInviteInvestorOption: 'Yatırımcılar ve müşteriler',
+    officialInviteBusinessOption: 'Tüccarlar, aracılar ve geliştiriciler',
+    officialInvitePreviewLabel: 'Davet mesajı önizlemesi', officialInviteCopy: 'Daveti kopyala',
+    officialInviteWhatsApp: 'WhatsApp ile paylaş', officialInviteClose: 'Kapat',
+    officialInviteCopied: 'Davet mesajı ve bağlantı kopyalandı.', officialInviteCopyFailed: 'Kopyalanamadı; metni seçip kendiniz kopyalayın.',
+    officialInviteInvestorMessage: 'Merhaba, VIP Global Exchange Station üzerinden gayrimenkul ve yatırım fırsatlarını keşfedin. İlanları ve projeleri resmî bağlantıdan inceleyin:',
+    officialInviteBusinessMessage: 'Merhaba, projelerinizi sunmak ve tüccarlar, aracılar ve geliştiricilerle iş birliği yapmak için VIP Global Exchange Station’a katılın:',
+    posterHeading: '🎉 Rezervasyon ve işlem tamamlama posteri', posterIntro: 'Düzenlenebilir tanıtım metni oluşturun; otomatik yayın yapılmaz.',
+    posterKindLabel: 'Poster türü',
+    posterBooking: 'Rezervasyon kutlu olsun', posterCompleted: 'İşlem tamamlandı', posterListing: 'Gayrimenkul ilanı',
+    posterBrokerName: 'Aracı adı', posterProjectName: 'Proje / mülk adı', posterPropertyTitle: 'Mülk başlığı (isteğe bağlı)',
+    posterBookingHeadline: '🎉 Rezervasyon onaylandı', posterCompletedHeadline: '🎉 İşlem tamamlandı',
+    posterListingHeadline: 'Gayrimenkul fırsatı', posterProperty: 'Mülk', posterCity: 'Şehir',
+    posterPlan: 'Plan', posterBlock: 'Blok', posterPlot: 'Parsel', posterArea: 'Alan',
+    posterUse: 'Kullanım', posterLastBid: 'Son teklif', posterOwnerPrice: 'İstenen fiyat',
+    posterCreate: 'Poster oluştur', posterPreviewLabel: 'Kopyalanabilir metin önizlemesi',
+    posterCopy: 'Kopyala', posterPrint: 'Yazdır', posterShare: 'Paylaş',
+    posterCelebrationDisclaimer: 'Kullanıcı verileriyle oluşturuldu; yayımlamadan önce doğrulayın.',
+    posterListingDisclaimer: 'Taahhütte bulunmadan önce teklifi doğrulayın.', posterCreated: 'Önizleme oluşturuldu; paylaşmadan önce inceleyin.',
+    posterCreateFirst: 'Önce önizleme oluşturun.', posterCopied: 'Poster metni kopyalandı.',
+    posterSharedByCopy: 'Paylaşım metni kopyalandı.', posterShareOpened: 'Paylaşım menüsü açıldı.',
+    posterShareError: 'Paylaşım başarısız; metni elle kopyalayabilirsiniz.',
+  },
+  ur: {
+    developerProjectsHeading: 'ڈویلپر منصوبے اور دستیاب یونٹس',
+    developerProjectsLocalNotice: 'منصوبے اور گاہک صرف اس آلے پر محفوظ ہیں۔ یہ ریکارڈ قانونی ثبوت نہیں ہے۔',
+    developerProjectAdd: 'ڈویلپر منصوبہ شامل کریں', developerProjectName: 'منصوبے کا نام', developerCompanyName: 'ڈویلپر کا نام',
+    developerProjectCity: 'شہر', developerProjectDistrict: 'محلہ', developerProjectUnits: 'یونٹس کی تعداد',
+    developerStartingPrice: 'ابتدائی قیمت (SAR)', developerCommission: 'کمیشن کی شرح (%)',
+    developerBrochureUrl: 'PDF بروشر لنک (اختیاری)', developerAvailability: 'دستیابی',
+    developerAvailable: 'دستیاب', developerReserved: 'محفوظ', developerSold: 'فروخت / دستیاب نہیں',
+    developerStatus_available: 'دستیاب', developerStatus_reserved: 'محفوظ', developerStatus_sold: 'فروخت / دستیاب نہیں',
+    developerProjectSave: 'منصوبہ محفوظ کریں', developerProjectSaved: 'منصوبہ اس آلے پر محفوظ ہوگیا۔',
+    developerProjectInvalid: 'درج کردہ خانے اور اقدار چیک کریں۔', developerSaveError: 'مقامی طور پر محفوظ نہیں ہوسکا۔',
+    developerBrochureUrlInvalid: 'بروشر کا لنک درست نہیں۔', developerBrochureHttpsRequired: 'لنک HTTPS ہونا چاہیے۔',
+    developerBrochureOpen: 'بروشر کھولیں', developerShareProject: 'پیشکش شیئر کریں', developerProjectOffer: 'منصوبے کی پیشکش',
+    developerShareBrokerLabel: 'ایجنٹ', developerProjectDelete: 'منصوبہ حذف کریں', developerProjectDeleted: 'منصوبہ حذف ہوگیا۔',
+    developerProjectsEmpty: 'کوئی محفوظ منصوبہ نہیں۔', brokerCredentialHeading: 'ایجنٹ کا تعارفی کارڈ',
+    brokerCredentialNotice: 'اپنی معلومات درج کریں۔ پلیٹ فارم فال لائسنس کی تصدیق یا سرکاری منظوری نہیں دیتا۔',
+    brokerCredentialName: 'ایجنٹ کا نام', brokerCredentialLicense: 'فال لائسنس نمبر', brokerCredentialCompany: 'ادارے کا نام',
+    brokerCredentialPhone: 'رابطہ فون', brokerCredentialSave: 'کارڈ محفوظ کریں',
+    brokerCredentialShare: '🪪 ایجنٹ کا تعارفی کارڈ شیئر کریں (فال لائسنس)',
+    brokerCredentialInvalid: 'ایجنٹ کا نام اور لائسنس نمبر درج کریں۔', brokerCredentialSaved: 'کارڈ محفوظ ہوگیا۔',
+    brokerCredentialRequired: 'پہلے کارڈ کی معلومات درج کریں۔',
+    brokerCredentialShareDisclaimer: 'معلومات صارف نے دی ہیں، پلیٹ فارم نے تصدیق نہیں کی۔',
+    brokerCredentialShared: 'شیئر مینو کھل گیا۔', brokerCredentialCopied: 'کارڈ کی معلومات نقل ہوگئیں۔',
+    qualifiedLeadsHeading: 'اہل گاہکوں کا ریکارڈ اور پیروی (365 دن)',
+    qualifiedLeadsNotice: 'یہ مقامی اور غیر مصدقہ ریکارڈ ہے۔ 365 دن کی مدت یاددہانی ہے، قانونی حق کا ثبوت نہیں۔',
+    qualifiedLeadTotal: 'کل گاہک', qualifiedLeadCount: 'اہل',
+    qualifiedLeadFollowupCount: 'ابتدائی رابطہ / پیروی', qualifiedLeadUnqualifiedCount: 'غیر اہل',
+    qualifiedLeadAdd: '+ گاہک شامل کریں', qualifiedLeadName: 'گاہک کا نام', qualifiedLeadPhone: 'فون',
+    qualifiedLeadProject: 'منصوبہ', qualifiedLeadInterest: 'دلچسپی (%)', qualifiedLeadStatus: 'حیثیت',
+    qualifiedLeadStatusQualified: 'اہل', qualifiedLeadStatusFollowup: 'پیروی جاری',
+    qualifiedLeadStatusUnqualified: 'غیر اہل', qualifiedLeadStatus_qualified: 'اہل',
+    qualifiedLeadStatus_followup: 'پیروی جاری', qualifiedLeadStatus_unqualified: 'غیر اہل',
+    qualifiedLeadSave: 'گاہک محفوظ کریں', qualifiedLeadSaved: 'گاہک مقامی طور پر محفوظ ہوگیا۔',
+    qualifiedLeadInvalid: 'نام، فون، منصوبہ اور شرح چیک کریں۔',
+    qualifiedLeadAdded: 'شامل کیا گیا', qualifiedLeadProtectionUntil: 'یاددہانی کی آخری تاریخ',
+    qualifiedLeadProtectionExpired: '365 دن کی یاددہانی ختم ہوگئی۔',
+    qualifiedLeadProtectionActive: '365 دن کی یاددہانی فعال ہے؛ یہ قانونی حق ثابت نہیں کرتی۔',
+    qualifiedLeadDelete: 'گاہک حذف کریں', qualifiedLeadDeleted: 'گاہک حذف ہوگیا۔', qualifiedLeadsEmpty: 'کوئی محفوظ گاہک نہیں۔',
+    faqHeading: 'اکثر پوچھے گئے سوالات', faqPriceQuestion: 'درج قیمت کیسے طے ہوتی ہے؟',
+    faqPriceAnswer: 'قیمت مشتہر یا ڈویلپر دیتا ہے اور بدل سکتی ہے۔ تحریری پیشکش، دستیابی اور فیس کی تصدیق کریں۔',
+    faqRettQuestion: 'کیا قیمت میں رئیل اسٹیٹ ٹرانزیکشن ٹیکس شامل ہے؟',
+    faqRettAnswer: 'حالت کے مطابق ٹیکس یا استثنا لاگو ہوسکتا ہے۔ متعلقہ ادارے یا ٹیکس مشیر سے رجوع کریں۔',
+    faqAreaQuestion: 'رقبے کی تصدیق کیسے کریں؟', faqAreaAnswer: 'ملکیتی دستاویز، منظور شدہ نقشوں اور سروے سے موازنہ کریں۔',
+    faqBookingQuestion: 'کیا بکنگ فیس واپس ہوتی ہے؟', faqBookingAnswer: 'یہ تحریری معاہدے پر منحصر ہے۔ ادائیگی سے پہلے واپسی کی شرائط معلوم کریں۔',
+    faqPaymentQuestion: 'کون سے ادائیگی منصوبے دستیاب ہیں؟', faqPaymentAnswer: 'منصوبے معلوماتی ہیں؛ یہ فنانسنگ یا ادائیگی کی ضمانت نہیں۔',
+    faqGuaranteeQuestion: 'کیا پلیٹ فارم منصوبے یا منافع کی ضمانت دیتا ہے؟',
+    faqGuaranteeAnswer: 'نہیں۔ لائسنس، معاہدے اور ضمانتیں متعلقہ فریقوں سے براہ راست جانچیں۔',
+    faqEarnestQuestion: 'بیعانہ معاہدے میں کیا دیکھنا چاہیے؟',
+    faqEarnestAnswer: 'رقم، دستبرداری، ادائیگی کی تاریخ اور واپسی تحریری طور پر طے کریں؛ دستخط سے پہلے مشورہ لیں۔',
+    privacyLink: 'رازداری کی پالیسی', termsLink: 'شرائط و ضوابط',
+    intellectualPropertyLink: 'دانشورانہ ملکیت', policyLegalDisclaimer: 'یہ معلومات معاہدہ یا مالی ذمہ داری نہیں بناتیں۔',
+    languagePrivacyNotice: 'ترجمہ مقامی طور پر لاگو ہوتا ہے؛ آپ کا ڈیٹا بیرونی ترجمہ سروس کو نہیں بھیجا جاتا۔',
+    brokerLicenseDisplayNote: 'پلیٹ فارم کوئی مستقل لائسنس نمبر یا بیج نہیں دکھاتا۔ معلومات درج کریں اور تصدیق کریں۔',
+    officialInviteButton: '📣 گاہک / تاجر کو دعوت دیں',
+    officialInviteDialogTitle: 'سرکاری دعوتی لنک شیئر کریں',
+    officialInviteDialogIntro: 'دعوت کا پیغام منتخب کریں۔ اس میں مالک کی تفصیلات یا ذاتی معلومات شامل نہیں ہوں گی۔',
+    officialInviteAudience: 'مدعو افراد', officialInviteInvestorOption: 'سرمایہ کار اور گاہک',
+    officialInviteBusinessOption: 'تاجر، ایجنٹ اور ڈویلپر',
+    officialInvitePreviewLabel: 'دعوتی پیغام کا پیش منظر', officialInviteCopy: 'دعوت نقل کریں',
+    officialInviteWhatsApp: 'واٹس ایپ پر شیئر کریں', officialInviteClose: 'بند کریں',
+    officialInviteCopied: 'دعوتی پیغام اور لنک نقل ہوگئے۔', officialInviteCopyFailed: 'نقل نہیں ہوسکا؛ متن منتخب کرکے دستی طور پر نقل کریں۔',
+    officialInviteInvestorMessage: 'السلام علیکم، VIP Global Exchange Station پر جائیداد اور سرمایہ کاری کے مواقع دیکھیں۔ اشتہارات اور منصوبے سرکاری لنک سے ملاحظہ کریں:',
+    officialInviteBusinessMessage: 'السلام علیکم، منصوبے پیش کرنے اور تاجروں، ایجنٹوں اور ڈویلپرز کے ساتھ تعاون کے لیے VIP Global Exchange Station میں شامل ہوں:',
+    posterHeading: '🎉 بکنگ اور معاہدہ مکمل ہونے کا پوسٹر', posterIntro: 'قابلِ ترمیم تشہیری متن بنائیں؛ خودکار اشاعت نہیں ہوتی۔',
+    posterKindLabel: 'پوسٹر کی قسم',
+    posterBooking: 'بکنگ مبارک', posterCompleted: 'معاہدہ مکمل مبارک', posterListing: 'جائیداد کی پیشکش',
+    posterBrokerName: 'ایجنٹ کا نام', posterProjectName: 'منصوبہ / جائیداد', posterPropertyTitle: 'عنوان (اختیاری)',
+    posterBookingHeadline: '🎉 بکنگ کی تصدیق', posterCompletedHeadline: '🎉 معاہدہ مکمل',
+    posterListingHeadline: 'جائیداد کا موقع', posterProperty: 'جائیداد', posterCity: 'شہر',
+    posterPlan: 'منصوبہ', posterBlock: 'بلاک', posterPlot: 'پلاٹ نمبر', posterArea: 'رقبہ',
+    posterUse: 'استعمال', posterLastBid: 'آخری بولی', posterOwnerPrice: 'مالک کی مطلوبہ قیمت',
+    posterCreate: 'پوسٹر بنائیں', posterPreviewLabel: 'نقل کے قابل متن کا پیش منظر',
+    posterCopy: 'نقل کریں', posterPrint: 'پرنٹ', posterShare: 'شیئر کریں',
+    posterCelebrationDisclaimer: 'صارف کی درج کردہ معلومات سے بنایا گیا؛ شائع کرنے سے پہلے تصدیق کریں۔',
+    posterListingDisclaimer: 'کسی بھی ذمہ داری سے پہلے پیشکش کی تصدیق کریں۔',
+    posterCreated: 'پوسٹر کا پیش منظر تیار ہے؛ شیئر کرنے سے پہلے جانچیں۔',
+    posterCreateFirst: 'پہلے پیش منظر بنائیں۔', posterCopied: 'پوسٹر کا متن نقل ہوگیا۔',
+    posterSharedByCopy: 'شیئر کرنے کے لیے متن نقل ہوگیا۔', posterShareOpened: 'شیئر مینو کھل گیا۔',
+    posterShareError: 'شیئر نہیں ہوسکا؛ متن دستی طور پر نقل کریں۔',
+  },
+  zh: {
+    developerProjectsHeading: '开发商项目与可售单元',
+    developerProjectsLocalNotice: '项目和客户仅保存在此设备上，不会上传。此记录不构成法律证明。',
+    developerProjectAdd: '添加开发商项目', developerProjectName: '项目名称', developerCompanyName: '开发商名称',
+    developerProjectCity: '城市', developerProjectDistrict: '区域', developerProjectUnits: '单元数量',
+    developerStartingPrice: '起价（沙特里亚尔）', developerCommission: '佣金比例（%）',
+    developerBrochureUrl: 'PDF宣传册链接（可选）', developerAvailability: '供应状态',
+    developerAvailable: '可售', developerReserved: '已预订', developerSold: '已售 / 不可用',
+    developerStatus_available: '可售', developerStatus_reserved: '已预订', developerStatus_sold: '已售 / 不可用',
+    developerProjectSave: '保存项目', developerProjectSaved: '项目已保存在此设备。',
+    developerProjectInvalid: '请检查填写内容和数值。', developerSaveError: '无法在本地保存数据。',
+    developerBrochureUrlInvalid: '宣传册链接无效。', developerBrochureHttpsRequired: '链接必须使用 HTTPS。',
+    developerBrochureOpen: '打开宣传册', developerShareProject: '分享项目', developerProjectOffer: '项目介绍',
+    developerShareBrokerLabel: '经纪人', developerProjectDelete: '删除项目', developerProjectDeleted: '项目已删除。',
+    developerProjectsEmpty: '没有已保存的项目。', brokerCredentialHeading: '经纪人资质卡',
+    brokerCredentialNotice: '请自行填写信息。平台不核验 FAL 许可证，也不颁发官方认证。',
+    brokerCredentialName: '经纪人姓名', brokerCredentialLicense: 'FAL许可证号',
+    brokerCredentialCompany: '公司名称', brokerCredentialPhone: '联系电话',
+    brokerCredentialSave: '保存卡片信息', brokerCredentialShare: '🪪 分享经纪人资质卡（FAL许可证）',
+    brokerCredentialInvalid: '请输入经纪人姓名和许可证号。', brokerCredentialSaved: '卡片信息已保存。',
+    brokerCredentialRequired: '请先填写经纪人卡片信息。',
+    brokerCredentialShareDisclaimer: '信息由用户提供，平台尚未核实。',
+    brokerCredentialShared: '已打开分享菜单。', brokerCredentialCopied: '卡片信息已复制。',
+    qualifiedLeadsHeading: '合格客户记录与经纪人跟进（365天）',
+    qualifiedLeadsNotice: '此记录仅保存在本地且未经核验。365天仅为提醒，不代表法律权利证明。',
+    qualifiedLeadTotal: '客户总数', qualifiedLeadCount: '合格',
+    qualifiedLeadFollowupCount: '初次联系 / 跟进', qualifiedLeadUnqualifiedCount: '不合格',
+    qualifiedLeadAdd: '+ 添加客户', qualifiedLeadName: '客户姓名', qualifiedLeadPhone: '电话',
+    qualifiedLeadProject: '项目', qualifiedLeadInterest: '意向比例（%）', qualifiedLeadStatus: '客户状态',
+    qualifiedLeadStatusQualified: '合格', qualifiedLeadStatusFollowup: '跟进中',
+    qualifiedLeadStatusUnqualified: '不合格', qualifiedLeadStatus_qualified: '合格',
+    qualifiedLeadStatus_followup: '跟进中', qualifiedLeadStatus_unqualified: '不合格',
+    qualifiedLeadSave: '保存客户', qualifiedLeadSaved: '客户信息已保存在本地。',
+    qualifiedLeadInvalid: '请检查姓名、电话、项目和意向比例。',
+    qualifiedLeadAdded: '添加时间', qualifiedLeadProtectionUntil: '提醒到期时间',
+    qualifiedLeadProtectionExpired: '365天提醒期已结束。',
+    qualifiedLeadProtectionActive: '365天提醒有效；不代表法律权利。', qualifiedLeadDelete: '删除客户',
+    qualifiedLeadDeleted: '客户已删除。', qualifiedLeadsEmpty: '没有已保存的客户。',
+    faqHeading: '常见问题', faqPriceQuestion: '标价如何确定？',
+    faqPriceAnswer: '价格由发布者或开发商提供且可能变更。请核实书面报价、库存和费用。',
+    faqRettQuestion: '价格是否包含房地产交易税？',
+    faqRettAnswer: '具体情况可能涉及税费或豁免。请咨询主管部门或税务顾问。',
+    faqAreaQuestion: '如何核实房屋或土地面积？', faqAreaAnswer: '请与产权文件、批准图纸和测量报告核对。',
+    faqBookingQuestion: '预订费可以退还吗？', faqBookingAnswer: '取决于书面协议。付款前请确认退款和扣款规则。',
+    faqPaymentQuestion: '有哪些付款计划？', faqPaymentAnswer: '付款计划仅供参考，不构成融资、信用审批或付款担保。',
+    faqGuaranteeQuestion: '平台是否担保项目或收益？', faqGuaranteeAnswer: '不担保。请向相关方核实许可证、合同和担保。',
+    faqEarnestQuestion: '定金协议需要核查什么？',
+    faqEarnestAnswer: '请书面明确金额、退出后果、期限和退款方式，并在签署前寻求专业意见。',
+    privacyLink: '隐私政策', termsLink: '条款与条件',
+    intellectualPropertyLink: '知识产权政策', policyLegalDisclaimer: '此信息不构成合同或财务义务。',
+    languagePrivacyNotice: '界面翻译在本地完成；您的数据不会发送到外部翻译服务。',
+    brokerLicenseDisplayNote: '平台不显示固定许可证号或认证徽章。请自行填写并核实信息。',
+    officialInviteButton: '📣 邀请客户 / 商户',
+    officialInviteDialogTitle: '分享官方邀请链接',
+    officialInviteDialogIntro: '选择邀请文案。消息不会包含业主资料或个人信息。',
+    officialInviteAudience: '邀请对象', officialInviteInvestorOption: '投资者与客户',
+    officialInviteBusinessOption: '商户、经纪人与开发商',
+    officialInvitePreviewLabel: '邀请消息预览', officialInviteCopy: '复制邀请',
+    officialInviteWhatsApp: '通过 WhatsApp 分享', officialInviteClose: '关闭',
+    officialInviteCopied: '邀请消息和链接已复制。', officialInviteCopyFailed: '复制失败，请手动选择并复制文本。',
+    officialInviteInvestorMessage: '您好，欢迎通过 VIP Global Exchange Station 探索房地产及投资机会。请通过官方链接查看房源和项目：',
+    officialInviteBusinessMessage: '您好，欢迎加入 VIP Global Exchange Station，展示项目并与商户、经纪人和开发商合作。官方链接：',
+    posterHeading: '🎉 预订与交易完成海报', posterIntro: '创建可编辑的宣传文字；不会自动发布。',
+    posterKindLabel: '海报类型',
+    posterBooking: '恭喜预订', posterCompleted: '恭喜交易完成', posterListing: '房产展示',
+    posterBrokerName: '经纪人姓名', posterProjectName: '项目 / 房产名称', posterPropertyTitle: '房产标题（可选）',
+    posterBookingHeadline: '🎉 预订成功', posterCompletedHeadline: '🎉 交易完成',
+    posterListingHeadline: '房产机会', posterProperty: '房产', posterCity: '城市',
+    posterPlan: '规划', posterBlock: '区块', posterPlot: '地块编号', posterArea: '面积',
+    posterUse: '用途', posterLastBid: '最新报价', posterOwnerPrice: '业主要求价格',
+    posterCreate: '创建海报', posterPreviewLabel: '可复制文本预览',
+    posterCopy: '复制', posterPrint: '打印', posterShare: '分享',
+    posterCelebrationDisclaimer: '根据用户填写的信息生成；发布前请核实。',
+    posterListingDisclaimer: '作出承诺前请核实项目信息。',
+    posterCreated: '海报预览已生成，请检查后再分享。', posterCreateFirst: '请先生成预览。',
+    posterCopied: '海报文字已复制。', posterSharedByCopy: '文字已复制以供分享。',
+    posterShareOpened: '已打开分享菜单。', posterShareError: '分享失败，可手动复制文字。',
+  },
+});
+
+const arabicInterfaceTextKeys = new Map(
+  Object.entries({ ...translations.ar, ...extendedTranslations.ar })
+    .filter(([, value]) => typeof value === 'string')
+    .map(([key, value]) => [value.trim(), key]),
+);
+
+const localizedInterfaceTextKeys = Object.fromEntries(
+  Object.keys(translations).map((language) => [
+    language,
+    new Map(
+      Object.entries({ ...translations[language], ...extendedTranslations[language] })
+        .filter(([, value]) => typeof value === 'string')
+        .map(([key, value]) => [value.trim(), key]),
+    ),
+  ]),
+);
+const originalTextNodeValues = new WeakMap();
+const originalElementAttributeValues = new WeakMap();
+let visibleTranslationObserver;
+let visibleTranslationScheduled = false;
+
+function getV8Translation(language, key) {
+  return extendedTranslations[language][key] || translations[language][key];
+}
+
+function getArabicSourceText(value, language) {
+  const key = localizedInterfaceTextKeys[language]?.get(value.trim());
+  return key ? getV8Translation('ar', key) || value : value;
+}
+
+function preserveTextSpacing(source, translated) {
+  const leading = source.match(/^\s*/)?.[0] || '';
+  const trailing = source.match(/\s*$/)?.[0] || '';
+  return `${leading}${translated}${trailing}`;
+}
+
+function getVisibleTranslation(element) {
+  if (!element || element.closest('[hidden], [aria-hidden="true"], script, style, noscript, template')) {
+    return false;
+  }
+  for (let ancestor = element; ancestor; ancestor = ancestor.parentElement) {
+    const style = window.getComputedStyle(ancestor);
+    if (style.display === 'none' || style.visibility === 'hidden' || style.contentVisibility === 'hidden') {
+      return false;
+    }
+  }
+  return true;
+}
+
+function translateVisibleDOM(language) {
+  const selectedLanguage = Object.hasOwn(translations, language) ? language : 'ar';
+  document.documentElement.lang = selectedLanguage;
+  document.documentElement.dir = ['ar', 'ur'].includes(selectedLanguage) ? 'rtl' : 'ltr';
+  if (!document.body) return;
+
+  const walker = document.createTreeWalker(
+    document.body,
+    NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT,
+  );
+  let node = walker.nextNode();
+  while (node) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      const element = node.parentElement;
+      const sourceText = node.nodeValue || '';
+      if (
+        element &&
+        !element.closest('[data-i18n], textarea, script, style, noscript, template') &&
+        getVisibleTranslation(element) &&
+        sourceText.trim()
+      ) {
+        let record = originalTextNodeValues.get(node);
+        if (!record) {
+          record = {
+            arabic: getArabicSourceText(sourceText, selectedLanguage),
+            applied: sourceText,
+          };
+        } else if (sourceText !== record.applied) {
+          record.arabic = getArabicSourceText(sourceText, selectedLanguage);
+        }
+        const key = arabicInterfaceTextKeys.get(record.arabic.trim());
+        const translated = selectedLanguage === 'ar'
+          ? record.arabic
+          : key ? getV8Translation(selectedLanguage, key) || record.arabic : record.arabic;
+        const nextText = preserveTextSpacing(sourceText, translated);
+        record.applied = nextText;
+        originalTextNodeValues.set(node, record);
+        if (nextText !== sourceText) node.nodeValue = nextText;
+      }
+    } else if (node.nodeType === Node.ELEMENT_NODE && getVisibleTranslation(node)) {
+      const element = node;
+      let records = originalElementAttributeValues.get(element);
+      if (!records) {
+        records = new Map();
+        originalElementAttributeValues.set(element, records);
+      }
+      for (const attribute of ['placeholder', 'title', 'aria-label']) {
+        if (
+          !element.hasAttribute(attribute) ||
+          (attribute === 'placeholder' && element.hasAttribute('data-i18n-placeholder')) ||
+          (attribute === 'aria-label' && element.hasAttribute('data-i18n-aria-label'))
+        ) continue;
+        const sourceValue = element.getAttribute(attribute) || '';
+        if (!sourceValue.trim()) continue;
+        let record = records.get(attribute);
+        if (!record) {
+          record = {
+            arabic: getArabicSourceText(sourceValue, selectedLanguage),
+            applied: sourceValue,
+          };
+        } else if (sourceValue !== record.applied) {
+          record.arabic = getArabicSourceText(sourceValue, selectedLanguage);
+        }
+        const key = arabicInterfaceTextKeys.get(record.arabic.trim());
+        const translated = selectedLanguage === 'ar'
+          ? record.arabic
+          : key ? getV8Translation(selectedLanguage, key) || record.arabic : record.arabic;
+        const nextValue = preserveTextSpacing(sourceValue, translated);
+        record.applied = nextValue;
+        records.set(attribute, record);
+        if (nextValue !== sourceValue) element.setAttribute(attribute, nextValue);
+      }
+    }
+    node = walker.nextNode();
+  }
+
+  if (!visibleTranslationObserver) {
+    visibleTranslationObserver = new MutationObserver(() => {
+      if (visibleTranslationScheduled) return;
+      visibleTranslationScheduled = true;
+      requestAnimationFrame(() => {
+        visibleTranslationScheduled = false;
+        translateVisibleDOM(currentUiLanguage);
+      });
+    });
+    visibleTranslationObserver.observe(document.body, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ['hidden', 'aria-hidden', 'placeholder', 'title', 'aria-label'],
+    });
+  }
+}
+
+function translateStaticInterfaceText(language, previousLanguage) {
+  const textSelectors = 'h1,h2,h3,h4,h5,p,button,a,label,summary,option,th,td,legend,li,span,strong,small';
+  for (const element of document.querySelectorAll(textSelectors)) {
+    if (element.hasAttribute('data-i18n') || element.children.length > 0) continue;
+    if (element.hasAttribute('aria-live') || ['status', 'alert', 'log'].includes(element.getAttribute('role'))) continue;
+    const storedKey = element.dataset.autoI18nKey;
+    if (storedKey) {
+      const previousText = getV8Translation(previousLanguage, storedKey)
+        || getV8Translation('ar', storedKey);
+      if (element.textContent.trim() !== previousText) {
+        delete element.dataset.autoI18nKey;
+        continue;
+      }
+    }
+    const key = storedKey || arabicInterfaceTextKeys.get(element.textContent.trim());
+    if (!key) continue;
+    element.dataset.autoI18nKey = key;
+    const translation = getV8Translation(language, key);
+    if (translation !== undefined) element.textContent = translation;
+  }
+  for (const element of document.querySelectorAll('[placeholder], [aria-label], [title]')) {
+    if (element.hasAttribute('data-i18n') || element.hasAttribute('data-i18n-placeholder')
+      || element.hasAttribute('data-i18n-aria-label')) continue;
+    for (const attribute of ['placeholder', 'aria-label', 'title']) {
+      if (!element.hasAttribute(attribute)) continue;
+      const datasetKey = `auto${attribute.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())}Key`;
+      const storedKey = element.dataset[datasetKey];
+      if (storedKey) {
+        const previousText = getV8Translation(previousLanguage, storedKey)
+          || getV8Translation('ar', storedKey);
+        if (element.getAttribute(attribute).trim() !== previousText) {
+          delete element.dataset[datasetKey];
+          continue;
+        }
+      }
+      const key = storedKey || arabicInterfaceTextKeys.get(element.getAttribute(attribute).trim());
+      if (!key) continue;
+      element.dataset[datasetKey] = key;
+      const translation = getV8Translation(language, key);
+      if (translation !== undefined) element.setAttribute(attribute, translation);
+    }
+  }
+}
+
+function translateV8(key) {
+  return getV8Translation(currentUiLanguage, key)
+    || extendedTranslations.ar[key]
+    || translations.ar[key]
+    || key;
+}
+
+function updateFlipbookLanguage() {
+  const pageTitleKeys = [
+    'flipbookPage1',
+    'flipbookPage2',
+    'flipbookPage3',
+    'flipbookPage4',
+    'flipbookPage5',
+    'flipbookPage6',
+  ];
+  const pages = [...document.querySelectorAll('.flipbook-page')];
+  pages.forEach((page, index) => {
+    const title = translateV8(pageTitleKeys[index]);
+    page.setAttribute('aria-label', translateV8('flipbookPageAria')
+      .replace('{page}', String(index + 1))
+      .replace('{title}', title));
+  });
+  const indicator = document.getElementById('flipbook-page-indicator');
+  if (indicator) {
+    indicator.textContent = translateV8('flipbookPageIndicator')
+      .replace('{page}', String(flipbookCurrentPage));
+  }
+  document.querySelectorAll('#flipbook-page-track button').forEach((button, index) => {
+    const title = translateV8(pageTitleKeys[index]);
+    button.title = title;
+    button.setAttribute('aria-label', translateV8('flipbookPageAria')
+      .replace('{page}', String(index + 1))
+      .replace('{title}', title));
+  });
+}
+
 function applyV8Language(language) {
   const selectedLanguage = Object.hasOwn(translations, language) ? language : 'ar';
+  const previousLanguage = currentUiLanguage;
   currentUiLanguage = selectedLanguage;
   document.documentElement.lang = selectedLanguage;
   document.documentElement.dir = ['ar', 'ur'].includes(selectedLanguage) ? 'rtl' : 'ltr';
@@ -6878,18 +8478,28 @@ function applyV8Language(language) {
   }
   const languageTranslations = translations[selectedLanguage];
   for (const element of document.querySelectorAll('[data-i18n]')) {
-    const translation = languageTranslations[element.dataset.i18n];
+    const translation = extendedTranslations[selectedLanguage][element.dataset.i18n]
+      || languageTranslations[element.dataset.i18n];
     if (translation !== undefined) element.textContent = translation;
   }
   for (const element of document.querySelectorAll('[data-i18n-placeholder]')) {
-    const translation = languageTranslations[element.dataset.i18nPlaceholder];
+    const translation = extendedTranslations[selectedLanguage][element.dataset.i18nPlaceholder]
+      || languageTranslations[element.dataset.i18nPlaceholder];
     if (translation !== undefined) element.placeholder = translation;
   }
   for (const element of document.querySelectorAll('[data-i18n-aria-label]')) {
-    const translation = languageTranslations[element.dataset.i18nAriaLabel];
+    const translation = extendedTranslations[selectedLanguage][element.dataset.i18nAriaLabel]
+      || languageTranslations[element.dataset.i18nAriaLabel];
     if (translation !== undefined) element.setAttribute('aria-label', translation);
   }
+  translateStaticInterfaceText(selectedLanguage, previousLanguage);
+  translateVisibleDOM(selectedLanguage);
+  updateFlipbookLanguage();
   updateLiveClock();
+  renderDeveloperProjects();
+  renderQualifiedLeads();
+  if (document.getElementById('poster-preview').value) renderPosterPreview();
+  updateOfficialInviteMessage();
   return selectedLanguage;
 }
 
@@ -6954,6 +8564,8 @@ async function loadServerDealSharePolicy() {
 
 initializeFlipbook();
 initializeNotifications();
+initializeDeveloperPortal();
+initializeOfficialInviteDialog();
 initializeConnectionCenter();
 initializeDualDateControls();
 initializeAgenda();

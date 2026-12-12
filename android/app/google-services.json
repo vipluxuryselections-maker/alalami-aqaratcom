@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "274853305851",
+    "project_id": "alalami-aqarat-vip",
+    "storage_bucket": "alalami-aqarat-vip.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:274853305851:android:1fd5fec8b935ada0cebf5e",
+        "android_client_info": {
+          "package_name": "com.alalami.aqaratvip"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB1IDBd2cpQh3UEXgL98XLR2KA03vOn-fc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

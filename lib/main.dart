@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_contacts/flutter_contacts.dart' as contacts;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -11,9 +14,19 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import 'navigation_policy.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (Platform.isAndroid) {
+    await Firebase.initializeApp();
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+  }
   runApp(const AlAlamiAqaratApp());
+}
+
+@pragma('vm:entry-point')
+Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  await Firebase.initializeApp();
+  debugPrint('Handling background FCM message: ${message.messageId}');
 }
 
 class AlAlamiAqaratApp extends StatelessWidget {
@@ -22,7 +35,7 @@ class AlAlamiAqaratApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'بورصة العالمي الدولية للأصول والعقارات',
+      title: 'VIP البورصة العالمية ستيشن',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
@@ -47,15 +60,67 @@ class PlatformWebView extends StatefulWidget {
 class _PlatformWebViewState extends State<PlatformWebView> {
   late final WebViewController _controller;
   bool _isLoading = true;
+  bool _webViewPageReady = false;
   String? _loadError;
+  String? _fcmToken;
+  StreamSubscription<String>? _fcmTokenSubscription;
 
   @override
   void initState() {
     super.initState();
+    if (Platform.isAndroid) {
+      unawaited(_initializeFirebaseMessaging());
+    }
     _controller = WebViewController(
       onPermissionRequest: _handleWebPermissionRequest,
     );
     unawaited(_initializeWebView());
+  }
+
+  Future<void> _initializeFirebaseMessaging() async {
+    try {
+      final messaging = FirebaseMessaging.instance;
+      final settings = await messaging.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+      if (settings.authorizationStatus == AuthorizationStatus.denied) return;
+
+      _fcmTokenSubscription = messaging.onTokenRefresh.listen(
+        (token) {
+          _fcmToken = token;
+          if (_webViewPageReady) unawaited(_sendFcmTokenToWebView(token));
+        },
+        onError: (Object error, StackTrace stackTrace) {
+          debugPrint('FCM token refresh failed: $error\n$stackTrace');
+        },
+      );
+
+      final token = await messaging.getToken();
+      if (token == null || token.isEmpty) return;
+      _fcmToken = token;
+      if (_webViewPageReady) await _sendFcmTokenToWebView(token);
+    } catch (error, stackTrace) {
+      debugPrint(
+        'Firebase Messaging initialization failed: $error\n$stackTrace',
+      );
+      if (mounted) _showMessage('تعذر تفعيل إشعارات الخلفية.');
+    }
+  }
+
+  Future<void> _sendFcmTokenToWebView(String token) async {
+    try {
+      final encodedToken = jsonEncode(token);
+      await _controller.runJavaScript(
+        'window.dispatchEvent(new CustomEvent("fcm-token", '
+        '{detail: $encodedToken}));',
+      );
+    } catch (error, stackTrace) {
+      debugPrint(
+        'Could not send FCM token to the WebView: $error\n$stackTrace',
+      );
+    }
   }
 
   Future<void> _initializeWebView() async {
@@ -65,6 +130,7 @@ class _PlatformWebViewState extends State<PlatformWebView> {
       await _controller.setNavigationDelegate(
         NavigationDelegate(
           onPageStarted: (_) {
+            _webViewPageReady = false;
             if (!mounted) return;
             setState(() {
               _isLoading = true;
@@ -72,6 +138,9 @@ class _PlatformWebViewState extends State<PlatformWebView> {
             });
           },
           onPageFinished: (_) {
+            _webViewPageReady = true;
+            final token = _fcmToken;
+            if (token != null) unawaited(_sendFcmTokenToWebView(token));
             if (!mounted) return;
             setState(() => _isLoading = false);
           },
@@ -202,6 +271,14 @@ class _PlatformWebViewState extends State<PlatformWebView> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  void dispose() {
+    _webViewPageReady = false;
+    final tokenSubscription = _fcmTokenSubscription;
+    if (tokenSubscription != null) unawaited(tokenSubscription.cancel());
+    super.dispose();
   }
 
   Future<void> _inviteContact() async {

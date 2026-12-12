@@ -294,6 +294,46 @@
             background: #17243a;
         }
         .deal-room h3 { margin-bottom: 8px; }
+        .deal-installment-summary:not([hidden]) {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 8px;
+            margin: 0;
+            padding: 10px 12px;
+            border: 1px solid #536a91;
+            border-radius: 8px;
+            background: #101b2d;
+        }
+        .developer-project-card, .qualified-lead-card {
+            display: grid;
+            gap: 8px;
+            padding: 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            background: rgb(15 23 42 / 72%);
+        }
+        .developer-project-card h4, .qualified-lead-card h4 { margin: 0; }
+        .developer-project-card p, .qualified-lead-card p { margin: 0; }
+        .broker-credential-card {
+            display: grid;
+            gap: 12px;
+            padding: 16px;
+            border: 1px solid #d4af37;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #17243a, #263750);
+        }
+        .celebration-poster {
+            margin: 14px 0;
+            padding: 28px 20px;
+            border: 3px solid #d4af37;
+            border-radius: 18px;
+            background: radial-gradient(circle at top, #405879, #101b2d 68%);
+            color: #fff;
+            text-align: center;
+        }
+        .celebration-poster h3 { color: #f5d875; font-size: clamp(24px, 5vw, 40px); }
+        .celebration-poster p { font-size: 18px; }
         .deal-table-wrap { overflow-x: auto; margin-top: 12px; }
         .deal-broker-table { width: 100%; min-width: 760px; border-collapse: collapse; }
         .deal-broker-table th, .deal-broker-table td {
@@ -546,6 +586,10 @@
         .contract-modal-actions button { flex: 1; margin: 0; }
         .cancel-button { background: #b91c1c; }
         .cancel-button:hover { background: #dc2626; }
+        .official-invite-dialog { width: min(92vw, 760px); max-height: min(90vh, 760px); padding: 0; border: 1px solid #475569; border-radius: 16px; background: #111827; color: #f8fafc; }
+        .official-invite-dialog::backdrop { background: rgb(2 6 23 / 75%); }
+        .official-invite-content { display: grid; gap: 12px; padding: clamp(18px, 4vw, 32px); overflow-y: auto; }
+        .official-invite-content h2, .official-invite-content p { margin: 0; }
         @media (max-width: 700px) {
             body { padding: 16px 11px; }
             .grid-two { grid-template-columns: 1fr; gap: 0; }
@@ -585,6 +629,7 @@
             <div class="topbar-actions">
                 <button class="tool-button" id="flipbook-mode-toggle" type="button" aria-pressed="false">📖 الدفتر التفاعلي</button>
                 <button class="secondary-button" id="enable-mobile-notifications" type="button">تفعيل تنبيهات الجوال 🔔</button>
+                <button class="primary-button" id="official-invite-open-header" type="button" data-i18n="officialInviteButton">📣 دعوة عميل / تاجر للمنصة</button>
             </div>
             <label class="language-picker" for="language-select-header">
                 <span class="sr-only">لغة الواجهة</span>
@@ -652,6 +697,25 @@
             <p class="eyebrow">ANY-TO-ANY PARTNERSHIP</p>
             <h2 id="connection-center-heading" data-i18n="connectionHeading">مركز الترابط الحي والملخص السريع</h2>
             <p class="muted" data-i18n="connectionIntro">اختر العلاقة، ثم وزّع النسب من المتبقي بعد تثبيت نصيب المنصة والمالك. هذا ملخص حسابي محلي، وليس عقداً أو اعتماداً أو تحصيلاً.</p>
+            <button class="primary-button" id="official-invite-open-connection" type="button" data-i18n="officialInviteButton">📣 دعوة عميل / تاجر للمنصة</button>
+            <dialog id="official-invite-dialog" class="official-invite-dialog" aria-labelledby="official-invite-heading">
+                <form method="dialog" class="official-invite-content">
+                    <h2 id="official-invite-heading" data-i18n="officialInviteDialogTitle">مشاركة رابط الدعوة الرسمي</h2>
+                    <p data-i18n="officialInviteDialogIntro">اختر صيغة الدعوة. لن تتضمن الرسالة بيانات المالك أو معلومات شخصية.</p>
+                    <div class="v7-actions" role="group" data-i18n-aria-label="officialInviteAudience">
+                        <button class="tool-button is-active" id="official-invite-investor" type="button" aria-pressed="true" data-i18n="officialInviteInvestorOption">المستثمرون والعملاء</button>
+                        <button class="tool-button" id="official-invite-business" type="button" aria-pressed="false" data-i18n="officialInviteBusinessOption">التجار والوسطاء والمطورون</button>
+                    </div>
+                    <label for="official-invite-message" data-i18n="officialInvitePreviewLabel">معاينة رسالة الدعوة</label>
+                    <textarea id="official-invite-message" rows="5" readonly></textarea>
+                    <p id="official-invite-status" class="v7-status" role="status" aria-live="polite"></p>
+                    <div class="v7-actions">
+                        <button class="secondary-button" id="official-invite-copy" type="button" data-i18n="officialInviteCopy">نسخ الدعوة</button>
+                        <a class="primary-button" id="official-invite-whatsapp" href="https://wa.me/" target="_blank" rel="noopener noreferrer" data-i18n="officialInviteWhatsApp">المشاركة عبر واتساب</a>
+                        <button class="tool-button" type="button" id="official-invite-close" data-i18n="officialInviteClose">إغلاق</button>
+                    </div>
+                </form>
+            </dialog>
             <div class="connection-tabs" role="tablist" aria-label="خطوات الترابط">
                 <button class="tool-button" type="button" role="tab" data-connection-tab="relationship" data-i18n="connectionTabRelationship" aria-selected="true">العلاقة والفرصة</button>
                 <button class="tool-button" type="button" role="tab" data-connection-tab="allocation" data-i18n="connectionTabAllocation" aria-selected="false">الحصص والأطراف</button>
@@ -1304,34 +1368,41 @@
                 <details class="advanced-drawer">
                     <summary data-i18n="advancedOptions">⚙️ خيارات وأدوات متقدمة</summary>
                 <div class="grid-two">
-                    <div><label for="deal-title">موضوع الصفقة</label><input id="deal-title" maxlength="200" data-i18n-placeholder="dealTitlePlaceholder" placeholder="مثال: بيع أرض تجارية"></div>
-                    <div><label for="deal-location">الموقع</label><input id="deal-location" list="saudi-location-options" maxlength="150"></div>
-                    <div><label for="deal-valuation">شركة التقييم العقاري وتاريخ التقرير (اختياري)</label><input id="deal-valuation" maxlength="200"></div>
-                    <div><label for="deal-owner-name">المالك / البائع</label><input id="deal-owner-name" maxlength="120"></div>
-                    <div><label for="deal-buyer-name">المشتري</label><input id="deal-buyer-name" maxlength="120"></div>
-                    <div><label for="deal-executing-entity">الجهة المنفذة (عند انطباقها)</label><input id="deal-executing-entity" maxlength="120"></div>
-                    <div><label for="deal-price">قيمة الصفقة (ريال)</label><input id="deal-price" type="number" min="0" step="0.01" inputmode="decimal"></div>
+                    <div><label for="deal-title" data-i18n="dealTitleLabel">موضوع الصفقة</label><input id="deal-title" maxlength="200" data-i18n-placeholder="dealTitlePlaceholder" placeholder="مثال: بيع أرض تجارية"></div>
+                    <div><label for="deal-location" data-i18n="dealFieldLocation">الموقع</label><input id="deal-location" list="saudi-location-options" maxlength="150"></div>
+                    <div><label for="deal-valuation" data-i18n="dealFieldValuation">شركة التقييم العقاري وتاريخ التقرير (اختياري)</label><input id="deal-valuation" maxlength="200"></div>
+                    <div><label for="deal-owner-name" data-i18n="dealFieldOwner">المالك / البائع</label><input id="deal-owner-name" maxlength="120"></div>
+                    <div><label for="deal-buyer-name" data-i18n="dealFieldBuyer">المشتري</label><input id="deal-buyer-name" maxlength="120"></div>
+                    <div><label for="deal-executing-entity" data-i18n="dealFieldExecutor">الجهة المنفذة (عند انطباقها)</label><input id="deal-executing-entity" maxlength="120"></div>
+                    <div><label for="deal-price" data-i18n="dealFieldPrice">قيمة الصفقة (ريال)</label><input id="deal-price" type="number" min="0" step="0.01" inputmode="decimal"></div>
                     <div>
-                        <label for="deal-sale-type">طريقة البيع</label>
+                        <label for="deal-sale-type" data-i18n="dealSaleMethod">طريقة البيع / السداد</label>
                         <select id="deal-sale-type">
-                            <option value="cash">بيع نقدي / حسب اتفاق الأطراف</option>
-                            <option value="deferred">بيع آجل — خمس دفعات بنسبة 20% لكل دفعة</option>
+                            <option value="cash" data-i18n="dealSaleCash">بيع نقدي / حسب اتفاق الأطراف</option>
+                            <option value="deferred5" data-i18n="dealSaleDeferred5">بيع بالآجل — 5 دفعات متساوية (20% لكل دفعة شهرياً) + 5% سعي مرة واحدة</option>
+                            <option value="deferred10" data-i18n="dealSaleDeferred10">بيع بالآجل — 10 دفعات متساوية (10% لكل دفعة شهرياً) + 5% سعي مرة واحدة</option>
+                            <option value="lease10" data-i18n="dealSaleLease10">إيجار المنفعة — 10 دفعات/أشهر (10% شهرياً) + 5% سعي تتجدد مع العقد</option>
+                            <option value="lease5" data-i18n="dealSaleLease5">إيجار المنفعة — 5 دفعات (20% لكل دفعة) + 5% سعي تتجدد مع العقد</option>
                         </select>
+                    </div>
+                    <div class="deal-installment-summary" id="deal-installment-summary" role="status" aria-live="polite" hidden>
+                        <span data-i18n="dealInstallmentAmountLabel">قيمة الدفعة الواحدة:</span>
+                        <strong id="deal-installment-amount">—</strong>
                     </div>
                     <div>
-                        <label for="deal-saei-rate">نسبة السعي</label>
+                        <label for="deal-saei-rate" data-i18n="dealFieldSaei">نسبة السعي</label>
                         <select id="deal-saei-rate">
-                            <option value="1">1% — نسبة الإطلاق</option>
-                            <option value="2.5">2.5% — النسبة النظامية (وفق الاتفاق والأنظمة المنطبقة)</option>
-                            <option value="5">5% — البيع الآجل</option>
+                            <option value="1" data-i18n="dealRateOption1">1% — نسبة الإطلاق</option>
+                            <option value="2.5" data-i18n="dealRateOption25">2.5% — النسبة النظامية (وفق الاتفاق والأنظمة المنطبقة)</option>
+                            <option value="5" data-i18n="dealRateOption5">5% — البيع الآجل</option>
                         </select>
                     </div>
-                    <div><label for="deal-platform-share">حصة المنصة من إجمالي السعي (%)</label><input id="deal-platform-share" type="number" min="0" max="100" step="0.01" value="50" readonly></div>
-                    <div><label for="deal-owner-share">حصة المالك الأعلى من إجمالي السعي (%)</label><input id="deal-owner-share" type="number" min="0" max="100" step="0.01" value="0" readonly></div>
-                    <div><label for="deal-signing-date">تاريخ التوقيع المتوقع (ميلادي)</label><input id="deal-signing-date" type="date"></div>
-                    <div><label for="deal-signing-date-hijri">تاريخ التوقيع المتوقع (هجري - أم القرى)</label><input id="deal-signing-date-hijri" type="text" inputmode="numeric" placeholder="1448-01-01" pattern="\d{4}-\d{2}-\d{2}"></div>
+                    <div><label for="deal-platform-share" data-i18n="dealFieldPlatformShare">حصة المنصة من إجمالي السعي (%)</label><input id="deal-platform-share" type="number" min="0" max="100" step="0.01" value="50" readonly></div>
+                    <div><label for="deal-owner-share" data-i18n="dealFieldOwnerShare">حصة المالك الأعلى من إجمالي السعي (%)</label><input id="deal-owner-share" type="number" min="0" max="100" step="0.01" value="0" readonly></div>
+                    <div><label for="deal-signing-date" data-i18n="dealFieldSignDate">تاريخ التوقيع المتوقع (ميلادي)</label><input id="deal-signing-date" type="date"></div>
+                    <div><label for="deal-signing-date-hijri" data-i18n="dealFieldSignDateHijri">تاريخ التوقيع المتوقع (هجري - أم القرى)</label><input id="deal-signing-date-hijri" type="text" inputmode="numeric" placeholder="1448-01-01" pattern="\d{4}-\d{2}-\d{2}"></div>
                 </div>
-                <button class="secondary-button" id="deal-lock-shares" type="button" aria-pressed="true" disabled>النسب مثبتة بسياسة الخادم</button>
+                <button class="secondary-button" id="deal-lock-shares" data-i18n="dealSharesLocked" type="button" aria-pressed="true" disabled>النسب مثبتة بسياسة الخادم</button>
                 <p id="deal-share-lock-status" class="v7-status" role="status" aria-live="polite">جارٍ تحميل سياسة الحصص من الخادم...</p>
                 <label for="deal-specifications" data-i18n="dealSpecifications">تفاصيل ومواصفات الصفقة وشروط الأطراف</label>
                 <textarea id="deal-specifications" maxlength="3000" rows="3" data-i18n-placeholder="dealSpecificationsPlaceholder" placeholder="المساحة، مواصفات الأصل، الشروط والملاحظات التي يرغب الأطراف بعرضها"></textarea>
@@ -1340,9 +1411,9 @@
                     <button class="secondary-button" id="deal-start-meeting" data-i18n="dealMeeting" type="button">إنشاء اجتماع تفاوض مرئي</button>
                 </div>
                 <section id="deal-showcase" class="affiliate-referral" aria-labelledby="deal-showcase-heading" hidden>
-                    <h4 id="deal-showcase-heading">ملخص الصفقة المعروض على هذا الجهاز</h4>
+                    <h4 id="deal-showcase-heading" data-i18n="dealShowcaseHeading">ملخص الصفقة المعروض على هذا الجهاز</h4>
                     <div id="deal-showcase-content" aria-live="polite"></div>
-                    <p class="footnote">للمشاركة عن بُعد، استخدم غرفة الاجتماع أو انسخ/اطبع المسودة. هذا الملخص لا يُنشر أو يُزامن تلقائياً مع بقية الأطراف.</p>
+                    <p class="footnote" data-i18n="dealShowcaseNote">للمشاركة عن بُعد، استخدم غرفة الاجتماع أو انسخ/اطبع المسودة. هذا الملخص لا يُنشر أو يُزامن تلقائياً مع بقية الأطراف.</p>
                 </section>
                 <div class="saei-live-view" aria-live="polite">
                     <span data-i18n="dealFeeTotal">إجمالي السعي التقديري:</span><strong id="deal-fee-total">0 ريال</strong>
@@ -1350,14 +1421,14 @@
                     <span data-i18n="dealOwnerTotal">نصيب المالك الأعلى في المسودة:</span><strong id="deal-owner-total">0 ريال (0%)</strong>
                 </div>
                 <h4 data-i18n="dealBrokersHeading">توزيع السعي على السعاة</h4>
-                <p class="muted">النسب أدناه حصص من إجمالي السعي، بعد خصم حصة المنصة. أضف ساعياً واحداً على الأقل؛ يمكن توسيع الجدول حتى 100 وسيط.</p>
+                <p class="muted" data-i18n="dealBrokersIntro">النسب أدناه حصص من إجمالي السعي، بعد خصم حصة المنصة. أضف ساعياً واحداً على الأقل؛ يمكن توسيع الجدول حتى 100 وسيط.</p>
                 <div class="deal-room-actions">
-                    <button class="secondary-button" id="deal-broker-add" type="button">إضافة ساعٍ</button>
-                    <button class="secondary-button" id="deal-broker-equal" type="button">التوزيع المتساوي</button>
+                    <button class="secondary-button" id="deal-broker-add" data-i18n="dealBrokerAdd" type="button">إضافة ساعٍ</button>
+                    <button class="secondary-button" id="deal-broker-equal" data-i18n="dealBrokerEqual" type="button">التوزيع المتساوي</button>
                 </div>
                 <div class="deal-table-wrap">
                     <table class="deal-broker-table">
-                        <thead><tr><th>اسم الساعي</th><th>رقم الهوية / رخصة فال</th><th>الآيبان IBAN</th><th>الحصة من السعي (%)</th><th>إزالة</th></tr></thead>
+                        <thead><tr><th data-i18n="dealBrokerName">اسم الساعي</th><th data-i18n="dealBrokerIdentity">رقم الهوية / رخصة فال</th><th data-i18n="dealBrokerIban">الآيبان IBAN</th><th data-i18n="dealBrokerShare">الحصة من السعي (%)</th><th data-i18n="dealBrokerRemove">إزالة</th></tr></thead>
                         <tbody id="deal-brokers-body"></tbody>
                     </table>
                 </div>
@@ -1365,19 +1436,20 @@
                 <div id="deal-document-print-area">
                     <div class="grid-two">
                         <div>
-                            <label for="deal-document-type">النموذج</label>
+                            <label for="deal-document-type" data-i18n="dealFieldDocumentType">النموذج</label>
                             <select id="deal-document-type">
-                                <option value="commitment">مسودة خطاب التزام وتوزيع السعي للبنك</option>
-                                <option value="deferred">نموذج إقرار البيع الآجل — خمس دفعات</option>
+                                <option value="commitment" data-i18n="dealDocumentCommitment">مسودة خطاب التزام وتوزيع السعي للبنك</option>
+                                <option value="deferred" data-i18n="dealDocumentDeferred">نموذج إقرار وموافقة البيع بالآجل</option>
+                                <option value="lease" data-i18n="dealDocumentLease">نموذج إقرار وموافقة إيجار المنفعة</option>
                             </select>
                         </div>
                         <div class="deal-room-actions">
-                            <button class="secondary-button" id="deal-document-generate" type="button">توليد / تحديث المسودة</button>
-                            <button class="secondary-button" id="deal-document-copy" type="button">نسخ النص</button>
-                            <button class="secondary-button" id="deal-document-print" type="button">طباعة المسودة</button>
+                            <button class="secondary-button" id="deal-document-generate" data-i18n="dealDocumentGenerate" type="button">توليد / تحديث المسودة</button>
+                            <button class="secondary-button" id="deal-document-copy" data-i18n="dealDocumentCopy" type="button">نسخ النص</button>
+                            <button class="secondary-button" id="deal-document-print" data-i18n="dealDocumentPrint" type="button">طباعة المسودة</button>
                         </div>
                     </div>
-                    <label for="deal-document-editor">النص قابل للتحرير قبل النسخ أو الطباعة</label>
+                    <label for="deal-document-editor" data-i18n="dealDocumentEditorLabel">النص قابل للتحرير قبل النسخ أو الطباعة</label>
                     <textarea id="deal-document-editor" class="deal-document-editor" rows="12" maxlength="12000"></textarea>
                     <pre id="deal-document-preview" class="deal-document-preview"></pre>
                 </div>
@@ -1611,15 +1683,26 @@
                     <option value="fr">Français</option><option value="es">Español</option>
                     <option value="tr">Türkçe</option><option value="ur">اردو</option><option value="zh">中文</option>
                 </select>
-                <p class="footnote">المحول يترجم النصوص الأساسية فقط دون إرسال بياناتك إلى خدمة خارجية؛ يلزم إعداد ومراجعة ترجمات بقية الصفحات والقوالب.</p>
+                <p class="footnote" data-i18n="languagePrivacyNotice">تُطبّق ترجمة الواجهة محلياً دون إرسال بياناتك إلى خدمة ترجمة خارجية.</p>
             </div>
             <p id="account-action-status" class="v7-status" role="status" aria-live="polite"></p>
             </details>
-            <p class="trust-notice">رخصة فال المعروضة: <strong>1100305757</strong>. عرض الرقم لا يعني التحقق من صاحبه أو صلاحية الترخيص.</p>
+            <p class="trust-notice" data-i18n="brokerLicenseDisplayNote">لا تعرض المنصة رقم رخصة أو شارة اعتماد ثابتة؛ أدخل بياناتك للتحرير والمشاركة مع التنبيه إلى ضرورة التحقق منها.</p>
             <details>
                 <summary data-i18n="policiesHeading">السياسات والأحكام</summary>
-                <p><a href="/privacy.html">سياسة الخصوصية</a> · المعلومات المعروضة لا تنشئ عقداً أو التزاماً مالياً.</p>
+                <p><a href="/privacy.html#privacy-policy" data-i18n="privacyLink">سياسة الخصوصية</a> · <a href="/privacy.html#terms" data-i18n="termsLink">الشروط والأحكام</a> · <a href="/privacy.html#intellectual-property" data-i18n="intellectualPropertyLink">سياسة الملكية الفكرية</a></p>
+                <p data-i18n="policyLegalDisclaimer">المعلومات المعروضة لا تنشئ عقداً أو التزاماً مالياً، ولا تغني عن مراجعة مختص.</p>
             </details>
+            <section class="section-box" id="faq-section" aria-labelledby="faq-heading">
+                <h3 id="faq-heading" data-i18n="faqHeading">الأسئلة الشائعة (FAQ)</h3>
+                <details><summary data-i18n="faqPriceQuestion">كيف يُحدد السعر المعروض؟</summary><p data-i18n="faqPriceAnswer">السعر يقدمه المعلن أو المطور، وقد يتغير؛ تحقّق من العرض المكتوب والمخزون والرسوم قبل اتخاذ القرار.</p></details>
+                <details><summary data-i18n="faqRettQuestion">هل تشمل الأسعار ضريبة التصرفات العقارية؟</summary><p data-i18n="faqRettAnswer">قد تنطبق ضريبة التصرفات العقارية أو إعفاءات بحسب الحالة. المنصة لا تحسب استحقاقك الضريبي؛ راجع الأنظمة وتعليمات هيئة الزكاة والضريبة والجمارك أو مستشاراً مختصاً.</p></details>
+                <details><summary data-i18n="faqAreaQuestion">كيف أتحقق من مساحة الوحدة أو الأرض؟</summary><p data-i18n="faqAreaAnswer">طابق المساحة والحدود مع الصك والمخططات المعتمدة والرفع المساحي، واطلب مستندات حديثة من المالك أو المطور.</p></details>
+                <details><summary data-i18n="faqBookingQuestion">هل رسوم الحجز مستردة؟</summary><p data-i18n="faqBookingAnswer">تختلف الشروط بحسب الاتفاق المكتوب والجهة المستلمة. تحقق من المبلغ وموعد الاسترداد وحالات الخصم قبل الدفع، وادفع عبر قناة موثوقة موثقة فقط.</p></details>
+                <details><summary data-i18n="faqPaymentQuestion">ما خطط الدفع المتاحة؟</summary><p data-i18n="faqPaymentAnswer">تعرض المنصة خيارات نقدية أو دفعات توضيحية حسب الاتفاق. الجداول أداة معلوماتية ولا تمثل تمويلاً أو موافقة ائتمانية أو ضماناً للسداد.</p></details>
+                <details><summary data-i18n="faqGuaranteeQuestion">هل تضمن المنصة المشروع أو العائد؟</summary><p data-i18n="faqGuaranteeAnswer">لا. افحص التراخيص والعقود والضمانات مباشرةً لدى الجهة المختصة والمطور؛ لا تضمن المنصة الملكية أو التوفر أو العائد.</p></details>
+                <details><summary data-i18n="faqEarnestQuestion">ما عقد العربون وما الذي يجب مراجعته؟</summary><p data-i18n="faqEarnestAnswer">العربون يخضع لشروط العقد والأنظمة المنطبقة. حدّد كتابةً قيمته وأثر العدول ومهلة السداد والجهة الحافظة له وآلية رده، واستشر مختصاً قبل التوقيع.</p></details>
+            </section>
         </section>
 
         <section class="section-box v7-section" id="office-dashboard" aria-labelledby="office-dashboard-heading">
@@ -1644,6 +1727,82 @@
                 <a class="tool-button" href="#listing-section">📨 طلباتي</a>
                 <a class="tool-button" href="#listing-section">📣 إعلاناتي</a>
             </div>
+            <section id="developer-project-portal" class="v7-section" aria-labelledby="developer-project-heading">
+                <h3 id="developer-project-heading" data-i18n="developerProjectsHeading">مشاريع المطورين والوحدات المتاحة</h3>
+                <p class="muted" data-i18n="developerProjectsLocalNotice">تحفظ المشاريع والعملاء على هذا الجهاز فقط ولا تُرسل إلى الخادم. لا تستخدم هذا السجل كإثبات قانوني أو بديل عن اتفاق موثق مع المطور.</p>
+                <details open>
+                    <summary data-i18n="developerProjectAdd">إضافة مشروع مطور</summary>
+                    <form id="developer-project-form">
+                        <div class="grid-two">
+                            <div><label for="developer-project-name" data-i18n="developerProjectName">اسم المشروع</label><input id="developer-project-name" maxlength="160" required></div>
+                            <div><label for="developer-project-company" data-i18n="developerCompanyName">اسم المطور</label><input id="developer-project-company" maxlength="160" required></div>
+                            <div><label for="developer-project-city" data-i18n="developerProjectCity">المدينة</label><input id="developer-project-city" maxlength="100" required></div>
+                            <div><label for="developer-project-district" data-i18n="developerProjectDistrict">الحي</label><input id="developer-project-district" maxlength="120" required></div>
+                            <div><label for="developer-project-units" data-i18n="developerProjectUnits">عدد الوحدات</label><input id="developer-project-units" type="number" min="0" step="1" required></div>
+                            <div><label for="developer-project-price" data-i18n="developerStartingPrice">السعر يبدأ من (ريال)</label><input id="developer-project-price" type="number" min="0" step="0.01" required></div>
+                            <div><label for="developer-project-commission" data-i18n="developerCommission">نسبة العمولة (%)</label><input id="developer-project-commission" type="number" min="0" max="100" step="0.01" required></div>
+                            <div><label for="developer-project-brochure" data-i18n="developerBrochureUrl">رابط البروشور PDF (اختياري)</label><input id="developer-project-brochure" type="url" inputmode="url" placeholder="https://..."></div>
+                            <div><label for="developer-project-availability" data-i18n="developerAvailability">حالة التوفر</label>
+                                <select id="developer-project-availability">
+                                    <option value="available" data-i18n="developerAvailable">متاح</option>
+                                    <option value="reserved" data-i18n="developerReserved">محجوز</option>
+                                    <option value="sold" data-i18n="developerSold">مباع / غير متاح</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button class="primary-button" type="submit" data-i18n="developerProjectSave">حفظ المشروع</button>
+                    </form>
+                </details>
+                <p id="developer-project-status" class="v7-status" role="status" aria-live="polite"></p>
+                <datalist id="developer-project-options"></datalist>
+                <div id="developer-project-list" class="v7-grid" aria-live="polite"></div>
+                <div class="broker-credential-card">
+                    <h4 data-i18n="brokerCredentialHeading">بطاقة بيانات اعتماد الوسيط</h4>
+                    <p class="muted" data-i18n="brokerCredentialNotice">أدخل بياناتك بنفسك. لا تتحقق المنصة من رخصة فال ولا تمنح اعتماداً رسمياً.</p>
+                    <form id="broker-credential-form">
+                        <div class="grid-two">
+                            <div><label for="broker-credential-name" data-i18n="brokerCredentialName">اسم الوسيط</label><input id="broker-credential-name" maxlength="120" required></div>
+                            <div><label for="broker-credential-license" data-i18n="brokerCredentialLicense">رقم رخصة فال</label><input id="broker-credential-license" maxlength="60" required></div>
+                            <div><label for="broker-credential-company" data-i18n="brokerCredentialCompany">اسم المنشأة (اختياري)</label><input id="broker-credential-company" maxlength="160"></div>
+                            <div><label for="broker-credential-phone" data-i18n="brokerCredentialPhone">هاتف التواصل (اختياري)</label><input id="broker-credential-phone" type="tel" inputmode="tel" maxlength="30"></div>
+                        </div>
+                        <button class="secondary-button" type="submit" data-i18n="brokerCredentialSave">حفظ بيانات البطاقة</button>
+                    </form>
+                    <button class="secondary-button" id="broker-credential-share" type="button" data-i18n="brokerCredentialShare">🪪 مشاركة بطاقة اعتماد الوسيط (رخصة فال)</button>
+                    <p id="broker-credential-status" class="v7-status" role="status" aria-live="polite"></p>
+                </div>
+                <section aria-labelledby="qualified-leads-heading">
+                    <h4 id="qualified-leads-heading" data-i18n="qualifiedLeadsHeading">سجل العملاء المؤهلين وحفظ حق الوسيط (365 يوماً)</h4>
+                    <p class="muted" data-i18n="qualifiedLeadsNotice">السجل محلي وغير موثق خادمياً؛ مدة 365 يوماً تذكير تنظيمي فقط ولا تثبت حقاً قانونياً. لا تحفظ بيانات عميل على جهاز مشترك.</p>
+                    <div class="v7-grid" id="qualified-lead-stats">
+                        <article class="v7-stat"><strong data-i18n="qualifiedLeadTotal">إجمالي العملاء</strong><p id="qualified-lead-total">0</p></article>
+                        <article class="v7-stat"><strong data-i18n="qualifiedLeadCount">مؤهل</strong><p id="qualified-lead-qualified">0</p></article>
+                        <article class="v7-stat"><strong data-i18n="qualifiedLeadFollowupCount">التواصل الأولي / قيد المتابعة</strong><p id="qualified-lead-followup">0</p></article>
+                        <article class="v7-stat"><strong data-i18n="qualifiedLeadUnqualifiedCount">غير مؤهل</strong><p id="qualified-lead-unqualified">0</p></article>
+                    </div>
+                    <details>
+                        <summary data-i18n="qualifiedLeadAdd">+ إضافة عميل</summary>
+                        <form id="qualified-lead-form">
+                            <div class="grid-two">
+                                <div><label for="qualified-lead-name" data-i18n="qualifiedLeadName">اسم العميل</label><input id="qualified-lead-name" maxlength="120" required></div>
+                                <div><label for="qualified-lead-phone" data-i18n="qualifiedLeadPhone">الجوال</label><input id="qualified-lead-phone" type="tel" inputmode="tel" maxlength="30" required></div>
+                                <div><label for="qualified-lead-project" data-i18n="qualifiedLeadProject">المشروع</label><input id="qualified-lead-project" list="developer-project-options" maxlength="160" required></div>
+                                <div><label for="qualified-lead-interest" data-i18n="qualifiedLeadInterest">نسبة الاهتمام (%)</label><input id="qualified-lead-interest" type="number" min="0" max="100" step="1" value="0" required></div>
+                                <div><label for="qualified-lead-state" data-i18n="qualifiedLeadStatus">حالة العميل</label>
+                                    <select id="qualified-lead-state">
+                                        <option value="qualified" data-i18n="qualifiedLeadStatusQualified">مؤهل</option>
+                                        <option value="followup" data-i18n="qualifiedLeadStatusFollowup">قيد المتابعة</option>
+                                        <option value="unqualified" data-i18n="qualifiedLeadStatusUnqualified">غير مؤهل</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <button class="primary-button" type="submit" data-i18n="qualifiedLeadSave">حفظ العميل</button>
+                        </form>
+                    </details>
+                    <div id="qualified-lead-list" class="v7-grid" aria-live="polite"></div>
+                    <p id="qualified-lead-status" class="v7-status" role="status" aria-live="polite"></p>
+                </section>
+            </section>
             <div class="locked-badge" id="office-match-banner" role="status" aria-live="polite">
                 أحدث الطلبات المطابقة: جارٍ تحميل السجلات...
                 <a href="#market-section">توجه</a>
@@ -1745,28 +1904,36 @@
         </section>
 
         <section class="section-box v7-section" id="poster-generator" aria-labelledby="poster-heading">
-            <h2 id="poster-heading">مولّد بوستر «عقار صيدة»</h2>
-            <p class="muted">أنشئ نصاً تسويقياً قابلاً للمراجعة؛ البيانات لا تُنشر تلقائياً.</p>
+            <h2 id="poster-heading" data-i18n="posterHeading">🎉 مولّد بوستر «مبروك الحجز / إتمام الصفقة»</h2>
+            <p class="muted" data-i18n="posterIntro">أنشئ نصاً تسويقياً قابلاً للمراجعة؛ البيانات لا تُنشر تلقائياً.</p>
             <form id="poster-form">
                 <div class="grid-two">
-                    <div><label for="poster-title">عنوان العقار</label><input id="poster-title" maxlength="160" required></div>
-                    <div><label for="poster-city">المدينة</label><input id="poster-city" list="saudi-location-options" maxlength="100" required></div>
-                    <div><label for="poster-plan">المخطط</label><input id="poster-plan" maxlength="100"></div>
-                    <div><label for="poster-block">البلوك</label><input id="poster-block" maxlength="60"></div>
-                    <div><label for="poster-plot">رقم القطعة</label><input id="poster-plot" maxlength="60"></div>
-                    <div><label for="poster-area">المساحة (م²)</label><input id="poster-area" type="number" min="0" step="0.01"></div>
-                    <div><label for="poster-use">الاستخدام</label><input id="poster-use" maxlength="100"></div>
-                    <div><label for="poster-bid">آخر سومة (ريال)</label><input id="poster-bid" type="number" min="0" step="0.01"></div>
-                    <div><label for="poster-owner-price">حد المالك المطلوب (ريال)</label><input id="poster-owner-price" type="number" min="0" step="0.01"></div>
+                    <div><label for="poster-kind" data-i18n="posterKindLabel">نوع البوستر</label><select id="poster-kind"><option value="booking" data-i18n="posterBooking">مبروك الحجز</option><option value="completed" data-i18n="posterCompleted">مبروك إتمام الصفقة</option><option value="listing" data-i18n="posterListing">عرض عقار</option></select></div>
+                    <div><label for="poster-broker-name" data-i18n="posterBrokerName">اسم الوسيط</label><input id="poster-broker-name" maxlength="120" required></div>
+                    <div><label for="poster-project-name" data-i18n="posterProjectName">اسم المشروع / العقار</label><input id="poster-project-name" maxlength="160" required></div>
+                    <div data-poster-listing-field hidden><label for="poster-title" data-i18n="posterPropertyTitle">عنوان العقار (اختياري)</label><input id="poster-title" maxlength="160"></div>
+                    <div data-poster-listing-field hidden><label for="poster-city" data-i18n="posterCity">المدينة</label><input id="poster-city" list="saudi-location-options" maxlength="100"></div>
+                    <div data-poster-listing-field hidden><label for="poster-plan" data-i18n="posterPlan">المخطط</label><input id="poster-plan" maxlength="100"></div>
+                    <div data-poster-listing-field hidden><label for="poster-block" data-i18n="posterBlock">البلوك</label><input id="poster-block" maxlength="60"></div>
+                    <div data-poster-listing-field hidden><label for="poster-plot" data-i18n="posterPlot">رقم القطعة</label><input id="poster-plot" maxlength="60"></div>
+                    <div data-poster-listing-field hidden><label for="poster-area"><span data-i18n="posterArea">المساحة</span> (m²)</label><input id="poster-area" type="number" min="0" step="0.01"></div>
+                    <div data-poster-listing-field hidden><label for="poster-use" data-i18n="posterUse">الاستخدام</label><input id="poster-use" maxlength="100"></div>
+                    <div data-poster-listing-field hidden><label for="poster-bid" data-i18n="posterLastBid">آخر سومة</label><input id="poster-bid" type="number" min="0" step="0.01"></div>
+                    <div data-poster-listing-field hidden><label for="poster-owner-price" data-i18n="posterOwnerPrice">حد المالك المطلوب</label><input id="poster-owner-price" type="number" min="0" step="0.01"></div>
                 </div>
-                <button class="primary-button" type="submit">إنشاء البوستر</button>
+                <button class="primary-button" type="submit" data-i18n="posterCreate">إنشاء البوستر</button>
             </form>
-            <label for="poster-preview">معاينة النص</label>
+            <article id="poster-artwork" class="celebration-poster" aria-live="polite" hidden>
+                <h3 id="poster-artwork-headline"></h3>
+                <p id="poster-artwork-project"></p>
+                <p id="poster-artwork-broker"></p>
+            </article>
+            <label for="poster-preview" data-i18n="posterPreviewLabel">معاينة النص القابل للنسخ</label>
             <textarea id="poster-preview" rows="8" maxlength="3000" readonly></textarea>
             <div class="v7-actions">
-                <button class="secondary-button" id="poster-copy" type="button">نسخ</button>
-                <button class="secondary-button" id="poster-print" type="button">طباعة</button>
-                <button class="secondary-button" id="poster-share" type="button">مشاركة</button>
+                <button class="secondary-button" id="poster-copy" type="button" data-i18n="posterCopy">نسخ</button>
+                <button class="secondary-button" id="poster-print" type="button" data-i18n="posterPrint">طباعة</button>
+                <button class="secondary-button" id="poster-share" type="button" data-i18n="posterShare">مشاركة</button>
             </div>
             <p id="poster-status" class="v7-status" role="status" aria-live="polite"></p>
         </section>

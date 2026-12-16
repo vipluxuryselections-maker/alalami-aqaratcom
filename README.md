@@ -51,6 +51,19 @@ signaling/chat only between sockets holding the room invite. The media stream
 is peer-to-peer, is not recorded by this server, and may need a TURN service on
 restricted networks. For multi-instance deployments, use shared room/session
 storage and configure TURN before relying on live calls.
+Live-room chat is held in server memory only (up to 500 messages per room) and
+expires with the two-hour room. Optional call recording requires consent from
+every connected participant; joining/leaving or any participant stopping ends
+the session. Each browser mixes and downloads its own WebM locally; recording
+files are never uploaded. Chat exports are also downloaded locally.
+
+The listing form can request browser geolocation after the user's permission;
+the coordinates and Google Maps link are shown for review, and the coordinates
+are sent with the listing only when it is submitted. The optional WebAuthn
+control uses a device-bound credential to hide selected sections in the current browser.
+This is only a local display restriction: it does not encrypt data or replace
+server-side authentication/authorization, and it can be bypassed by someone
+with access to the browser's storage or developer tools.
 
 `GET /api/platform/info` returns platform contact, social, and bank settings;
 these default to empty values until verified details are configured.

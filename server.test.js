@@ -137,6 +137,52 @@ test('V10 page book and smart notification controls are present and wired withou
   assert.doesNotMatch(page, /<script>[\s\S]*<\/script>/);
 });
 
+test('live call recording and chat export require room consent and stay local', () => {
+  const page = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+  const script = fs.readFileSync(path.join(__dirname, 'public', 'app.js'), 'utf8');
+  const serverSource = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
+  const ids = [...page.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
+
+  for (const id of [
+    'live-recording-banner',
+    'live-recording-consent',
+    'live-recording-stop',
+    'live-chat-export',
+    'connection-chat-export',
+  ]) {
+    assert.ok(ids.includes(id), `Missing privacy/location control: ${id}`);
+  }
+  assert.match(page, /يتم تسجيل هذه الجلسة بموافقة الأطراف/);
+  assert.match(serverSource, /participants\.every\(\(participantId\)/);
+  assert.match(serverSource, /liveRoom\.messages\.length > 500/);
+  assert.match(serverSource, /live_recording_stopped/);
+  assert.match(script, /new MediaRecorder\(outputStream, recorderOptions\)/);
+  assert.match(script, /AlAlami-Meeting-/);
+  assert.match(script, /AlAlami-Chat-/);
+});
+
+test('GPS capture and local WebAuthn controls are available without overstating protection', () => {
+  const page = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+  const script = fs.readFileSync(path.join(__dirname, 'public', 'app.js'), 'utf8');
+  const manifest = fs.readFileSync(
+    path.join(__dirname, 'android', 'app', 'src', 'main', 'AndroidManifest.xml'),
+    'utf8',
+  );
+  const ids = [...page.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
+
+  for (const id of ['listing-use-gps', 'listing-gps-status']) {
+    assert.ok(ids.includes(id), `Missing location control: ${id}`);
+  }
+  assert.match(page, /لا يشفّر البيانات ولا يحل محل تسجيل دخول/);
+  assert.match(script, /navigator\.credentials\.create/);
+  assert.match(script, /navigator\.credentials\.get/);
+  assert.match(script, /https:\/\/www\.google\.com\/maps\?q=/);
+  assert.match(manifest, /android\.permission\.ACCESS_FINE_LOCATION/);
+  assert.match(manifest, /android\.permission\.USE_BIOMETRIC/);
+  assert.match(manifest, /android\.hardware\.location\.gps" android:required="false"/);
+  assert.match(manifest, /android\.hardware\.fingerprint" android:required="false"/);
+});
+
 before(async () => {
   server = httpServer;
   server.listen(0);

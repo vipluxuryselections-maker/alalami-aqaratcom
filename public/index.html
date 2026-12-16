@@ -1202,7 +1202,8 @@
                     <div>
                         <label for="listing-location-search">بحث فوري عن موقع:</label>
                         <input id="listing-location-search" type="search" list="saudi-location-options" autocomplete="off" placeholder="اكتب المنطقة أو المحافظة أو المدينة">
-                        <button class="tool-button" id="listing-use-gps" type="button">استخدام موقعي الحالي (بعد الإذن)</button>
+                        <button class="tool-button" id="listing-use-gps" type="button">📍 التقط إحداثيات الموقع بالـ GPS</button>
+                        <p id="listing-gps-status" class="v7-status" role="status" aria-live="polite"></p>
                     </div>
                     <div>
                         <label for="listing-path">مسار الإضافة:</label>
@@ -1667,6 +1668,12 @@
                     <button class="secondary-button" type="button" disabled>إدارة حساب المنشأة غير متاحة بعد</button>
                 </div>
             </div>
+            <section class="section-box" aria-labelledby="account-biometric-heading">
+                <h3 id="account-biometric-heading">حماية المكتب والصفقات محلياً</h3>
+                <p class="footnote">يستخدم هذا القفل تحقق الجهاز عبر WebAuthn لتقييد عرض الأقسام على هذا المتصفح فقط. لا يشفّر البيانات ولا يحل محل تسجيل دخول أو صلاحيات خادمية، ويمكن تجاوزه بمسح بيانات المتصفح.</p>
+                <button class="secondary-button" data-biometric-lock type="button">🔐 قفل المكتب والصفقات بالبصمة (WebAuthn / Biometric)</button>
+                <p id="biometric-lock-status" class="v7-status" role="status" aria-live="polite"></p>
+            </section>
             <details class="advanced-drawer">
                 <summary>⚙️ خيارات وأدوات متقدمة</summary>
             <h3>الاشتراكات والباقات</h3>
@@ -1763,6 +1770,8 @@
         <section class="section-box v7-section" id="office-dashboard" aria-labelledby="office-dashboard-heading">
             <p class="eyebrow">OFFICE &amp; LEDGER</p>
             <h2 id="office-dashboard-heading" data-i18n="officeHeading">إدارة المكتب والدفتر</h2>
+            <button class="secondary-button" data-biometric-lock type="button">🔐 قفل المكتب والصفقات بالبصمة (WebAuthn / Biometric)</button>
+            <p id="office-biometric-lock-status" class="v7-status" role="status" aria-live="polite"></p>
             <div class="v7-grid">
                 <article class="v7-card">
                     <h3 data-i18n="officeIdentity">هوية الوسيط / المنشأة</h3>

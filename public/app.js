@@ -1003,6 +1003,8 @@ async function submitListing(event) {
     listingText.value = '';
     document.getElementById('listing-latitude').value = '';
     document.getElementById('listing-longitude').value = '';
+    document.getElementById('listing-gps-status').textContent = '';
+    document.getElementById('listing-gps-status').dataset.state = '';
     mapPreview.replaceChildren();
     mapPreview.hidden = true;
     updateListingCategories();
@@ -3712,6 +3714,176 @@ function writeV7Storage(key, value) {
   }
 }
 
+const biometricStorageKey = 'aqarat-v13-biometric-credential';
+const biometricProtectedSectionIds = [
+  'connection-center',
+  'deal-room',
+  'office-dashboard',
+  'office-ledger',
+  'task-manager',
+  'smart-agenda',
+];
+let biometricSectionsLocked = false;
+
+function bytesToBase64Url(bytes) {
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function base64UrlToBytes(value) {
+  const base64 = value.replace(/-/g, '+').replace(/_/g, '/');
+  const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
+  const binary = atob(padded);
+  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+}
+
+function updateBiometricLockUI(message = '') {
+  const config = readV7Storage(biometricStorageKey, null);
+  const enrolled = typeof config?.credentialId === 'string';
+  for (const button of document.querySelectorAll('[data-biometric-lock]')) {
+    button.textContent = !enrolled
+      ? '🔐 قفل المكتب والصفقات بالبصمة (WebAuthn / Biometric)'
+      : biometricSectionsLocked
+        ? '🔓 فتح المكتب والصفقات بالبصمة'
+        : '🔐 قفل المكتب والصفقات الآن';
+  }
+  for (const id of ['biometric-lock-status', 'office-biometric-lock-status']) {
+    const status = document.getElementById(id);
+    if (!status) continue;
+    status.textContent = message || (enrolled
+      ? biometricSectionsLocked
+        ? 'الأقسام محجوبة محلياً؛ استخدم بيانات اعتماد هذا الجهاز لفتحها.'
+        : 'القفل المحلي مفعّل؛ اضغط لإعادة حجب الأقسام.'
+      : 'لم يتم إعداد اعتماد WebAuthn محلي على هذا الجهاز.');
+    status.dataset.state = message
+      ? 'pending'
+      : enrolled
+        ? biometricSectionsLocked ? 'error' : 'success'
+        : '';
+  }
+}
+
+function setBiometricSectionsLocked(locked) {
+  biometricSectionsLocked = locked;
+  for (const id of biometricProtectedSectionIds) {
+    const section = document.getElementById(id);
+    if (!section) continue;
+    if (locked) {
+      if (!Object.prototype.hasOwnProperty.call(section.dataset, 'biometricPreviousHidden')) {
+        section.dataset.biometricPreviousHidden = String(section.hidden);
+      }
+      section.hidden = true;
+    } else if (Object.prototype.hasOwnProperty.call(section.dataset, 'biometricPreviousHidden')) {
+      section.hidden = section.dataset.biometricPreviousHidden === 'true';
+      delete section.dataset.biometricPreviousHidden;
+    }
+  }
+  updateBiometricLockUI();
+}
+
+function createBiometricRandomBytes(length) {
+  const bytes = new Uint8Array(length);
+  window.crypto.getRandomValues(bytes);
+  return bytes;
+}
+
+async function enrollBiometricCredential() {
+  if (
+    !window.isSecureContext ||
+    !window.PublicKeyCredential ||
+    !navigator.credentials?.create
+  ) {
+    throw new Error('يلزم متصفح آمن يدعم WebAuthn ومصادقة الجهاز.');
+  }
+  const credential = await navigator.credentials.create({
+    publicKey: {
+      challenge: createBiometricRandomBytes(32),
+      rp: { name: 'AlAlami Aqarat', id: window.location.hostname },
+      user: {
+        id: createBiometricRandomBytes(16),
+        name: 'local-device-user',
+        displayName: 'مستخدم الجهاز المحلي',
+      },
+      pubKeyCredParams: [
+        { type: 'public-key', alg: -7 },
+        { type: 'public-key', alg: -257 },
+      ],
+      authenticatorSelection: {
+        authenticatorAttachment: 'platform',
+        residentKey: 'discouraged',
+        userVerification: 'required',
+      },
+      timeout: 60000,
+      attestation: 'none',
+    },
+  });
+  if (!credential) throw new Error('لم يُنشئ الجهاز اعتماد WebAuthn.');
+  if (!writeV7Storage(
+    biometricStorageKey,
+    { credentialId: bytesToBase64Url(new Uint8Array(credential.rawId)) },
+  )) {
+    throw new Error('تعذر حفظ معرّف الاعتماد محلياً في هذا المتصفح.');
+  }
+}
+
+async function verifyBiometricCredential() {
+  const config = readV7Storage(biometricStorageKey, null);
+  if (
+    typeof config?.credentialId !== 'string' ||
+    !window.isSecureContext ||
+    !window.PublicKeyCredential ||
+    !navigator.credentials?.get
+  ) {
+    throw new Error('إعداد WebAuthn غير متاح أو لم يُسجّل على هذا الجهاز.');
+  }
+  const credential = await navigator.credentials.get({
+    publicKey: {
+      challenge: createBiometricRandomBytes(32),
+      allowCredentials: [{
+        type: 'public-key',
+        id: base64UrlToBytes(config.credentialId),
+      }],
+      userVerification: 'required',
+      timeout: 60000,
+    },
+  });
+  if (!credential) throw new Error('لم تكتمل مصادقة الجهاز.');
+}
+
+async function toggleBiometricLock() {
+  const config = readV7Storage(biometricStorageKey, null);
+  try {
+    if (typeof config?.credentialId !== 'string') {
+      await enrollBiometricCredential();
+      setBiometricSectionsLocked(true);
+      updateBiometricLockUI('تم إعداد الاعتماد؛ أُقفلت الأقسام محلياً. استخدم الزر في الحساب لفتحها.');
+      return;
+    }
+    if (!biometricSectionsLocked) {
+      setBiometricSectionsLocked(true);
+      return;
+    }
+    await verifyBiometricCredential();
+    setBiometricSectionsLocked(false);
+    updateBiometricLockUI('تم التحقق من الجهاز وفتح الأقسام لهذا المتصفح.');
+  } catch (error) {
+    console.warn('Local WebAuthn verification did not complete:', error);
+    updateBiometricLockUI(
+      error instanceof Error ? `لم يتغير القفل: ${error.message}` : 'لم تكتمل مصادقة الجهاز؛ بقيت الأقسام مقفلة.',
+    );
+  }
+}
+
+function initializeBiometricLock() {
+  const config = readV7Storage(biometricStorageKey, null);
+  if (typeof config?.credentialId === 'string') setBiometricSectionsLocked(true);
+  for (const button of document.querySelectorAll('[data-biometric-lock]')) {
+    button.addEventListener('click', toggleBiometricLock);
+  }
+  updateBiometricLockUI();
+}
+
 function playSmartAlertTone() {
   if (readV7Storage(v7StorageKeys.notificationSettings, false) !== true) return;
   const AudioContextType = window.AudioContext || window.webkitAudioContext;
@@ -5751,13 +5923,13 @@ marketLocationSelect.addEventListener('input', () => {
   renderLedgerListings();
 });
 document.getElementById('listing-use-gps').addEventListener('click', () => {
-  const status = listingStatus;
+  const status = document.getElementById('listing-gps-status');
   if (!navigator.geolocation) {
     status.textContent = 'تحديد الموقع الجغرافي غير مدعوم في هذا المتصفح.';
     status.dataset.state = 'error';
     return;
   }
-  status.textContent = 'سيطلب المتصفح إذنك للوصول إلى موقع الجهاز الحالي.';
+  status.textContent = 'سيطلب المتصفح إذنك للوصول إلى موقع الجهاز الحالي؛ لا تُرسل الإحداثيات قبل حفظ الإعلان.';
   status.dataset.state = 'pending';
   navigator.geolocation.getCurrentPosition(
     ({ coords }) => {
@@ -5765,7 +5937,17 @@ document.getElementById('listing-use-gps').addEventListener('click', () => {
       document.getElementById('listing-longitude').value = String(coords.longitude);
       document.getElementById('listing-location').value =
         `موقع يحدده المستخدم (${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)})`;
-      status.textContent = 'تم إدراج إحداثيات موقعك الحالي بعد موافقتك. راجعها قبل الحفظ.';
+      const mapLink = document.createElement('a');
+      mapLink.href = `https://www.google.com/maps?q=${encodeURIComponent(`${coords.latitude},${coords.longitude}`)}`;
+      mapLink.target = '_blank';
+      mapLink.rel = 'noopener noreferrer';
+      mapLink.textContent = `فتح موقع الإحداثيات (${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}) في خرائط Google`;
+      mapPreview.replaceChildren(mapLink);
+      mapPreview.hidden = false;
+      const accuracy = Number.isFinite(coords.accuracy)
+        ? ` دقة تقديرية ±${Math.round(coords.accuracy)}م.`
+        : '';
+      status.textContent = `تم إدراج الإحداثيات بعد موافقتك.${accuracy} راجع الموقع قبل حفظ الإعلان.`;
       status.dataset.state = 'success';
     },
     (error) => {
@@ -9176,4 +9358,5 @@ initializeAgenda();
 initializeV8Contacts();
 initializeAmountWords();
 initializeV8Languages();
+initializeBiometricLock();
 loadServerDealSharePolicy();

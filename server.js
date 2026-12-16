@@ -1075,6 +1075,43 @@ io.use((socket, next) => {
   next();
 });
 
+function getLiveRecordingSnapshot(roomId, room) {
+  const roomName = `live_room_${roomId}`;
+  const participants = [...(io.sockets.adapter.rooms.get(roomName) || [])];
+  const recording = room.recording;
+  return {
+    state: recording?.state || 'idle',
+    participantCount: participants.length,
+    consentingCount: recording?.consents.size || 0,
+    consentedSocketIds: recording ? [...recording.consents] : [],
+    recordingId: recording?.id || null,
+    startedAt: recording?.startedAt || null,
+  };
+}
+
+function emitLiveRecordingState(roomId, room) {
+  io.to(`live_room_${roomId}`).emit(
+    'live_recording_state',
+    getLiveRecordingSnapshot(roomId, room),
+  );
+}
+
+function stopLiveRoomRecording(roomId, reason, save = true) {
+  const room = liveRooms.get(roomId);
+  if (!room?.recording) return false;
+
+  const { id: recordingId, state } = room.recording;
+  room.recording = null;
+  const roomName = `live_room_${roomId}`;
+  io.to(roomName).emit('live_recording_stopped', {
+    recordingId,
+    reason,
+    save: save && state === 'recording',
+  });
+  emitLiveRecordingState(roomId, room);
+  return true;
+}
+
 io.on('connection', (socket) => {
   if (socket.data.isDeveloper) socket.join('super_developer');
   if (socket.data.dealDialogRoomCode) {
@@ -1107,11 +1144,132 @@ io.on('connection', (socket) => {
   });
   if (socket.data.liveRoomId) {
     const room = `live_room_${socket.data.liveRoomId}`;
+    const liveRoom = liveRooms.get(socket.data.liveRoomId);
     const existingPeers = [...(io.sockets.adapter.rooms.get(room) || [])];
     socket.join(room);
     socket.emit('live_peers', existingPeers);
+    if (liveRoom?.recording?.state === 'recording') {
+      stopLiveRoomRecording(
+        socket.data.liveRoomId,
+        'انضم مشارك جديد؛ أُوقف التسجيل لطلب موافقة الجميع مجدداً.',
+      );
+    }
+    if (liveRoom) {
+      socket.emit('live_chat_history', liveRoom.messages.slice());
+      socket.emit('live_recording_state', getLiveRecordingSnapshot(socket.data.liveRoomId, liveRoom));
+      emitLiveRecordingState(socket.data.liveRoomId, liveRoom);
+    }
     socket.to(room).emit('live_peer_joined', { socketId: socket.id });
   }
+
+  socket.on('live_recording_consent', (data) => {
+    const roomId = socket.data.liveRoomId;
+    const room = liveRooms.get(roomId);
+    const roomName = `live_room_${roomId}`;
+    if (
+      !roomId ||
+      !room ||
+      room.expiresAt <= Date.now() ||
+      !socket.rooms.has(roomName) ||
+      typeof data?.consent !== 'boolean'
+    ) {
+      socket.emit('realtime_error', {
+        event: 'live_recording_consent',
+        message: 'تعذر تسجيل موافقتك؛ تحقق من اتصالك بغرفة صالحة.',
+      });
+      return;
+    }
+
+    if (!room.recording && data.consent) {
+      room.recording = {
+        id: crypto.randomBytes(16).toString('hex'),
+        state: 'pending',
+        consents: new Set(),
+        startedAt: null,
+      };
+    }
+    if (!room.recording) {
+      emitLiveRecordingState(roomId, room);
+      return;
+    }
+    if (room.recording.state === 'recording') {
+      if (!data.consent) {
+        stopLiveRoomRecording(
+          roomId,
+          'سحب أحد المشاركين موافقته؛ أُوقف التسجيل للجميع.',
+        );
+      }
+      return;
+    }
+
+    if (data.consent) room.recording.consents.add(socket.id);
+    else room.recording.consents.delete(socket.id);
+
+    const participants = [...(io.sockets.adapter.rooms.get(roomName) || [])];
+    if (
+      participants.length >= 2 &&
+      participants.every((participantId) =>
+        room.recording.consents.has(participantId),
+      )
+    ) {
+      room.recording.state = 'recording';
+      room.recording.startedAt = new Date().toISOString();
+    }
+    emitLiveRecordingState(roomId, room);
+  });
+
+  socket.on('live_recording_stop', (data) => {
+    const roomId = socket.data.liveRoomId;
+    const room = liveRooms.get(roomId);
+    if (
+      !roomId ||
+      !room ||
+      !socket.rooms.has(`live_room_${roomId}`) ||
+      (room.recording && data?.recordingId !== room.recording.id)
+    ) {
+      socket.emit('realtime_error', {
+        event: 'live_recording_stop',
+        message: 'تعذر إيقاف التسجيل؛ لم تعد الجلسة صالحة.',
+      });
+      return;
+    }
+    stopLiveRoomRecording(
+      roomId,
+      'أوقف أحد المشاركين التسجيل.',
+    );
+  });
+
+  socket.on('live_recording_client_error', () => {
+    const roomId = socket.data.liveRoomId;
+    if (
+      !roomId ||
+      !liveRooms.has(roomId) ||
+      !socket.rooms.has(`live_room_${roomId}`)
+    ) return;
+    stopLiveRoomRecording(
+      roomId,
+      'تعذر بدء التسجيل على أحد الأجهزة؛ أُوقف التسجيل للجميع.',
+    );
+  });
+
+  socket.on('disconnect', () => {
+    const roomId = socket.data.liveRoomId;
+    const room = roomId ? liveRooms.get(roomId) : null;
+    if (!roomId || !room) return;
+
+    if (room.recording?.state === 'recording') {
+      stopLiveRoomRecording(
+        roomId,
+        'انقطع اتصال أحد المشاركين؛ أُوقف التسجيل للجميع.',
+      );
+    } else if (room.recording) {
+      room.recording.consents.delete(socket.id);
+      emitLiveRecordingState(roomId, room);
+    }
+    socket.to(`live_room_${roomId}`).emit('live_peer_left', {
+      socketId: socket.id,
+    });
+  });
 
   socket.on('start_realtime_stream', (data) => {
     const propertyId = data?.propertyId;
@@ -1161,11 +1319,17 @@ io.on('connection', (socket) => {
       return;
     }
 
-    io.to(room).emit('live_chat_received', {
+    const message = {
       propertyId,
       sender: senderName,
       text: messageText,
-    });
+      sentAt: new Date().toISOString(),
+    };
+    if (liveRoom) {
+      liveRoom.messages.push(message);
+      if (liveRoom.messages.length > 500) liveRoom.messages.shift();
+    }
+    io.to(room).emit('live_chat_received', message);
   });
 
   socket.on('live_signal', (data) => {
@@ -1485,6 +1649,7 @@ app.post('/api/live/rooms', (req, res) => {
   for (const [roomId, room] of liveRooms) {
     if (room.expiresAt <= now) {
       clearTimeout(room.expirationTimer);
+      stopLiveRoomRecording(roomId, 'انتهت صلاحية غرفة المعاينة.');
       io.in(`live_room_${roomId}`).disconnectSockets(true);
       liveRooms.delete(roomId);
     }
@@ -1500,11 +1665,17 @@ app.post('/api/live/rooms', (req, res) => {
   const roomId = crypto.randomBytes(32).toString('hex');
   const expiresAt = now + liveRoomLifetimeMs;
   const expirationTimer = setTimeout(() => {
+    stopLiveRoomRecording(roomId, 'انتهت صلاحية غرفة المعاينة.');
     io.in(`live_room_${roomId}`).disconnectSockets(true);
     liveRooms.delete(roomId);
   }, liveRoomLifetimeMs);
   expirationTimer.unref();
-  liveRooms.set(roomId, { expiresAt, expirationTimer });
+  liveRooms.set(roomId, {
+    expiresAt,
+    expirationTimer,
+    messages: [],
+    recording: null,
+  });
   res.status(201).json({
     success: true,
     roomId,

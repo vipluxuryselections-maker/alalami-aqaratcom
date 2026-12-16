@@ -501,6 +501,19 @@
             background: #1e3a8a;
         }
         .v7-status { min-height: 24px; color: #a7f3d0; }
+        .live-recording-banner {
+            position: sticky;
+            z-index: 20;
+            top: 8px;
+            padding: 12px;
+            border: 2px solid #ef4444;
+            border-radius: 10px;
+            background: #7f1d1d;
+            color: #fff;
+            font-weight: 900;
+            text-align: center;
+            box-shadow: 0 8px 24px rgb(127 29 29 / 55%);
+        }
         .v7-chart { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: end; gap: 8px; min-height: 150px; }
         .v7-chart-month { display: flex; height: 140px; flex-direction: column; justify-content: flex-end; gap: 5px; text-align: center; font-size: 11px; }
         .v7-chart-bar { min-height: 3px; border-radius: 6px 6px 0 0; background: linear-gradient(#60a5fa, #1d4ed8); }
@@ -749,6 +762,7 @@
                     <textarea id="connection-dialog-details" rows="5" maxlength="5000" data-i18n-placeholder="connectionDetailsPlaceholder" placeholder="اكتب تفاصيل الأصل والشروط والمعلومات التي وافق الأطراف على تداولها."></textarea>
                     <h4>سجل الحوار والتفاوض</h4>
                     <div id="connection-chat-log" class="connection-chat-log" role="log" aria-live="polite" aria-relevant="additions text" aria-label="سجل الحوار"></div>
+                    <button class="tool-button" id="connection-chat-export" type="button">💾 حفظ وتصدير المحادثة</button>
                     <form id="connection-message-form">
                         <div class="grid-two">
                             <div>
@@ -1128,7 +1142,7 @@
 
         <section class="section-box" id="live-section" aria-labelledby="live-heading">
             <h2 id="live-heading">معاينة العقار مباشرة والاجتماعات</h2>
-            <p class="muted">بث الفيديو مشفّر بين الطرفين عبر WebRTC ولا يُسجّل في الخادم. يستخدم الاتصال STUN عاماً؛ قد يظهر عنوان الشبكة للطرفين بحسب المتصفح، وقد يلزم TURN في بعض الشبكات. رابط الغرفة سري ومؤقت وينتهي بعد ساعتين.</p>
+            <p class="muted">بث الفيديو مشفّر بين الطرفين عبر WebRTC ولا يُسجّل في الخادم. التسجيل اختياري ولا يبدأ إلا بعد موافقة جميع المشاركين؛ تُنزّل نسخة WebM محلياً ولا تُرفع. تُحفظ رسائل الغرفة مؤقتاً في ذاكرة الخادم (آخر 500 رسالة) حتى انتهاء الغرفة بعد ساعتين. يستخدم الاتصال STUN عاماً؛ قد يظهر عنوان الشبكة للطرفين بحسب المتصفح، وقد يلزم TURN في بعض الشبكات.</p>
             <div class="grid-two">
                 <button class="primary-button" id="live-create-room" type="button">إنشاء رابط معاينة حية</button>
                 <div>
@@ -1144,11 +1158,17 @@
                     <input id="live-invite-link" readonly>
                     <button class="secondary-button" id="live-copy-link" type="button">نسخ رابط الدعوة</button>
                 </div>
+                <p id="live-recording-banner" class="live-recording-banner" role="alert" aria-live="assertive" hidden>🔴 يتم تسجيل هذه الجلسة بموافقة الأطراف</p>
+                <p id="live-recording-status" class="v7-status" role="status" aria-live="polite"></p>
                 <div class="live-video-grid">
                     <video id="live-local-video" autoplay muted playsinline aria-label="معاينة الكاميرا المحلية"></video>
                     <video id="live-remote-video" autoplay playsinline aria-label="بث الطرف الآخر"></video>
                 </div>
                 <button class="primary-button" id="live-start-camera" type="button">تشغيل الكاميرا والميكروفون</button>
+                <div class="market-tabs" role="group" aria-label="تسجيل المكالمة بموافقة المشاركين">
+                    <button class="secondary-button" id="live-recording-consent" type="button" disabled>🔴 بدء تسجيل المكالمة (بموافقة الأطراف)</button>
+                    <button class="tool-button" id="live-recording-stop" type="button" disabled>⏹️ إيقاف وحفظ التسجيل</button>
+                </div>
                 <button class="tool-button" id="live-leave-room" type="button">إنهاء الاتصال</button>
                 <form id="live-chat-form">
                     <div class="grid-two">
@@ -1158,6 +1178,7 @@
                     <button class="secondary-button" type="submit">إرسال الرسالة</button>
                 </form>
                 <div id="live-chat-log" class="chat-messages" role="log" aria-live="polite"></div>
+                <button class="tool-button" id="live-chat-export" type="button">💾 حفظ وتصدير المحادثة</button>
                 <div class="market-tabs" aria-label="بدء اجتماع عبر مزود خارجي">
                     <a class="tool-button" href="https://meet.google.com/new" target="_blank" rel="noopener noreferrer">فتح Google Meet</a>
                     <a class="tool-button" href="https://zoom.us/start/videomeeting" target="_blank" rel="noopener noreferrer">فتح Zoom</a>

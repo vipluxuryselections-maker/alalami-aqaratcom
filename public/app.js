@@ -84,6 +84,16 @@ let apiHealthChecked = false;
 let statusSocketConnected = false;
 let statusSocketChecked = false;
 let liveLocalStream = null;
+let liveRemoteStream = null;
+let liveChatMessages = [];
+let liveRecordingSession = null;
+let liveRecordingSnapshot = {
+  state: 'idle',
+  participantCount: 0,
+  consentingCount: 0,
+  consentedSocketIds: [],
+  recordingId: null,
+};
 const livePeerConnections = new Map();
 let panoramaYaw = 0;
 let panoramaPitch = 0;
@@ -1869,10 +1879,292 @@ function updateLiveStatus(message, state = '') {
   status.dataset.state = state;
 }
 
-function addLiveChatMessage(sender, text) {
-  const entry = document.createElement('p');
-  entry.textContent = `${sender}: ${text}`;
-  document.getElementById('live-chat-log').append(entry);
+function formatLiveChatTime(timestamp) {
+  const date = new Date(timestamp);
+  return Number.isFinite(date.getTime())
+    ? new Intl.DateTimeFormat('ar-SA', { dateStyle: 'medium', timeStyle: 'short' }).format(date)
+    : 'وقت غير معروف';
+}
+
+function renderLiveChatMessages() {
+  const host = document.getElementById('live-chat-log');
+  host.replaceChildren();
+  for (const message of liveChatMessages) {
+    const entry = document.createElement('article');
+    entry.className = 'v7-card connection-chat-message';
+    const header = document.createElement('header');
+    const sender = document.createElement('strong');
+    sender.textContent = message.sender || 'زائر';
+    const time = document.createElement('time');
+    time.dateTime = message.sentAt;
+    time.textContent = formatLiveChatTime(message.sentAt);
+    const text = document.createElement('p');
+    text.textContent = message.text;
+    header.append(sender, time);
+    entry.append(header, text);
+    host.append(entry);
+  }
+  host.scrollTop = host.scrollHeight;
+}
+
+function addLiveChatMessage(sender, text, sentAt = new Date().toISOString()) {
+  if (typeof sender !== 'string' || typeof text !== 'string') return;
+  liveChatMessages.push({ sender, text, sentAt });
+  if (liveChatMessages.length > 500) liveChatMessages.shift();
+  renderLiveChatMessages();
+}
+
+function createDownloadTimestamp() {
+  return new Date().toISOString().replace(/[:.]/g, '-');
+}
+
+function downloadLocalFile(blob, fileName) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  link.hidden = true;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function exportLiveChat() {
+  if (liveChatMessages.length === 0) {
+    updateLiveStatus('لا توجد رسائل في سجل غرفة المعاينة لتصديرها.', 'pending');
+    return;
+  }
+  const lines = liveChatMessages.map((message) =>
+    `${formatLiveChatTime(message.sentAt)} — ${message.sender}: ${message.text}`,
+  );
+  downloadLocalFile(
+    new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' }),
+    `AlAlami-Chat-${createDownloadTimestamp()}.txt`,
+  );
+  updateLiveStatus('تم تنزيل سجل المحادثة النصية على جهازك.', 'success');
+}
+
+function updateLiveRecordingControls() {
+  const consentButton = document.getElementById('live-recording-consent');
+  const stopButton = document.getElementById('live-recording-stop');
+  const banner = document.getElementById('live-recording-banner');
+  const status = document.getElementById('live-recording-status');
+  if (!consentButton || !stopButton || !banner || !status) return;
+
+  const snapshot = liveRecordingSnapshot;
+  const consented = Boolean(
+    liveSocket?.id && snapshot.consentedSocketIds?.includes(liveSocket.id),
+  );
+  const localVideoReady = liveLocalStream?.getVideoTracks()
+    .some((track) => track.readyState === 'live');
+  const remoteVideoReady = liveRemoteStream?.getVideoTracks()
+    .some((track) => track.readyState === 'live');
+  const localAudioReady = liveLocalStream?.getAudioTracks()
+    .some((track) => track.readyState === 'live');
+  const remoteAudioReady = liveRemoteStream?.getAudioTracks()
+    .some((track) => track.readyState === 'live');
+  const canConsent = liveSocket?.connected &&
+    snapshot.participantCount >= 2 &&
+    localVideoReady &&
+    remoteVideoReady &&
+    localAudioReady &&
+    remoteAudioReady;
+
+  banner.hidden = snapshot.state !== 'recording';
+  consentButton.textContent = consented
+    ? '✅ تمت الموافقة — اضغط لإلغائها'
+    : '🔴 بدء تسجيل المكالمة (بموافقة الأطراف)';
+  consentButton.setAttribute('aria-pressed', String(consented));
+  consentButton.disabled = !canConsent || snapshot.state === 'recording';
+  stopButton.disabled = !liveSocket?.connected || snapshot.state === 'idle';
+
+  if (snapshot.state === 'recording') {
+    status.textContent = 'التسجيل نشط بعد موافقة جميع المشاركين؛ تُحفظ النسخة محلياً على كل جهاز ولا تُرفع إلى الخادم.';
+  } else if (snapshot.state === 'pending') {
+    status.textContent =
+      `بانتظار الموافقات: ${snapshot.consentingCount} من ${snapshot.participantCount}. شغّل الكاميرا والميكروفون لدى الطرفين أولاً.`;
+  } else if (!canConsent) {
+    status.textContent = 'يلزم اتصال الطرفين وتشغيل الكاميرا والميكروفون لديهما قبل طلب التسجيل.';
+  }
+}
+
+function finishLiveRecordingSession(session) {
+  if (session.finished) return;
+  session.finished = true;
+  if (session.animationFrame) window.cancelAnimationFrame(session.animationFrame);
+  session.canvasStream?.getTracks().forEach((track) => track.stop());
+  session.outputStream?.getTracks().forEach((track) => track.stop());
+  if (session.audioContext && session.audioContext.state !== 'closed') {
+    void session.audioContext.close().catch((error) => {
+      console.warn('Could not close the live recording audio context:', error);
+    });
+  }
+  if (liveRecordingSession === session) liveRecordingSession = null;
+  updateLiveRecordingControls();
+}
+
+function stopLiveRecordingLocally(session, save) {
+  if (!session || session.finished) return;
+  session.save = save;
+  session.cancelled = true;
+  if (session.recorder && session.recorder.state !== 'inactive') {
+    session.recorder.stop();
+    return;
+  }
+  finishLiveRecordingSession(session);
+}
+
+async function startLiveRecordingSession(recordingId) {
+  if (liveRecordingSession) {
+    if (liveRecordingSession.recordingId === recordingId) return;
+    liveSocket?.emit('live_recording_client_error');
+    return;
+  }
+  const localVideo = document.getElementById('live-local-video');
+  const remoteVideo = document.getElementById('live-remote-video');
+  const localVideoReady = liveLocalStream?.getVideoTracks()
+    .some((track) => track.readyState === 'live');
+  const remoteVideoReady = liveRemoteStream?.getVideoTracks()
+    .some((track) => track.readyState === 'live');
+  const localAudioReady = liveLocalStream?.getAudioTracks()
+    .some((track) => track.readyState === 'live');
+  const remoteAudioReady = liveRemoteStream?.getAudioTracks()
+    .some((track) => track.readyState === 'live');
+  if (
+    typeof MediaRecorder !== 'function' ||
+    !localVideoReady ||
+    !remoteVideoReady ||
+    !localAudioReady ||
+    !remoteAudioReady ||
+    typeof document.createElement('canvas').captureStream !== 'function'
+  ) {
+    document.getElementById('live-recording-status').textContent =
+      'لا يدعم هذا الجهاز تسجيل الفيديو والصوت المطلوبين؛ أُبلغت الغرفة لإيقاف التسجيل.';
+    liveSocket?.emit('live_recording_client_error');
+    return;
+  }
+
+  let session = null;
+  let canvasStream = null;
+  let outputStream = null;
+  let audioContext = null;
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1280;
+    canvas.height = 720;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('تعذر تجهيز لوحة تسجيل الفيديو.');
+
+    canvasStream = canvas.captureStream(30);
+    outputStream = new MediaStream(canvasStream.getVideoTracks());
+    const AudioContextType = window.AudioContext || window.webkitAudioContext;
+    const audioStreams = [liveLocalStream, liveRemoteStream]
+      .filter((stream) => stream?.getAudioTracks().some((track) => track.readyState === 'live'));
+    if (audioStreams.length > 0) {
+      if (!AudioContextType) throw new Error('مزج صوت الطرفين غير مدعوم في هذا المتصفح.');
+      audioContext = new AudioContextType();
+      const destination = audioContext.createMediaStreamDestination();
+      for (const stream of audioStreams) {
+        audioContext.createMediaStreamSource(stream).connect(destination);
+      }
+      for (const track of destination.stream.getAudioTracks()) outputStream.addTrack(track);
+    }
+
+    const supportedMimeType = typeof MediaRecorder.isTypeSupported === 'function'
+      ? [
+          'video/webm;codecs=vp9,opus',
+          'video/webm;codecs=vp8,opus',
+          'video/webm',
+      ].find((type) => MediaRecorder.isTypeSupported(type))
+      : '';
+    const mimeType = supportedMimeType || '';
+    const recorderOptions = { videoBitsPerSecond: 5000000, audioBitsPerSecond: 128000 };
+    if (mimeType) recorderOptions.mimeType = mimeType;
+    const recorder = new MediaRecorder(outputStream, recorderOptions);
+    session = {
+      recordingId,
+      canvasStream,
+      outputStream,
+      audioContext,
+      recorder,
+      chunks: [],
+      save: true,
+      cancelled: false,
+      finished: false,
+      animationFrame: 0,
+    };
+    liveRecordingSession = session;
+    const drawVideo = (video, left, label) => {
+      context.fillStyle = '#111827';
+      context.fillRect(left, 0, 640, 720);
+      if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+        context.drawImage(video, left, 0, 640, 720);
+      } else {
+        context.fillStyle = '#ffffff';
+        context.font = '32px sans-serif';
+        context.textAlign = 'center';
+        context.fillText(label, left + 320, 360);
+      }
+      context.fillStyle = 'rgb(0 0 0 / 65%)';
+      context.fillRect(left, 680, 640, 40);
+      context.fillStyle = '#ffffff';
+      context.font = '20px sans-serif';
+      context.textAlign = 'center';
+      context.fillText(label, left + 320, 708);
+    };
+    const drawFrame = () => {
+      drawVideo(localVideo, 0, 'المشارك المحلي');
+      drawVideo(remoteVideo, 640, 'الطرف الآخر');
+      if (!session.cancelled) session.animationFrame = window.requestAnimationFrame(drawFrame);
+    };
+    drawFrame();
+
+    recorder.addEventListener('dataavailable', (event) => {
+      if (event.data.size > 0) session.chunks.push(event.data);
+    });
+    recorder.addEventListener('error', (event) => {
+      console.error('Live call recording failed:', event.error);
+      session.save = false;
+      liveSocket?.emit('live_recording_client_error');
+      stopLiveRecordingLocally(session, false);
+      document.getElementById('live-recording-status').textContent =
+        'تعذر تسجيل الجلسة على هذا الجهاز؛ أُوقف التسجيل للجميع.';
+    });
+    recorder.addEventListener('stop', () => {
+      if (session.save && session.chunks.length > 0) {
+        const blob = new Blob(session.chunks, {
+          type: recorder.mimeType || 'video/webm',
+        });
+        downloadLocalFile(blob, `AlAlami-Meeting-${createDownloadTimestamp()}.webm`);
+        document.getElementById('live-recording-status').textContent =
+          'تم تنزيل تسجيل الجلسة على جهازك فقط؛ لم يُرفع إلى الخادم.';
+      }
+      finishLiveRecordingSession(session);
+    });
+
+    if (audioContext?.state === 'suspended') await audioContext.resume();
+    if (session.cancelled) {
+      finishLiveRecordingSession(session);
+      return;
+    }
+    recorder.start(1000);
+  } catch (error) {
+    console.error('Could not start local live call recording:', error);
+    if (session) stopLiveRecordingLocally(session, false);
+    else {
+      canvasStream?.getTracks().forEach((track) => track.stop());
+      outputStream?.getTracks().forEach((track) => track.stop());
+      if (audioContext && audioContext.state !== 'closed') {
+        void audioContext.close().catch((closeError) => {
+          console.warn('Could not close the live recording audio context:', closeError);
+        });
+      }
+    }
+    liveSocket?.emit('live_recording_client_error');
+    document.getElementById('live-recording-status').textContent =
+      error instanceof Error ? `${error.message} أُوقف التسجيل للجميع.` : 'تعذر بدء التسجيل؛ أُوقف التسجيل للجميع.';
+  }
 }
 
 function getLiveRoomId(value) {
@@ -1915,7 +2207,11 @@ function ensureLivePeerConnection(peerId) {
   };
   peer.connection.ontrack = (event) => {
     const remoteVideo = document.getElementById('live-remote-video');
-    if (event.streams[0]) remoteVideo.srcObject = event.streams[0];
+    if (event.streams[0]) {
+      liveRemoteStream = event.streams[0];
+      remoteVideo.srcObject = liveRemoteStream;
+      updateLiveRecordingControls();
+    }
   };
   peer.connection.onnegotiationneeded = async () => {
     if (
@@ -1986,8 +2282,19 @@ function connectLiveRoom(roomId) {
   }
   if (liveSocket || liveLocalStream) leaveLiveRoom();
   liveRoomId = roomId;
+  liveChatMessages = [];
+  liveRecordingSnapshot = {
+    state: 'idle',
+    participantCount: 0,
+    consentingCount: 0,
+    consentedSocketIds: [],
+    recordingId: null,
+  };
   document.getElementById('live-controls').hidden = false;
   document.getElementById('live-chat-log').replaceChildren();
+  document.getElementById('live-recording-banner').hidden = true;
+  document.getElementById('live-recording-status').textContent =
+    'يلزم اتصال الطرفين وتشغيل الكاميرا والميكروفون لديهما قبل طلب التسجيل.';
   const inviteUrl = new URL(window.location.href);
   inviteUrl.searchParams.set('live', roomId);
   inviteUrl.hash = 'live-section';
@@ -2000,6 +2307,11 @@ function connectLiveRoom(roomId) {
   liveSocket.on('connect', () => {
     liveSocket.emit('start_realtime_stream', { propertyId: roomId });
     updateLiveStatus('اتصلت بالغرفة؛ بانتظار الطرف الآخر أو تشغيل الكاميرا...', 'pending');
+    updateLiveRecordingControls();
+  });
+  liveSocket.on('disconnect', () => {
+    if (liveRecordingSession) stopLiveRecordingLocally(liveRecordingSession, true);
+    updateLiveRecordingControls();
   });
   liveSocket.on('connect_error', (error) => {
     console.error('Live room connection failed:', error);
@@ -2014,13 +2326,68 @@ function connectLiveRoom(roomId) {
   liveSocket.on('live_peer_joined', ({ socketId }) => {
     ensureLivePeerConnection(socketId);
   });
+  liveSocket.on('live_peer_left', ({ socketId }) => {
+    const peer = livePeerConnections.get(socketId);
+    peer?.connection.close();
+    livePeerConnections.delete(socketId);
+    liveRemoteStream = null;
+    document.getElementById('live-remote-video').srcObject = null;
+    updateLiveRecordingControls();
+  });
   liveSocket.on('live_signal', handleLiveSignal);
-  liveSocket.on('live_chat_received', ({ sender, text }) => {
-    addLiveChatMessage(sender, text);
+  liveSocket.on('live_chat_history', (messages) => {
+    if (!Array.isArray(messages)) return;
+    liveChatMessages = messages
+      .filter((message) =>
+        message &&
+        typeof message.sender === 'string' &&
+        typeof message.text === 'string' &&
+        typeof message.sentAt === 'string',
+      )
+      .slice(-500);
+    renderLiveChatMessages();
+  });
+  liveSocket.on('live_chat_received', ({ sender, text, sentAt }) => {
+    addLiveChatMessage(sender, text, sentAt);
+  });
+  liveSocket.on('live_recording_state', (snapshot) => {
+    if (!snapshot || !['idle', 'pending', 'recording'].includes(snapshot.state)) return;
+    liveRecordingSnapshot = {
+      state: snapshot.state,
+      participantCount: Number.isSafeInteger(snapshot.participantCount)
+        ? snapshot.participantCount
+        : 0,
+      consentingCount: Number.isSafeInteger(snapshot.consentingCount)
+        ? snapshot.consentingCount
+        : 0,
+      consentedSocketIds: Array.isArray(snapshot.consentedSocketIds)
+        ? snapshot.consentedSocketIds
+        : [],
+      recordingId: typeof snapshot.recordingId === 'string'
+        ? snapshot.recordingId
+        : null,
+    };
+    updateLiveRecordingControls();
+    if (snapshot.state === 'recording' && snapshot.recordingId) {
+      void startLiveRecordingSession(snapshot.recordingId);
+    }
+  });
+  liveSocket.on('live_recording_stopped', ({ recordingId, reason, save }) => {
+    if (
+      liveRecordingSession &&
+      (!recordingId || recordingId === liveRecordingSession.recordingId)
+    ) {
+      stopLiveRecordingLocally(liveRecordingSession, save === true);
+    }
+    if (reason) {
+      document.getElementById('live-recording-status').textContent =
+        `${reason}${save === true ? ' جارٍ حفظ النسخة على جهازك...' : ''}`;
+    }
   });
   liveSocket.on('realtime_error', ({ message }) => {
     updateLiveStatus(message || 'حدث خطأ في غرفة المعاينة.', 'error');
   });
+  updateLiveRecordingControls();
 }
 
 async function createLiveRoom() {
@@ -2069,6 +2436,7 @@ async function startLiveCamera() {
         peer.connection.addTrack(track, liveLocalStream);
       }
     }
+    updateLiveRecordingControls();
     updateLiveStatus('الكاميرا والميكروفون يعملان. شارك رابط الغرفة مع الطرف الآخر.', 'success');
   } catch (error) {
     console.error('Unable to start the live camera:', error);
@@ -2077,15 +2445,30 @@ async function startLiveCamera() {
 }
 
 function leaveLiveRoom() {
+  if (liveRecordingSnapshot.state !== 'idle' && liveSocket?.connected) {
+    liveSocket.emit('live_recording_stop', {
+      recordingId: liveRecordingSnapshot.recordingId,
+    });
+  }
+  if (liveRecordingSession) stopLiveRecordingLocally(liveRecordingSession, true);
   for (const peer of livePeerConnections.values()) peer.connection.close();
   livePeerConnections.clear();
   liveLocalStream?.getTracks().forEach((track) => track.stop());
   liveLocalStream = null;
+  liveRemoteStream = null;
   liveSocket?.disconnect();
   liveSocket = null;
   liveRoomId = null;
+  liveRecordingSnapshot = {
+    state: 'idle',
+    participantCount: 0,
+    consentingCount: 0,
+    consentedSocketIds: [],
+    recordingId: null,
+  };
   document.getElementById('live-local-video').srcObject = null;
   document.getElementById('live-remote-video').srcObject = null;
+  document.getElementById('live-recording-banner').hidden = true;
   document.getElementById('live-controls').hidden = true;
   updateLiveStatus('انتهى الاتصال من هذا الجهاز.');
 }
@@ -5263,6 +5646,21 @@ document.getElementById('live-start-camera').addEventListener('click', startLive
 document.getElementById('live-leave-room').addEventListener('click', leaveLiveRoom);
 document.getElementById('live-copy-link').addEventListener('click', copyLiveInviteLink);
 document.getElementById('live-chat-form').addEventListener('submit', sendLiveChatMessage);
+document.getElementById('live-recording-consent').addEventListener('click', () => {
+  if (!liveSocket?.connected || liveRecordingSnapshot.state === 'recording') return;
+  const consented = liveRecordingSnapshot.consentedSocketIds.includes(liveSocket.id);
+  liveSocket.emit('live_recording_consent', { consent: !consented });
+  document.getElementById('live-recording-status').textContent = consented
+    ? 'تم إرسال طلب إلغاء موافقتك؛ انتظر تحديث حالة الغرفة.'
+    : 'تم إرسال موافقتك؛ سيبدأ التسجيل فقط بعد موافقة جميع المشاركين.';
+});
+document.getElementById('live-recording-stop').addEventListener('click', () => {
+  if (!liveSocket?.connected || liveRecordingSnapshot.state === 'idle') return;
+  liveSocket.emit('live_recording_stop', {
+    recordingId: liveRecordingSnapshot.recordingId,
+  });
+});
+document.getElementById('live-chat-export').addEventListener('click', exportLiveChat);
 document.getElementById('stories-refresh').addEventListener('click', loadStories);
 document.getElementById('story-form').addEventListener('submit', submitStory);
 document.getElementById('story-close').addEventListener('click', closeStoryViewer);
@@ -5981,6 +6379,25 @@ function renderConnectionMessages() {
   host.scrollTop = host.scrollHeight;
 }
 
+function exportConnectionChat() {
+  const status = document.getElementById('connection-dialog-status');
+  if (connectionMessages.length === 0) {
+    status.textContent = 'لا توجد رسائل محفوظة في غرفة التفاوض لتصديرها.';
+    return;
+  }
+  const lines = connectionMessages.map((message) => {
+    const speaker = message.role
+      ? `${message.speaker} · ${message.role}`
+      : message.speaker;
+    return `${formatConnectionMessageTime(message.timestamp)} — ${speaker}: ${message.text}`;
+  });
+  downloadLocalFile(
+    new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' }),
+    `AlAlami-Chat-${createDownloadTimestamp()}.txt`,
+  );
+  status.textContent = 'تم تنزيل سجل التفاوض على جهازك.';
+}
+
 function normalizeConnectionRoomCode(value) {
   const code = String(value || '').trim().toUpperCase();
   return /^[A-Z0-9_-]{16,64}$/.test(code) ? code : '';
@@ -6318,6 +6735,7 @@ function initializeConnectionCenter() {
     roomCodeInput.value = invitedRoomCode;
     void loadConnectionDialogRoom(invitedRoomCode);
   }
+  document.getElementById('connection-chat-export').addEventListener('click', exportConnectionChat);
   document.getElementById('connection-copy-summary').addEventListener('click', async () => {
     await copyV7Text(
       document.getElementById('connection-summary').textContent,

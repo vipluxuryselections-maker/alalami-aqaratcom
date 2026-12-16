@@ -3106,6 +3106,122 @@ function appendMessage(text, kind, statusText) {
   return message;
 }
 
+let tapPaymentsEnabled = false;
+
+async function loadTapPaymentsConfig() {
+  const status = document.getElementById('tap-payment-status');
+  try {
+    const response = await fetch('/api/payments/config', {
+      headers: { Accept: 'application/json' },
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || typeof data?.enabled !== 'boolean') {
+      throw new Error(data?.message || `تعذر تحميل إعداد الدفع (HTTP ${response.status}).`);
+    }
+    tapPaymentsEnabled = data.enabled;
+    document.querySelectorAll('[data-pay-plan]').forEach((button) => {
+      button.disabled = !tapPaymentsEnabled;
+    });
+    status.textContent = tapPaymentsEnabled
+      ? 'بوابة Tap Payments مهيأة؛ أدخل بيانات الإيصال ثم اختر باقة.'
+      : 'الدفع الفوري غير متاح حتى تهيئة مفاتيح Tap في بيئة الخادم.';
+  } catch (error) {
+    console.error('Tap Payments configuration request failed:', error);
+    tapPaymentsEnabled = false;
+    document.querySelectorAll('[data-pay-plan]').forEach((button) => {
+      button.disabled = true;
+    });
+    status.textContent = 'تعذر التحقق من إعداد بوابة الدفع؛ الدفع الفوري غير متاح حالياً.';
+  }
+}
+
+async function createTapPayment(planType) {
+  const status = document.getElementById('tap-payment-status');
+  if (!tapPaymentsEnabled) {
+    status.textContent = 'بوابة Tap Payments غير مهيأة حالياً.';
+    return;
+  }
+
+  const phone = document.getElementById('tap-customer-phone').value.replace(/\D/g, '');
+  const normalizedPhone = phone.replace(/^966|^0/, '');
+  const customer = {
+    name: document.getElementById('tap-customer-name').value.trim(),
+    email: document.getElementById('tap-customer-email').value.trim(),
+    phone: normalizedPhone,
+  };
+  if (
+    !customer.name ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email) ||
+    !/^5\d{8}$/.test(customer.phone)
+  ) {
+    status.textContent = 'أدخل الاسم والبريد ورقم جوال سعودي صالحاً قبل الدفع.';
+    status.dataset.state = 'error';
+    return;
+  }
+
+  const buttons = [...document.querySelectorAll('[data-pay-plan]')];
+  buttons.forEach((button) => {
+    button.disabled = true;
+  });
+  status.textContent = 'جارٍ إنشاء رابط دفع آمن عبر Tap Payments...';
+  status.dataset.state = 'pending';
+  try {
+    const response = await fetch('/api/payments/create-charge', {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ planType, customer }),
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || data?.success !== true || typeof data.transaction?.url !== 'string') {
+      throw new Error(data?.message || `تعذر بدء الدفع (HTTP ${response.status}).`);
+    }
+    const paymentUrl = new URL(data.transaction.url);
+    if (paymentUrl.protocol !== 'https:') {
+      throw new Error('أعاد الخادم رابط دفع غير آمن؛ أُوقف الانتقال.');
+    }
+    window.location.assign(paymentUrl.href);
+  } catch (error) {
+    console.error('Tap payment creation failed:', error);
+    status.textContent = error.message || 'تعذر بدء الدفع عبر Tap Payments.';
+    status.dataset.state = 'error';
+    buttons.forEach((button) => {
+      button.disabled = !tapPaymentsEnabled;
+    });
+  }
+}
+
+async function verifyTapPaymentReturn() {
+  const chargeId = new URLSearchParams(window.location.search).get('tap_id');
+  if (!chargeId) return;
+
+  const status = document.getElementById('tap-payment-status');
+  status.textContent = 'جارٍ التحقق من حالة الدفع مباشرةً من Tap Payments...';
+  status.dataset.state = 'pending';
+  try {
+    const response = await fetch(`/api/payments/verify/${encodeURIComponent(chargeId)}`, {
+      headers: { Accept: 'application/json' },
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || data?.success !== true) {
+      throw new Error(data?.message || `تعذر التحقق من الدفع (HTTP ${response.status}).`);
+    }
+    status.textContent = data.message;
+    status.dataset.state = data.paid ? 'success' : 'pending';
+    window.history.replaceState(
+      null,
+      '',
+      `${window.location.pathname}${window.location.hash}`,
+    );
+  } catch (error) {
+    console.error('Tap payment verification failed:', error);
+    status.textContent = error.message || 'تعذر التحقق من حالة الدفع.';
+    status.dataset.state = 'error';
+  }
+}
+
 function renderApiStatus() {
   if (apiHealthAvailable && statusSocketConnected) {
     apiStatus.textContent = 'متصل بالخادم السحابي';
@@ -4815,6 +4931,25 @@ function createExternalLink(label, href) {
   return link;
 }
 
+function isValidSaudiIban(value) {
+  if (typeof value !== 'string' || !/^SA\d{22}$/.test(value)) return false;
+
+  const rearrangedIban = `${value.slice(4)}${value.slice(0, 4)}`;
+  let remainder = 0;
+  for (const character of rearrangedIban) {
+    const digits =
+      character >= 'A' && character <= 'Z'
+        ? String(character.charCodeAt(0) - 55)
+        : character;
+    for (const digit of digits) {
+      remainder = (remainder * 10 + Number(digit)) % 97;
+    }
+  }
+  return remainder === 1;
+}
+
+let subscriptionTransferIban = '';
+
 async function loadPlatformInfo() {
   try {
     const response = await fetch('/api/platform/info', {
@@ -4838,7 +4973,7 @@ async function loadPlatformInfo() {
         account &&
         typeof account.bankName === 'string' &&
         typeof account.accountName === 'string' &&
-        typeof account.iban === 'string',
+        isValidSaudiIban(account.iban),
     );
     if (validBankAccounts.length === 0) {
       const emptyState = document.createElement('p');
@@ -4854,6 +4989,26 @@ async function loadPlatformInfo() {
         ]);
       }
     }
+
+    const subscriptionBankAccount = document.getElementById('subscription-bank-account');
+    subscriptionBankAccount.replaceChildren();
+    subscriptionTransferIban = validBankAccounts[0]?.iban || '';
+    if (validBankAccounts.length === 0) {
+      const emptyState = document.createElement('p');
+      emptyState.className = 'platform-info-status';
+      emptyState.textContent = 'لا يوجد آيبان سعودي صالح مسجل للتحويل حالياً.';
+      subscriptionBankAccount.append(emptyState);
+    } else {
+      const account = validBankAccounts[0];
+      addInfoEntry(subscriptionBankAccount, [
+        ['البنك', account.bankName],
+        ['اسم المستفيد', account.accountName],
+        ['IBAN المسجل', account.iban],
+      ]);
+    }
+    document.querySelectorAll('[data-copy-plan-iban]').forEach((button) => {
+      button.disabled = !subscriptionTransferIban;
+    });
 
     contactsView.replaceChildren();
     const validContacts = contactNumbers.filter(
@@ -5335,6 +5490,28 @@ for (const button of document.querySelectorAll('[data-select-plan]')) {
       'تم حفظ اختيارك على هذا الجهاز فقط؛ لم يتم إنشاء اشتراك أو تحصيل دفعة.';
   });
 }
+for (const button of document.querySelectorAll('[data-pay-plan]')) {
+  button.addEventListener('click', () => {
+    void createTapPayment(button.dataset.payPlan);
+  });
+}
+for (const button of document.querySelectorAll('[data-copy-plan-iban]')) {
+  button.addEventListener('click', async () => {
+    const status = document.getElementById('bank-transfer-status');
+    if (!subscriptionTransferIban) {
+      status.textContent = 'لا يوجد آيبان سعودي صالح للتحويل حالياً.';
+      status.dataset.state = 'error';
+      return;
+    }
+    await copyV7Text(
+      subscriptionTransferIban,
+      status,
+      'تم نسخ آيبان التحويل المسجل بالمنصة.',
+    );
+  });
+}
+void loadTapPaymentsConfig();
+void verifyTapPaymentReturn();
 const selectedPlan = readV7Storage(v7StorageKeys.plan, '');
 document.querySelectorAll('.v7-plan').forEach((card) => {
   card.dataset.selected = String(card.dataset.plan === selectedPlan);
@@ -5351,6 +5528,15 @@ document.getElementById('account-promo-form').addEventListener('submit', (event)
 });
 document.querySelectorAll('[data-account-action]').forEach((button) => {
   button.addEventListener('click', () => {
+    if (button.dataset.accountAction === 'payments') {
+      document.getElementById('subscription-payments').scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+      document.getElementById('account-action-status').textContent =
+        'اختر الدفع الفوري عبر Tap أو التحويل البنكي المباشر من خيارات الباقات.';
+      return;
+    }
     document.getElementById('account-action-status').textContent =
       `قسم ${button.textContent.trim()} يحتاج إلى حساب مسجل وخدمة خادمية؛ لم يتم حفظ بيانات إضافية.`;
   });
@@ -7123,7 +7309,7 @@ const translations = Object.freeze({
     officeHeading: 'إدارة المكتب والدفتر', officeIdentity: 'هوية الوسيط / المنشأة',
     officeLedgerHeading: 'إحصائيات الدفتر', officeTasksHeading: 'مدير المهام والملاحظات',
     officeAddTask: 'إضافة مهمة', accountHeading: 'حسابي | My account',
-    accountIntro: 'إعدادات هذا العرض تحفظ محلياً على جهازك فقط. لا توجد هنا معالجة دفع أو تفعيل اشتراك.',
+    accountIntro: 'يُعالج الدفع عبر Tap عند تهيئتها؛ لا يتم تفعيل الاشتراك تلقائياً في النسخة الحالية.',
     accountServices: 'خدمات الحساب', accountPayments: 'المدفوعات',
     accountSearchHistory: 'سجل البحث', accountArchive: 'الأرشيف',
     accountFeedback: 'الاقتراحات والشكاوى', languageLabel: 'لغة الواجهة',
@@ -7210,7 +7396,7 @@ const translations = Object.freeze({
     officeHeading: 'Office & ledger management', officeIdentity: 'Broker / business identity',
     officeLedgerHeading: 'Ledger statistics', officeTasksHeading: 'Tasks & notes manager',
     officeAddTask: 'Add task', accountHeading: 'My account',
-    accountIntro: 'These display settings are saved only on this device. No payments or subscriptions are processed here.',
+    accountIntro: 'Payments use Tap when configured; subscriptions are not activated automatically in this version.',
     accountServices: 'Account services', accountPayments: 'Payments',
     accountSearchHistory: 'Search history', accountArchive: 'Archive',
     accountFeedback: 'Suggestions & complaints', languageLabel: 'Interface language',
@@ -7297,7 +7483,7 @@ const translations = Object.freeze({
     officeHeading: 'Gestion du bureau et du registre', officeIdentity: 'Identité du courtier / de l’entreprise',
     officeLedgerHeading: 'Statistiques du registre', officeTasksHeading: 'Gestionnaire des tâches et notes',
     officeAddTask: 'Ajouter une tâche', accountHeading: 'Mon compte',
-    accountIntro: 'Ces paramètres sont enregistrés uniquement sur cet appareil. Aucun paiement ni abonnement n’est traité ici.',
+    accountIntro: 'Les paiements passent par Tap si le service est configuré ; les abonnements ne sont pas activés automatiquement.',
     accountServices: 'Services du compte', accountPayments: 'Paiements',
     accountSearchHistory: 'Historique de recherche', accountArchive: 'Archives',
     accountFeedback: 'Suggestions et réclamations', languageLabel: 'Langue de l’interface',
@@ -7384,7 +7570,7 @@ const translations = Object.freeze({
     officeHeading: 'Gestión de oficina y libro', officeIdentity: 'Identidad del agente / empresa',
     officeLedgerHeading: 'Estadísticas del libro', officeTasksHeading: 'Gestor de tareas y notas',
     officeAddTask: 'Añadir tarea', accountHeading: 'Mi cuenta',
-    accountIntro: 'Estos ajustes se guardan solo en este dispositivo. Aquí no se procesan pagos ni suscripciones.',
+    accountIntro: 'Los pagos usan Tap cuando está configurado; las suscripciones no se activan automáticamente en esta versión.',
     accountServices: 'Servicios de la cuenta', accountPayments: 'Pagos',
     accountSearchHistory: 'Historial de búsqueda', accountArchive: 'Archivo',
     accountFeedback: 'Sugerencias y reclamaciones', languageLabel: 'Idioma de la interfaz',
@@ -7471,7 +7657,7 @@ const translations = Object.freeze({
     officeHeading: 'Ofis ve defter yönetimi', officeIdentity: 'Emlakçı / işletme kimliği',
     officeLedgerHeading: 'Defter istatistikleri', officeTasksHeading: 'Görev ve not yöneticisi',
     officeAddTask: 'Görev ekle', accountHeading: 'Hesabım',
-    accountIntro: 'Bu görünüm ayarları yalnızca bu cihazda saklanır. Burada ödeme veya abonelik işlemi yapılmaz.',
+    accountIntro: 'Ödemeler Tap yapılandırıldığında alınır; bu sürümde abonelikler otomatik etkinleştirilmez.',
     accountServices: 'Hesap hizmetleri', accountPayments: 'Ödemeler',
     accountSearchHistory: 'Arama geçmişi', accountArchive: 'Arşiv',
     accountFeedback: 'Öneriler ve şikâyetler', languageLabel: 'Arayüz dili',
@@ -7558,7 +7744,7 @@ const translations = Object.freeze({
     officeHeading: 'دفتر اور رجسٹر کا انتظام', officeIdentity: 'ایجنٹ / ادارے کی شناخت',
     officeLedgerHeading: 'رجسٹر کے اعدادوشمار', officeTasksHeading: 'کام اور نوٹس مینیجر',
     officeAddTask: 'کام شامل کریں', accountHeading: 'میرا اکاؤنٹ',
-    accountIntro: 'یہ ڈسپلے ترتیبات صرف اسی آلے پر محفوظ ہوتی ہیں۔ یہاں ادائیگی یا سبسکرپشن نہیں ہوتی۔',
+    accountIntro: 'Tap ترتیب ہونے پر ادائیگیاں وہاں ہوں گی؛ اس ورژن میں سبسکرپشن خودکار طور پر فعال نہیں ہوتی۔',
     accountServices: 'اکاؤنٹ خدمات', accountPayments: 'ادائیگیاں',
     accountSearchHistory: 'تلاش کی تاریخ', accountArchive: 'محفوظ شدہ',
     accountFeedback: 'تجاویز اور شکایات', languageLabel: 'انٹرفیس کی زبان',
@@ -7645,7 +7831,7 @@ const translations = Object.freeze({
     officeHeading: '办公室与账簿管理', officeIdentity: '经纪人 / 企业身份',
     officeLedgerHeading: '账簿统计', officeTasksHeading: '任务与备注管理',
     officeAddTask: '添加任务', accountHeading: '我的账户',
-    accountIntro: '这些显示设置仅保存在此设备上。本页面不处理付款或订阅。',
+    accountIntro: '配置 Tap 后可通过其付款；此版本不会自动激活订阅。',
     accountServices: '账户服务', accountPayments: '付款',
     accountSearchHistory: '搜索记录', accountArchive: '存档',
     accountFeedback: '建议与投诉', languageLabel: '界面语言',

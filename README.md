@@ -29,12 +29,22 @@ npm start
 Then open `http://localhost:3000`. The server uses `PORT` when set by the
 hosting platform and falls back to port `3000`.
 
-The API includes a health check, keyword-based chat monitoring, subscription
-plan previews, and flexible deal/saei previews. These previews do not process
-payments, activate subscriptions, lock assets, or execute payouts. Google Meet
-API link creation returns `501` until provider credentials and integration are
-configured. The website can open the external Google Meet and Zoom meeting
-pages; imo opens its website and does not create an imo call automatically.
+The API includes a health check, keyword-based chat monitoring, Tap Payments
+checkout, subscription plan previews, and flexible deal/saei previews. Configure
+`TAP_SECRET_KEY`, `TAP_PUBLIC_KEY`, and `TAP_MERCHANT_ID` as server environment
+variables; never put payment keys in source files or browser code. Tap checkout
+uses SAR and `src_all`. `GET /api/payments/config` exposes only the public key,
+merchant ID, and enabled state; `POST /api/payments/create-charge` starts
+checkout, and `GET /api/payments/verify/:chargeId` checks the charge directly
+with Tap. Verification is temporary to the running server process and does not
+activate a subscription: this project has no authenticated customer identity
+or durable subscription records. Direct bank transfer is shown only when valid
+Saudi IBAN details have been set through the authorized platform settings API;
+those settings are currently in memory and must not be treated as durable
+production configuration. Google Meet API link creation returns `501` until
+provider credentials and integration are configured. The website can open the
+external Google Meet and Zoom meeting pages; imo opens its website and does not
+create an imo call automatically.
 Developer Socket.IO alerts require `DEVELOPER_ALERT_TOKEN`. Public WebRTC
 preview rooms use random invite links, expire after two hours, and relay
 signaling/chat only between sockets holding the room invite. The media stream
@@ -98,10 +108,9 @@ flutter build apk --debug
 ```
 
 The output is `build/app/outputs/flutter-apk/app-debug.apk`. The assistant,
-payments, external meetings, video/live broadcast, and account-level
-authorization still require their respective server/provider integrations;
-the interface reports unavailable integrations rather than claiming they
-were completed.
+external meetings, video/live broadcast, and account-level authorization still
+require their respective server/provider integrations. Tap charge verification
+does not grant account entitlements or activate a subscription.
 
 `POST /api/regulatory/mega-connect` accepts one of `Sell`, `Rent`, `Mortgage`,
 `Develop`, or `Invest` and returns a preview only. It does not retain or log

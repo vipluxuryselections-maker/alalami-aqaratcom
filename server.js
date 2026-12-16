@@ -187,6 +187,8 @@ const subscriptionPlans = Object.freeze({
   monthly: { name: 'الباقة الشهرية', price: 99 },
   yearly: { name: 'الباقة السنوية', price: 799 },
 });
+const tapPaymentOrders = new Map();
+const tapPaymentOrderLifetimeMs = 24 * 60 * 60 * 1000;
 let platformSettings = {
   bankAccounts: [],
   contactNumbers: [],
@@ -3078,6 +3080,14 @@ app.get('/api/platform/info', (req, res) => {
   });
 });
 
+app.get('/api/payments/config', (req, res) => {
+  res.set('Cache-Control', 'no-store').json({
+    enabled: Boolean(process.env.TAP_SECRET_KEY),
+    publicKey: process.env.TAP_PUBLIC_KEY || null,
+    merchantId: process.env.TAP_MERCHANT_ID || null,
+  });
+});
+
 app.post('/api/admin/update-settings', (req, res) => {
   if (!platformAdminToken) {
     res.status(503).json({
@@ -3191,7 +3201,257 @@ app.post('/api/subscriptions/subscribe', (req, res) => {
     plan: { type: planType, ...plan },
     subscriptionActivated: false,
     paymentRequired: true,
-    message: 'تم استلام طلب الباقة. يلزم ربط بوابة دفع لتفعيل الاشتراك.',
+    message: 'تم استلام طلب الباقة؛ استخدم نقطة الدفع للتحصيل والتحقق. لا يتم تفعيل الاشتراك تلقائياً.',
+  });
+});
+
+app.post(
+  '/api/payments/create-charge',
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+  }),
+  async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const secretKey = process.env.TAP_SECRET_KEY;
+    if (!secretKey) {
+      res.status(503).json({
+        success: false,
+        code: 'TAP_PAYMENTS_NOT_CONFIGURED',
+        message: 'بوابة Tap Payments غير مهيأة على الخادم.',
+      });
+      return;
+    }
+
+    const { planType, customer } = req.body ?? {};
+    const plan =
+      typeof planType === 'string' && Object.hasOwn(subscriptionPlans, planType)
+        ? subscriptionPlans[planType]
+        : null;
+    const customerName =
+      typeof customer?.name === 'string' ? customer.name.trim() : '';
+    const customerEmail =
+      typeof customer?.email === 'string' ? customer.email.trim() : '';
+    const customerPhone =
+      typeof customer?.phone === 'string'
+        ? customer.phone.replace(/\D/g, '').replace(/^966|^0/, '')
+        : '';
+
+    if (
+      !plan ||
+      !isNonEmptyString(customerName, 100) ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail) ||
+      !/^5\d{8}$/.test(customerPhone)
+    ) {
+      res.status(400).json({
+        success: false,
+        code: 'INVALID_PAYMENT_REQUEST',
+        message: 'اختر باقة صالحة وأدخل الاسم والبريد ورقم جوال سعودي صالحاً.',
+      });
+      return;
+    }
+
+    const requestOrigin = req.get('origin');
+    if (!requestOrigin || !allowedOrigins.has(requestOrigin)) {
+      res.status(400).json({
+        success: false,
+        code: 'PAYMENT_REDIRECT_ORIGIN_NOT_ALLOWED',
+        message: 'تعذر التحقق من نطاق العودة لبدء دفع آمن.',
+      });
+      return;
+    }
+    const redirectUrl = new URL('/', requestOrigin);
+    redirectUrl.searchParams.set('tap_payment', 'return');
+
+    const now = Date.now();
+    for (const [chargeId, order] of tapPaymentOrders) {
+      if (order.expiresAt <= now) tapPaymentOrders.delete(chargeId);
+    }
+    if (tapPaymentOrders.size >= 10000) {
+      res.status(503).json({
+        success: false,
+        code: 'PAYMENT_VERIFICATION_CAPACITY_REACHED',
+        message: 'تعذر بدء دفعة جديدة حالياً؛ حاول لاحقاً.',
+      });
+      return;
+    }
+
+    const orderReference = crypto.randomUUID();
+    const [firstName, ...lastNameParts] = customerName.split(/\s+/);
+    const payload = {
+      amount: plan.price,
+      currency: 'SAR',
+      customer: {
+        first_name: firstName,
+        last_name: lastNameParts.join(' ') || firstName,
+        email: customerEmail,
+        phone: { country_code: '966', number: customerPhone },
+      },
+      source: { id: 'src_all' },
+      redirect: { url: redirectUrl.href },
+      reference: { transaction: orderReference, order: orderReference },
+      description: `اشتراك ${plan.name}`,
+      metadata: { order_id: orderReference, plan_type: planType },
+    };
+    if (process.env.TAP_MERCHANT_ID) {
+      payload.merchant = { id: process.env.TAP_MERCHANT_ID };
+    }
+
+    let tapResponse;
+    try {
+      tapResponse = await fetch('https://api.tap.company/v2/charges', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${secretKey}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(10000),
+      });
+    } catch (error) {
+      console.error('Tap charge request failed:', error.name);
+      res.status(502).json({
+        success: false,
+        code: 'TAP_CHARGE_REQUEST_FAILED',
+        message: 'تعذر الاتصال ببوابة Tap Payments؛ لم يتم تأكيد إنشاء الدفعة.',
+      });
+      return;
+    }
+
+    let tapCharge;
+    try {
+      tapCharge = await tapResponse.json();
+    } catch {
+      tapCharge = null;
+    }
+    const chargeId = tapCharge?.id;
+    const paymentUrl = tapCharge?.transaction?.url;
+    let parsedPaymentUrl;
+    try {
+      parsedPaymentUrl = new URL(paymentUrl);
+    } catch {
+      parsedPaymentUrl = null;
+    }
+    if (
+      !tapResponse.ok ||
+      !isNonEmptyString(chargeId, 120) ||
+      !parsedPaymentUrl ||
+      parsedPaymentUrl.protocol !== 'https:'
+    ) {
+      console.error('Tap charge creation returned an invalid response:', tapResponse.status);
+      res.status(502).json({
+        success: false,
+        code: 'TAP_CHARGE_CREATION_FAILED',
+        message: 'لم تُرجع بوابة Tap رابط دفع صالحاً؛ لم يتم بدء الدفع.',
+      });
+      return;
+    }
+
+    tapPaymentOrders.set(chargeId, {
+      planType,
+      amount: plan.price,
+      orderReference,
+      expiresAt: now + tapPaymentOrderLifetimeMs,
+    });
+    res.status(201).json({
+      success: true,
+      chargeId,
+      transaction: { url: parsedPaymentUrl.href },
+      subscriptionActivated: false,
+      message: 'تم إنشاء رابط الدفع؛ لا يتم تفعيل الباقة تلقائياً.',
+    });
+  },
+);
+
+app.get('/api/payments/verify/:chargeId', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const secretKey = process.env.TAP_SECRET_KEY;
+  if (!secretKey) {
+    res.status(503).json({
+      success: false,
+      code: 'TAP_PAYMENTS_NOT_CONFIGURED',
+      message: 'بوابة Tap Payments غير مهيأة على الخادم.',
+    });
+    return;
+  }
+
+  const { chargeId } = req.params;
+  const order = tapPaymentOrders.get(chargeId);
+  if (!order || order.expiresAt <= Date.now()) {
+    tapPaymentOrders.delete(chargeId);
+    res.status(404).json({
+      success: false,
+      code: 'PAYMENT_ORDER_NOT_FOUND',
+      message: 'لم يُعثر على طلب الدفع أو انتهت صلاحيته على هذا الخادم.',
+    });
+    return;
+  }
+
+  let tapResponse;
+  try {
+    tapResponse = await fetch(
+      `https://api.tap.company/v2/charges/${encodeURIComponent(chargeId)}`,
+      {
+        headers: {
+          Authorization: `Bearer ${secretKey}`,
+          Accept: 'application/json',
+        },
+        signal: AbortSignal.timeout(10000),
+      },
+    );
+  } catch (error) {
+    console.error('Tap charge verification request failed:', error.name);
+    res.status(502).json({
+      success: false,
+      code: 'TAP_VERIFICATION_REQUEST_FAILED',
+      message: 'تعذر الاتصال ببوابة Tap للتحقق من حالة الدفع.',
+    });
+    return;
+  }
+
+  let tapCharge;
+  try {
+    tapCharge = await tapResponse.json();
+  } catch {
+    tapCharge = null;
+  }
+  if (!tapResponse.ok || !tapCharge || tapCharge.id !== chargeId) {
+    res.status(502).json({
+      success: false,
+      code: 'TAP_VERIFICATION_FAILED',
+      message: 'تعذر التحقق من رقم العملية لدى Tap Payments.',
+    });
+    return;
+  }
+
+  if (
+    Number(tapCharge.amount) !== order.amount ||
+    tapCharge.currency !== 'SAR' ||
+    (tapCharge.reference?.transaction &&
+      tapCharge.reference.transaction !== order.orderReference)
+  ) {
+    res.status(409).json({
+      success: false,
+      code: 'TAP_CHARGE_DETAILS_MISMATCH',
+      message: 'بيانات العملية لا تطابق طلب الدفع؛ لم يتم اعتماد السداد.',
+    });
+    return;
+  }
+
+  const paid = tapCharge.status === 'CAPTURED';
+  res.json({
+    success: true,
+    chargeId,
+    status: tapCharge.status,
+    paid,
+    plan: { type: order.planType, ...subscriptionPlans[order.planType] },
+    subscriptionActivated: false,
+    message: paid
+      ? 'تم تأكيد السداد من Tap. لم يتم تفعيل الباقة؛ يلزم ربط هوية مستخدم موثقة وتخزين اشتراك دائم.'
+      : 'لم تؤكد Tap اكتمال السداد بعد؛ لم يتم تفعيل الباقة.',
   });
 });
 

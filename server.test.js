@@ -693,6 +693,15 @@ test('platform settings reject malformed bank, contact, and social data', async 
       ],
     },
     {
+      bankAccounts: [
+        {
+          bankName: 'Al Rajhi Bank',
+          accountName: 'Test account',
+          iban: 'SA0000000000000000000000',
+        },
+      ],
+    },
+    {
       contactNumbers: [
         { title: 'Support', value: '+966500000000', secret: 'unexpected' },
       ],
@@ -758,7 +767,7 @@ test('regulatory action endpoint rejects malformed identity, deed, and action va
   }
 });
 
-test('subscription request does not claim activation before payment is integrated', async () => {
+test('subscription request does not claim activation after requesting a paid plan', async () => {
   const response = await fetch(`${baseUrl}/api/subscriptions/subscribe`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -780,6 +789,118 @@ test('subscription route rejects unknown plans', async () => {
   });
 
   assert.equal(response.status, 400);
+});
+
+test('each paid subscription plan exposes Tap and direct bank-transfer choices', () => {
+  const page = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+  const script = fs.readFileSync(path.join(__dirname, 'public', 'app.js'), 'utf8');
+
+  for (const plan of ['weekly', 'monthly', 'yearly']) {
+    assert.match(page, new RegExp(`data-pay-plan="${plan}"`));
+    assert.match(page, new RegExp(`data-copy-plan-iban="${plan}"`));
+  }
+  assert.match(page, /مدى \/ Apple Pay \/ Visa \/ Mastercard/);
+  assert.match(page, /تحويل بنكي مباشر/);
+  assert.match(script, /api\/payments\/create-charge/);
+  assert.match(script, /api\/payments\/verify/);
+});
+
+test('Tap checkout creates a SAR src_all charge and verifies it without activating a subscription', async () => {
+  const tapEnvironment = ['TAP_SECRET_KEY', 'TAP_PUBLIC_KEY', 'TAP_MERCHANT_ID'].map(
+    (key) => [key, process.env[key]],
+  );
+  const originalFetch = global.fetch;
+  let createPayload;
+  const chargeId = 'chg_test_payment_1';
+  process.env.TAP_SECRET_KEY = 'test-secret-not-a-real-key';
+  process.env.TAP_PUBLIC_KEY = 'test-public-key';
+  process.env.TAP_MERCHANT_ID = 'test-merchant';
+  global.fetch = async (input, options) => {
+    const url = typeof input === 'string' ? input : input.url;
+    if (url === 'https://api.tap.company/v2/charges' && options?.method === 'POST') {
+      createPayload = JSON.parse(options.body);
+      return new Response(
+        JSON.stringify({
+          id: chargeId,
+          transaction: { url: 'https://checkout.tap.company/pay/test' },
+        }),
+        { status: 201 },
+      );
+    }
+    if (url === `https://api.tap.company/v2/charges/${chargeId}`) {
+      return new Response(
+        JSON.stringify({
+          id: chargeId,
+          amount: 29,
+          currency: 'SAR',
+          status: 'CAPTURED',
+          reference: { transaction: createPayload.reference.transaction },
+        }),
+        { status: 200 },
+      );
+    }
+    return originalFetch(input, options);
+  };
+
+  try {
+    const configResponse = await fetch(`${baseUrl}/api/payments/config`);
+    const config = await configResponse.json();
+    assert.deepEqual(config, {
+      enabled: true,
+      publicKey: 'test-public-key',
+      merchantId: 'test-merchant',
+    });
+
+    const invalidRequest = await fetch(`${baseUrl}/api/payments/create-charge`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        origin: 'http://localhost:5000',
+      },
+      body: JSON.stringify({ planType: 'unknown', customer: {} }),
+    });
+    assert.equal(invalidRequest.status, 400);
+
+    const createResponse = await fetch(`${baseUrl}/api/payments/create-charge`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        origin: 'http://localhost:5000',
+      },
+      body: JSON.stringify({
+        planType: 'weekly',
+        customer: {
+          name: 'Test Customer',
+          email: 'test@example.com',
+          phone: '0551234567',
+        },
+      }),
+    });
+    const created = await createResponse.json();
+    assert.equal(createResponse.status, 201);
+    assert.equal(createPayload.amount, 29);
+    assert.equal(createPayload.currency, 'SAR');
+    assert.deepEqual(createPayload.source, { id: 'src_all' });
+    assert.equal(createPayload.customer.phone.number, '551234567');
+    assert.equal(createPayload.merchant.id, 'test-merchant');
+    assert.equal(created.transaction.url, 'https://checkout.tap.company/pay/test');
+    assert.equal(created.subscriptionActivated, false);
+
+    const verifyResponse = await fetch(
+      `${baseUrl}/api/payments/verify/${encodeURIComponent(chargeId)}`,
+    );
+    const verified = await verifyResponse.json();
+    assert.equal(verifyResponse.status, 200);
+    assert.equal(verified.paid, true);
+    assert.equal(verified.subscriptionActivated, false);
+    assert.equal(verified.plan.type, 'weekly');
+  } finally {
+    global.fetch = originalFetch;
+    for (const [key, value] of tapEnvironment) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
 });
 
 test('flexible deal uses the asset rate and divides broker shares exactly', async () => {

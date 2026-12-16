@@ -1599,7 +1599,7 @@
                     <p id="mortgage-result" role="status" aria-live="polite"></p>
                     <p class="footnote">حساب توضيحي لا يمثل عرضاً ائتمانياً؛ تختلف النتيجة بحسب شروط البنك والرسوم والتأمين.</p>
                 </form>
-                <p class="feature-unavailable">لا تتوفر حالياً خدمة إرسال مستندات أو معالجة مدفوعات في الخادم.</p>
+                <p class="feature-unavailable">لا تتوفر حالياً خدمة إرسال مستندات في الخادم.</p>
                 <button class="secondary-button" type="button" disabled title="الخدمة غير متصلة بالخادم">إرسال المستندات — غير متاح حالياً</button>
             </section>
         </div>
@@ -1607,7 +1607,7 @@
         <section class="section-box" id="contact-section" aria-labelledby="platform-info-heading">
             <h2 id="platform-info-heading">🏦 بيانات الحسابات وقنوات التواصل</h2>
             <p class="compliance-note platform-info-notice">
-                البيانات المعروضة معلومات مقدمة من مشغّل المنصة وليست توثيقاً للحساب أو اعتماداً له. تحقق من هوية المستفيد وتفاصيل الدفع عبر قناة مستقلة قبل أي تحويل. الموقع لا يعالج المدفوعات.
+                البيانات المعروضة معلومات مقدمة من مشغّل المنصة وليست توثيقاً للحساب أو اعتماداً له. تحقق من هوية المستفيد وتفاصيل الدفع عبر قناة مستقلة قبل أي تحويل. تتم معالجة الدفع الإلكتروني عبر Tap Payments عند تهيئة البوابة، ولا يعالج الموقع بيانات البطاقة.
             </p>
             <h3>الحسابات البنكية</h3>
             <div class="platform-info-list" id="bank-accounts-view" role="status" aria-live="polite">
@@ -1622,7 +1622,7 @@
         <section class="section-box v7-section" id="account-section" aria-labelledby="account-heading">
             <p class="eyebrow">MY ACCOUNT</p>
             <h2 id="account-heading" data-i18n="accountHeading">حسابي | My account</h2>
-            <p class="muted" data-i18n="accountIntro">إعدادات هذا العرض تحفظ محلياً على جهازك فقط. لا توجد هنا معالجة دفع أو تفعيل اشتراك.</p>
+            <p class="muted" data-i18n="accountIntro">اختيار الباقة محلي؛ لا يتم تفعيل الاشتراك تلقائياً بعد الدفع في النسخة الحالية.</p>
             <div class="grid-two">
                 <div>
                     <label for="account-role">الصفة</label>
@@ -1649,20 +1649,54 @@
             <details class="advanced-drawer">
                 <summary>⚙️ خيارات وأدوات متقدمة</summary>
             <h3>الاشتراكات والباقات</h3>
+            <div class="section-box" id="subscription-payments" aria-labelledby="subscription-payments-heading">
+                <h4 id="subscription-payments-heading">خيارات الدفع | Tap Payments والتحويل البنكي</h4>
+                <div class="grid-two">
+                    <div>
+                        <label for="tap-customer-name">الاسم لإيصال الدفع</label>
+                        <input id="tap-customer-name" type="text" maxlength="100" autocomplete="name" required>
+                    </div>
+                    <div>
+                        <label for="tap-customer-email">البريد الإلكتروني</label>
+                        <input id="tap-customer-email" type="email" maxlength="254" autocomplete="email" required>
+                    </div>
+                    <div>
+                        <label for="tap-customer-phone">الجوال السعودي</label>
+                        <input id="tap-customer-phone" type="tel" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx" required>
+                    </div>
+                </div>
+                <p class="footnote">تُرسل بيانات الاسم والبريد والجوال إلى Tap Payments لإنشاء عملية الدفع. لا تدخل بيانات البطاقة هنا؛ أدخلها في صفحة Tap الآمنة.</p>
+                <p id="tap-payment-status" class="v7-status" role="status" aria-live="polite">جارٍ التحقق من إعداد بوابة الدفع...</p>
+                <div id="subscription-bank-account" class="platform-info-list" role="status" aria-live="polite">
+                    <p class="platform-info-status">جارٍ تحميل بيانات حساب التحويل...</p>
+                </div>
+                <p id="bank-transfer-status" class="v7-status" role="status" aria-live="polite"></p>
+            </div>
             <div class="v7-grid" id="subscription-plans">
                 <article class="v7-card v7-plan" data-plan="free">
                     <h3>الباقة المجانية</h3><p>استعراض الأدوات الأساسية.</p>
                     <button class="secondary-button" type="button" data-select-plan="free">اختيار الباقة</button>
                 </article>
-                <article class="v7-card v7-plan" data-plan="professional">
-                    <h3>باقة وسيط محترف</h3><p>خيارات موسعة للوسيط العقاري.</p>
-                    <button class="secondary-button" type="button" data-select-plan="professional">اختيار الباقة</button>
+                <article class="v7-card v7-plan" data-plan="weekly">
+                    <h3>الباقة الأسبوعية</h3><p>29 ريال سعودي / أسبوع</p>
+                    <button class="secondary-button" type="button" data-select-plan="weekly">اختيار الباقة</button>
+                    <button class="secondary-button" type="button" data-pay-plan="weekly" disabled>💳 الدفع الفوري (مدى / Apple Pay / Visa / Mastercard) عبر Tap Payments</button>
+                    <button class="secondary-button" type="button" data-copy-plan-iban="weekly" disabled>🏦 تحويل بنكي مباشر (عمولة المنصة 0%) — نسخ الآيبان</button>
                 </article>
-                <article class="v7-card v7-plan" data-plan="enterprise">
-                    <h3>باقة منشأة VIP</h3><p>مزايا منشآت وفق التفعيل والاتفاق.</p>
-                    <button class="secondary-button" type="button" data-select-plan="enterprise">اختيار الباقة</button>
+                <article class="v7-card v7-plan" data-plan="monthly">
+                    <h3>الباقة الشهرية</h3><p>99 ريال سعودي / شهر</p>
+                    <button class="secondary-button" type="button" data-select-plan="monthly">اختيار الباقة</button>
+                    <button class="secondary-button" type="button" data-pay-plan="monthly" disabled>💳 الدفع الفوري (مدى / Apple Pay / Visa / Mastercard) عبر Tap Payments</button>
+                    <button class="secondary-button" type="button" data-copy-plan-iban="monthly" disabled>🏦 تحويل بنكي مباشر (عمولة المنصة 0%) — نسخ الآيبان</button>
+                </article>
+                <article class="v7-card v7-plan" data-plan="yearly">
+                    <h3>الباقة السنوية</h3><p>799 ريال سعودي / سنة</p>
+                    <button class="secondary-button" type="button" data-select-plan="yearly">اختيار الباقة</button>
+                    <button class="secondary-button" type="button" data-pay-plan="yearly" disabled>💳 الدفع الفوري (مدى / Apple Pay / Visa / Mastercard) عبر Tap Payments</button>
+                    <button class="secondary-button" type="button" data-copy-plan-iban="yearly" disabled>🏦 تحويل بنكي مباشر (عمولة المنصة 0%) — نسخ الآيبان</button>
                 </article>
             </div>
+            <p class="footnote">قد يفرض البنك رسوماً على التحويل. تحويل الأموال لا يؤكد السداد تلقائياً ولا يفعّل الباقة؛ احتفظ بإثبات التحويل وتواصل مع الدعم.</p>
             <p class="footnote">العروض الترويجية المعلنة قد تتضمن خصم 20%-35% أو شهراً مجانياً للاشتراك السنوي؛ لا يعتمد أي خصم قبل التحقق من الرمز وشروطه على الخادم.</p>
             <form id="account-promo-form">
                 <label for="account-promo-code">كود الخصم الترويجي</label>

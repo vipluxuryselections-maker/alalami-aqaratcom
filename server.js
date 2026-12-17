@@ -4134,7 +4134,35 @@ if (require.main === module) {
     throw new Error('PORT must be an integer between 1 and 65535.');
   }
 
-  server.listen(port, () => {
+  
+/* VIP_LIVE_TRANSLATE_V2 */
+if (typeof app !== "undefined" && app.post) {
+  const _vipTrMem = new Map();
+  app.post("/api/vip-translate-v2", async (req, res) => {
+    try {
+      const texts = Array.isArray(req.body?.texts) ? req.body.texts.slice(0, 150) : [];
+      const tl = String(req.body?.targetLang || "en").trim();
+      if (!texts.length || tl === "ar") return res.json({ translations: texts });
+      const out = await Promise.all(texts.map(async (t) => {
+        const s = String(t || "").trim();
+        if (!s) return t;
+        const k = tl + "|" + s;
+        if (_vipTrMem.has(k)) return _vipTrMem.get(k);
+        try {
+          const u = "https://googleapis.com" + encodeURIComponent(tl) + "&dt=t&q=" + encodeURIComponent(s);
+          const r = await fetch(u);
+          const j = await r.json();
+          const tr = Array.isArray(j?.[0]) ? j[0].map(x => x?.[0] || "").join("") : s;
+          _vipTrMem.set(k, tr || s);
+          return tr || s;
+        } catch (_) { return s; }
+      }));
+      res.json({ translations: out });
+    } catch (_) { res.json({ translations: [] }); }
+  });
+}
+
+server.listen(port, () => {
     console.log(`API server listening on port ${port}`);
     if (!developerAlertToken) {
       console.warn(

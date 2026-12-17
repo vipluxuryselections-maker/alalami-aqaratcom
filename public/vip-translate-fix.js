@@ -47,7 +47,7 @@
     });
     applyTexts(lang, cache[lang]);
     if (!missing.length) return;
-    fetch("/api/translate", {
+    fetch("/api/vip-translate-v2", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ texts: missing, targetLang: lang })

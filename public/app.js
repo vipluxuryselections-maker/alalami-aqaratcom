@@ -1,5 +1,25 @@
 'use strict';
 
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.getRegistrations().then(async (registrations) => {
+      if (registrations.length === 0) return;
+      await Promise.all(registrations.map((registration) => registration.unregister()));
+      if ('caches' in window) {
+        const names = await caches.keys();
+        await Promise.all(names.map((name) => caches.delete(name)));
+      }
+      try {
+        if (navigator.serviceWorker.controller &&
+            !sessionStorage.getItem('aqarat-sw-cache-reset-20261217')) {
+          sessionStorage.setItem('aqarat-sw-cache-reset-20261217', '1');
+          window.location.reload();
+        }
+      } catch (_) {}
+    }).catch(() => {});
+  });
+}
+
 const apiStatus = document.getElementById('api-status');
 const assetType = document.getElementById('asset-type');
 const assetPrice = document.getElementById('asset-price');
@@ -9464,6 +9484,93 @@ function applyV8Language(language) {
   return selectedLanguage;
 }
 
+const fullPageDirectDictionary = {
+  ar: {},
+  en: {
+    'السابق': 'Previous', 'التالي': 'Next', 'رقم الصفحة': 'Page number', 'صفحة 1 من 6': 'Page 1 of 6',
+    'الرئيسية': 'Home', 'إضافة إعلان': 'Add listing', 'المنتجات والتسويق بالعمولة': 'Products and affiliate marketing',
+    'قصص VIP': 'VIP Stories', 'السوق': 'Market', 'المكتب والدفتر': 'Office and ledger', 'الشركاء والتمويل': 'Partners and financing',
+    'الوظائف': 'Careers', 'بوابة الموظفين': 'Employee portal', 'دعوة جهات الاتصال': 'Invite contacts', 'تواصل معنا': 'Contact us',
+    'الرئيسية والترابط الحي': 'Home and live partnership', 'ابدأ من مركز الترابط السريع، ثم استكشف بقية صفحات المنصة عند الحاجة.': 'Start from the quick partnership center, then explore the rest of the platform as needed.',
+    'مركز الترابط الحي والملخص السريع': 'Live partnership center and quick summary', 'اختر العلاقة، ثم وزّع النسب من المتبقي بعد تثبيت نصيب المنصة والمالك.': 'Choose the relationship, then distribute shares from the remaining amount after setting the platform and owner shares.',
+    'دعوة عميل / تاجر للمنصة': 'Invite a customer / merchant to the platform', 'العلاقة والفرصة': 'Relationship and opportunity', 'الحصص والأطراف': 'Shares and parties', 'ملخص وانتقال': 'Summary and continue',
+    'العلاقة بين الأطراف': 'Relationship between parties', 'مالك ⇄ مالك': 'Owner ⇄ Owner', 'وسيط ⇄ مالك': 'Broker ⇄ Owner', 'وسيط ⇄ وسيط': 'Broker ⇄ Broker',
+    'وسيط ⇄ مستثمر': 'Broker ⇄ Investor', 'وسيط ⇄ مطور': 'Broker ⇄ Developer', 'وسيط ⇄ شركات': 'Broker ⇄ Companies', 'وسيط ⇄ جميع الأطراف': 'Broker ⇄ All parties',
+    'مسار التسويق': 'Marketing route', 'عروض تسويق بنسب من الوسطاء': 'Marketing offers with broker shares', 'خيارات متاحة': 'Available options', 'خيارات وأدوات متقدمة': 'Advanced options and tools',
+    'توزيع السعي بالتساوي بين سعاة المالك والمشتري': 'Equal commission distribution between owner and buyer brokers',
+    'الدفتر': 'Ledger', 'المعاينة الحية': 'Live preview', 'الاشتراكات والباقات': 'Subscriptions and plans', 'حسابي': 'My account', 'السياسات': 'Policies'
+  },
+  fr: {
+    'السابق': 'Précédent', 'التالي': 'Suivant', 'رقم الصفحة': 'Numéro de page', 'الرئيسية': 'Accueil', 'إضافة إعلان': 'Ajouter une annonce',
+    'المنتجات والتسويق بالعمولة': 'Produits et marketing d’affiliation', 'قصص VIP': 'Histoires VIP', 'السوق': 'Marché', 'المكتب والدفتر': 'Bureau et registre',
+    'الشركاء والتمويل': 'Partenaires et financement', 'الوظائف': 'Carrières', 'بوابة الموظفين': 'Portail employés', 'دعوة جهات الاتصال': 'Inviter des contacts', 'تواصل معنا': 'Nous contacter',
+    'مركز الترابط الحي والملخص السريع': 'Centre de partenariat en direct et résumé rapide', 'العلاقة بين الأطراف': 'Relation entre les parties',
+    'مالك ⇄ مالك': 'Propriétaire ⇄ Propriétaire', 'وسيط ⇄ مالك': 'Courtier ⇄ Propriétaire', 'وسيط ⇄ وسيط': 'Courtier ⇄ Courtier',
+    'وسيط ⇄ مستثمر': 'Courtier ⇄ Investisseur', 'وسيط ⇄ مطور': 'Courtier ⇄ Promoteur', 'وسيط ⇄ شركات': 'Courtier ⇄ Sociétés', 'وسيط ⇄ جميع الأطراف': 'Courtier ⇄ Toutes les parties',
+    'الدفتر': 'Registre', 'السوق': 'Marché', 'الاشتراكات والباقات': 'Abonnements et forfaits', 'حسابي': 'Mon compte', 'السياسات': 'Politiques'
+  },
+  es: {
+    'السابق': 'Anterior', 'التالي': 'Siguiente', 'رقم الصفحة': 'Número de página', 'الرئيسية': 'Inicio', 'إضافة إعلان': 'Añadir anuncio',
+    'المنتجات والتسويق بالعمولة': 'Productos y marketing de afiliados', 'قصص VIP': 'Historias VIP', 'السوق': 'Mercado', 'المكتب والدفتر': 'Oficina y registro',
+    'الشركاء والتمويل': 'Socios y financiación', 'الوظائف': 'Empleo', 'بوابة الموظفين': 'Portal de empleados', 'دعوة جهات الاتصال': 'Invitar contactos', 'تواصل معنا': 'Contáctenos',
+    'مركز الترابط الحي والملخص السريع': 'Centro de asociación en vivo y resumen rápido', 'العلاقة بين الأطراف': 'Relación entre partes',
+    'مالك ⇄ مالك': 'Propietario ⇄ Propietario', 'وسيط ⇄ مالك': 'Corredor ⇄ Propietario', 'وسيط ⇄ وسيط': 'Corredor ⇄ Corredor',
+    'وسيط ⇄ مستثمر': 'Corredor ⇄ Inversor', 'وسيط ⇄ مطور': 'Corredor ⇄ Promotor', 'وسيط ⇄ شركات': 'Corredor ⇄ Empresas', 'وسيط ⇄ جميع الأطراف': 'Corredor ⇄ Todas las partes',
+    'الدفتر': 'Registro', 'السوق': 'Mercado', 'الاشتراكات والباقات': 'Suscripciones y planes', 'حسابي': 'Mi cuenta', 'السياسات': 'Políticas'
+  },
+  tr: {
+    'السابق': 'Önceki', 'التالي': 'Sonraki', 'رقم الصفحة': 'Sayfa numarası', 'الرئيسية': 'Ana sayfa', 'إضافة إعلان': 'İlan ekle',
+    'المنتجات والتسويق بالعمولة': 'Ürünler ve bağlı kuruluş pazarlaması', 'قصص VIP': 'VIP Hikâyeleri', 'السوق': 'Pazar', 'المكتب والدفتر': 'Ofis ve defter',
+    'الشركاء والتمويل': 'Ortaklar ve finansman', 'الوظائف': 'İşler', 'بوابة الموظفين': 'Çalışan portalı', 'دعوة جهات الاتصال': 'Kişileri davet et', 'تواصل معنا': 'Bize ulaşın',
+    'مركز الترابط الحي والملخص السريع': 'Canlı ortaklık merkezi ve hızlı özet', 'العلاقة بين الأطراف': 'Taraflar arasındaki ilişki',
+    'مالك ⇄ مالك': 'Malik ⇄ Malik', 'وسيط ⇄ مالك': 'Komisyoncu ⇄ Malik', 'وسيط ⇄ وسيط': 'Komisyoncu ⇄ Komisyoncu',
+    'وسيط ⇄ مستثمر': 'Komisyoncu ⇄ Yatırımcı', 'وسيط ⇄ مطور': 'Komisyoncu ⇄ Geliştirici', 'وسيط ⇄ شركات': 'Komisyoncu ⇄ Şirketler', 'وسيط ⇄ جميع الأطراف': 'Komisyoncu ⇄ Tüm taraflar',
+    'الدفتر': 'Defter', 'السوق': 'Pazar', 'الاشتراكات والباقات': 'Abonelikler ve paketler', 'حسابي': 'Hesabım', 'السياسات': 'Politikalar'
+  },
+  ur: {
+    'السابق': 'پچھلا', 'التالي': 'اگلا', 'رقم الصفحة': 'صفحہ نمبر', 'الرئيسية': 'مرکزی صفحہ', 'إضافة إعلان': 'اشتہار شامل کریں',
+    'المنتجات والتسويق بالعمولة': 'مصنوعات اور اشتراکی مارکیٹنگ', 'قصص VIP': 'VIP کہانیاں', 'السوق': 'مارکیٹ', 'المكتب والدفتر': 'دفتر اور رجسٹر',
+    'الشركاء والتمويل': 'شراکت دار اور فنانسنگ', 'الوظائف': 'ملازمتیں', 'بوابة الموظفين': 'ملازم پورٹل', 'دعوة جهات الاتصال': 'روابط کو مدعو کریں', 'تواصل معنا': 'ہم سے رابطہ کریں',
+    'مركز الترابط الحي والملخص السريع': 'لائیو پارٹنرشپ مرکز اور فوری خلاصہ', 'العلاقة بين الأطراف': 'فریقین کا تعلق',
+    'مالك ⇄ مالك': 'مالک ⇄ مالک', 'وسيط ⇄ مالك': 'ایجنٹ ⇄ مالک', 'وسيط ⇄ وسيط': 'ایجنٹ ⇄ ایجنٹ',
+    'وسيط ⇄ مستثمر': 'ایجنٹ ⇄ سرمایہ کار', 'وسيط ⇄ مطور': 'ایجنٹ ⇄ ڈویلپر', 'وسيط ⇄ شركات': 'ایجنٹ ⇄ کمپنیاں', 'وسيط ⇄ جميع الأطراف': 'ایجنٹ ⇄ تمام فریق',
+    'الدفتر': 'دفتر', 'السوق': 'مارکیٹ', 'الاشتراكات والباقات': 'سبسکرپشنز اور پیکیجز', 'حسابي': 'میرا اکاؤنٹ', 'السياسات': 'پالیسیاں'
+  },
+  zh: {
+    'السابق': '上一页', 'التالي': '下一页', 'رقم الصفحة': '页码', 'الرئيسية': '首页', 'إضافة إعلان': '添加广告',
+    'المنتجات والتسويق بالعمولة': '产品与联盟营销', 'قصص VIP': 'VIP故事', 'السوق': '市场', 'المكتب والدفتر': '办公室与账本',
+    'الشركاء والتمويل': '合作伙伴与融资', 'الوظائف': '招聘', 'بوابة الموظفين': '员工门户', 'دعوة جهات الاتصال': '邀请联系人', 'تواصل معنا': '联系我们',
+    'مركز الترابط الحي والملخص السريع': '实时合作中心与快速摘要', 'العلاقة بين الأطراف': '各方关系',
+    'مالك ⇄ مالك': '业主 ⇄ 业主', 'وسيط ⇄ مالك': '经纪人 ⇄ 业主', 'وسيط ⇄ وسيط': '经纪人 ⇄ 经纪人',
+    'وسيط ⇄ مستثمر': '经纪人 ⇄ 投资者', 'وسيط ⇄ مطور': '经纪人 ⇄ 开发商', 'وسيط ⇄ شركات': '经纪人 ⇄ 公司', 'وسيط ⇄ جميع الأطراف': '经纪人 ⇄ 所有各方',
+    'الدفتر': '账本', 'السوق': '市场', 'الاشتراكات والباقات': '订阅和套餐', 'حسابي': '我的账户', 'السياسات': '政策'
+  }
+};
+
+function normalizeFullText(value) {
+  return String(value || '')
+    .replace(/\p{Extended_Pictographic}|\p{Regional_Indicator}/gu, '')
+    .replace(/[^\p{L}\p{N}⇄]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function extractLeadingEmoji(value) {
+  return (String(value || '').match(/\p{Extended_Pictographic}|\p{Regional_Indicator}/gu) || []).join('');
+}
+
+function directFullTranslation(language, text) {
+  if (language === 'ar') return String(text);
+  const normalized = normalizeFullText(text);
+  for (const [source, translated] of Object.entries(fullPageDirectDictionary[language] || {})) {
+    if (normalizeFullText(source) === normalized) {
+      const emoji = extractLeadingEmoji(text);
+      return emoji ? `${emoji} ${translated}` : translated;
+    }
+  }
+  return null;
+}
+
 function applyFullPageTranslation(language) {
   const selectedLanguage = Object.hasOwn(translations, language) ? language : 'ar';
   currentUiLanguage = selectedLanguage;
@@ -9540,7 +9647,8 @@ function applyFullPageTranslation(language) {
     const key = arabicInterfaceTextKeys.get(original);
     const builtIn = selectedLanguage === 'ar'
       ? String(record.original)
-      : key ? getV8Translation(selectedLanguage, key) || original : null;
+      : directFullTranslation(selectedLanguage, original)
+        || (key ? getV8Translation(selectedLanguage, key) || original : null);
     if (builtIn) {
       if (record.kind === 'text') record.target.nodeValue = preserveTextSpacing(record.target.nodeValue || '', builtIn);
       else if (record.attribute === 'textContent') record.target.textContent = builtIn;
@@ -9599,7 +9707,7 @@ function initializeV8Languages() {
   const savedLanguage = readV7Storage(v7StorageKeys.language, 'ar');
   applyFullPageTranslation(savedLanguage);
   for (const selector of document.querySelectorAll('[data-language-selector]')) {
-    selector.onclick = (event) => event.preventDefault();
+    selector.onchange = null;
     selector.addEventListener('change', () => {
       const language = applyFullPageTranslation(selector.value);
       writeV7Storage(v7StorageKeys.language, language);
@@ -9610,6 +9718,9 @@ function initializeV8Languages() {
       event.preventDefault();
       const language = applyFullPageTranslation(link.dataset.fullPageLang);
       writeV7Storage(v7StorageKeys.language, language);
+      for (const selector of document.querySelectorAll('[data-language-selector]')) {
+        selector.value = language;
+      }
     };
   }
 }

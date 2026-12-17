@@ -9465,18 +9465,152 @@ function applyV8Language(language) {
 }
 
 function applyFullPageTranslation(language) {
-  return applyV8Language(language);
+  const selectedLanguage = Object.hasOwn(translations, language) ? language : 'ar';
+  currentUiLanguage = selectedLanguage;
+  document.documentElement.lang = selectedLanguage;
+  document.documentElement.dir = ['ar', 'ur'].includes(selectedLanguage) ? 'rtl' : 'ltr';
+  if (!document.body) return selectedLanguage;
+
+  if (!window.__fullPageTranslationOriginals) {
+    window.__fullPageTranslationOriginals = {
+      textNodes: new WeakMap(),
+      attributes: new WeakMap(),
+    };
+  }
+  const originals = window.__fullPageTranslationOriginals;
+  const records = [];
+
+  const rememberOriginalText = (node) => {
+    if (!originals.textNodes.has(node)) originals.textNodes.set(node, node.nodeValue || '');
+    return originals.textNodes.get(node);
+  };
+  const rememberOriginalAttribute = (element, attribute) => {
+    if (!originals.attributes.has(element)) originals.attributes.set(element, new Map());
+    const attributeMap = originals.attributes.get(element);
+    if (!attributeMap.has(attribute) && element.hasAttribute(attribute)) {
+      attributeMap.set(attribute, element.getAttribute(attribute) || '');
+    }
+    return attributeMap.get(attribute);
+  };
+
+  const walker = document.createTreeWalker(
+    document.body,
+    NodeFilter.SHOW_TEXT,
+  );
+  let textNode = walker.nextNode();
+  while (textNode) {
+    const parent = textNode.parentElement;
+    if (
+      parent &&
+      !parent.closest('script,style,noscript,template,option') &&
+      (textNode.nodeValue || '').trim()
+    ) {
+      const original = rememberOriginalText(textNode);
+      records.push({ kind: 'text', target: textNode, original });
+    }
+    textNode = walker.nextNode();
+  }
+
+  for (const option of document.querySelectorAll('option')) {
+    const original = rememberOriginalAttribute(option, 'textContent');
+    if (!option.__fullPageOriginalText) option.__fullPageOriginalText = option.textContent || '';
+    records.push({
+      kind: 'attribute',
+      target: option,
+      attribute: 'textContent',
+      original: option.__fullPageOriginalText,
+    });
+  }
+  for (const element of document.querySelectorAll('[placeholder],[title],[aria-label],input[type="button"],input[type="submit"]')) {
+    for (const attribute of ['placeholder', 'title', 'aria-label', 'value']) {
+      if (attribute === 'value' && !['button', 'submit'].includes(element.type)) continue;
+      if (!element.hasAttribute(attribute) && !(attribute === 'value' && element.value)) continue;
+      const original = rememberOriginalAttribute(element, attribute);
+      if (original !== undefined && String(original).trim()) {
+        records.push({ kind: 'attribute', target: element, attribute, original: String(original) });
+      }
+    }
+  }
+
+  applyV8Language(selectedLanguage);
+
+  for (const record of records) {
+    const original = String(record.original || '').trim();
+    if (!original) continue;
+    const key = arabicInterfaceTextKeys.get(original);
+    const builtIn = selectedLanguage === 'ar'
+      ? String(record.original)
+      : key ? getV8Translation(selectedLanguage, key) || original : null;
+    if (builtIn) {
+      if (record.kind === 'text') record.target.nodeValue = preserveTextSpacing(record.target.nodeValue || '', builtIn);
+      else if (record.attribute === 'textContent') record.target.textContent = builtIn;
+      else if (record.attribute === 'value') record.target.value = builtIn;
+      else record.target.setAttribute(record.attribute, builtIn);
+    }
+  }
+
+  if (selectedLanguage !== 'ar') {
+    const unknownTexts = [];
+    for (const record of records) {
+      const original = String(record.original || '').trim();
+      if (!original || arabicInterfaceTextKeys.has(original)) continue;
+      if (/^[©|+\d\s().,:;/\-]+$/.test(original)) continue;
+      if (!unknownTexts.includes(original)) unknownTexts.push(original);
+    }
+    if (unknownTexts.length) {
+      fetch('/api/translate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ texts: unknownTexts, targetLang: selectedLanguage }),
+      }).then((response) => response.ok ? response.json() : null)
+        .then((data) => {
+          if (!data?.success || !data.translations) return;
+          for (const record of records) {
+            const original = String(record.original || '').trim();
+            const translated = data.translations[original];
+            if (!translated) continue;
+            if (record.kind === 'text') record.target.nodeValue = preserveTextSpacing(record.target.nodeValue || '', translated);
+            else if (record.attribute === 'textContent') record.target.textContent = translated;
+            else if (record.attribute === 'value') record.target.value = translated;
+            else record.target.setAttribute(record.attribute, translated);
+          }
+        }).catch((error) => console.warn('Full-page translation fallback failed:', error));
+    }
+  }
+
+  for (const selector of document.querySelectorAll('[data-language-selector]')) selector.value = selectedLanguage;
+  try { localStorage.setItem(v7StorageKeys.language, selectedLanguage); } catch (_) {}
+  if (!window.__fullPageMutationObserver) {
+    let translationMutationTimer;
+    window.__fullPageMutationObserver = new MutationObserver((mutations) => {
+      if (!mutations.some((mutation) => mutation.type === 'childList' && mutation.addedNodes.length)) return;
+      clearTimeout(translationMutationTimer);
+      translationMutationTimer = setTimeout(() => {
+        if (currentUiLanguage !== 'ar') applyFullPageTranslation(currentUiLanguage);
+      }, 250);
+    });
+    window.__fullPageMutationObserver.observe(document.body, { childList: true, subtree: true });
+  }
+  return selectedLanguage;
 }
 window.applyFullPageTranslation = applyFullPageTranslation;
 
 function initializeV8Languages() {
   const savedLanguage = readV7Storage(v7StorageKeys.language, 'ar');
-  applyV8Language(savedLanguage);
+  applyFullPageTranslation(savedLanguage);
   for (const selector of document.querySelectorAll('[data-language-selector]')) {
+    selector.onclick = (event) => event.preventDefault();
     selector.addEventListener('change', () => {
-      const language = applyV8Language(selector.value);
+      const language = applyFullPageTranslation(selector.value);
       writeV7Storage(v7StorageKeys.language, language);
     });
+  }
+  for (const link of document.querySelectorAll('[data-full-page-lang]')) {
+    link.onclick = (event) => {
+      event.preventDefault();
+      const language = applyFullPageTranslation(link.dataset.fullPageLang);
+      writeV7Storage(v7StorageKeys.language, language);
+    };
   }
 }
 

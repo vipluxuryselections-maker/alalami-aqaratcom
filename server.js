@@ -57,6 +57,7 @@ const securityAlertTransport =
 const scrypt = promisify(crypto.scrypt);
 const staffSessions = new Map();
 const securityAlertLastSent = new Map();
+const translationCache = new Map();
 let securityEmailConfigurationWarningLogged = false;
 const staffSessionLifetimeMs = 8 * 60 * 60 * 1000;
 const liveRooms = new Map();
@@ -634,6 +635,55 @@ app.use(
     },
   }),
 );
+
+const supportedTranslationLanguages = new Set(['en', 'fr', 'es', 'tr', 'ur', 'zh']);
+
+async function translateArabicText(text, targetLang) {
+  const cacheKey = `${targetLang}\u0000${text}`;
+  if (translationCache.has(cacheKey)) return translationCache.get(cacheKey);
+  const params = new URLSearchParams({
+    client: 'gtx',
+    sl: 'ar',
+    tl: targetLang,
+    dt: 't',
+    q: text,
+  });
+  const response = await fetch(`https://translate.googleapis.com/translate_a/single?${params}`);
+  if (!response.ok) throw new Error(`Translation provider returned ${response.status}`);
+  const payload = await response.json();
+  const translated = Array.isArray(payload?.[0])
+    ? payload[0].map((part) => (Array.isArray(part) ? part[0] : '')).join('')
+    : '';
+  const result = translated.trim() ? translated : text;
+  translationCache.set(cacheKey, result);
+  return result;
+}
+
+app.post('/api/translate', async (req, res) => {
+  const targetLang = String(req.body?.targetLang || '');
+  const texts = req.body?.texts;
+  if (!supportedTranslationLanguages.has(targetLang) || !Array.isArray(texts)) {
+    res.status(400).json({ success: false, message: 'Invalid translation request.' });
+    return;
+  }
+  const uniqueTexts = [...new Set(texts
+    .filter((text) => typeof text === 'string')
+    .map((text) => text.trim())
+    .filter((text) => text.length > 0 && text.length <= 2000))]
+    .slice(0, 200);
+  try {
+    const translations = await Promise.all(
+      uniqueTexts.map((text) => translateArabicText(text, targetLang)),
+    );
+    res.json({
+      success: true,
+      translations: Object.fromEntries(uniqueTexts.map((text, index) => [text, translations[index]])),
+    });
+  } catch (error) {
+    console.error('Translation request failed:', error);
+    res.status(502).json({ success: false, message: 'Translation provider unavailable.' });
+  }
+});
 
 const productMediaTypes = Object.freeze({
   'image/jpeg': (content) =>

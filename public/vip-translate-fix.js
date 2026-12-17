@@ -1,5 +1,5 @@
 ﻿(function(){
-  var cache = JSON.parse(localStorage.getItem("vip_full_tr_v4") || "{}");
+  var cache = JSON.parse(localStorage.getItem("vip_full_tr_v5") || "{}");
   var langMap = {"English":"en","en":"en","Français":"fr","fr":"fr","Español":"es","es":"es","Türkçe":"tr","tr":"tr","اردو":"ur","ur":"ur","中文":"zh","zh":"zh","العربية":"ar","ar":"ar"};
 
   function getActiveLang(){
@@ -59,8 +59,8 @@
     });
 
     if(!missing.length) return;
-    for(var i = 0; i < missing.length; i += 40){
-      var chunk = missing.slice(i, i + 40);
+    for(var i = 0; i < missing.length; i += 35){
+      var chunk = missing.slice(i, i + 35);
       try {
         var res = await fetch("/api/vip-translate-v2", {
           method: "POST",
@@ -72,7 +72,7 @@
         chunk.forEach(function(src, idx){
           if(list[idx] && list[idx] !== src) cache[lang][src] = list[idx];
         });
-        localStorage.setItem("vip_full_tr_v4", JSON.stringify(cache));
+        localStorage.setItem("vip_full_tr_v5", JSON.stringify(cache));
         applyCache(lang);
       } catch(e){}
     }

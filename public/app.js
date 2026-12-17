@@ -50,8 +50,20 @@ const weatherLocationSearch = document.getElementById('weather-location-search')
 const listingRegionSelect = document.getElementById('listing-region');
 const listingProvinceSelect = document.getElementById('listing-province');
 const listingCitySelect = document.getElementById('listing-city');
+const listingDistrictSelect = document.getElementById('listing-district');
 const listingLocationSearch = document.getElementById('listing-location-search');
 const marketLocationSelect = document.getElementById('market-location');
+const marketRegionSelect = document.getElementById('market-region');
+const marketProvinceSelect = document.getElementById('market-province');
+const marketCitySelect = document.getElementById('market-city');
+const marketDistrictSelect = document.getElementById('market-district');
+const ledgerRegionSelect = document.getElementById('ledger-region');
+const ledgerProvinceSelect = document.getElementById('ledger-province');
+const ledgerDistrictSelect = document.getElementById('ledger-district');
+const connectionRegionSelect = document.getElementById('connection-region');
+const connectionProvinceSelect = document.getElementById('connection-province');
+const connectionCitySelect = document.getElementById('connection-city');
+const connectionDistrictSelect = document.getElementById('connection-district');
 let pendingCompliancePayload = null;
 let modalPreviousFocus = null;
 let activeContractAsset = null;
@@ -123,6 +135,31 @@ try {
   const savedFavorites = JSON.parse(localStorage.getItem(favoriteStorageKey) || '[]');
   if (Array.isArray(savedFavorites)) {
     favoriteIds = new Set(savedFavorites.map(String));
+  }
+
+  function distributeConnectionOwnerBuyerShares() {
+    const rows = [...document.querySelectorAll('#connection-participants tr')];
+    const ownerRows = rows.filter((row) => row.querySelector('[data-connection-party-field="role"]')?.value === 'ساعي المالك');
+    const buyerRows = rows.filter((row) => row.querySelector('[data-connection-party-field="role"]')?.value === 'ساعي المشتري');
+    const status = document.getElementById('connection-share-status');
+    if (!ownerRows.length || !buyerRows.length) {
+      status.textContent = 'يتطلب التوزيع 50/50 وجود طرف بصفة ساعي المالك وطرف بصفة ساعي المشتري على الأقل.';
+      status.dataset.state = 'pending';
+      return;
+    }
+    rows.forEach((row) => {
+      row.querySelector('[data-connection-party-field="share"]').value = '0';
+    });
+    const distributeSide = (sideRows) => {
+      const each = 50 / sideRows.length;
+      sideRows.forEach((row, index) => {
+        row.querySelector('[data-connection-party-field="share"]').value =
+          (index === sideRows.length - 1 ? 50 - each * (sideRows.length - 1) : each).toFixed(6);
+      });
+    };
+    distributeSide(ownerRows);
+    distributeSide(buyerRows);
+    renderConnectionSummary();
   }
 } catch (error) {
   console.warn('Could not read locally saved favorites:', error);
@@ -239,6 +276,45 @@ function populateGeographyPicker(regionSelect, provinceSelect, citySelect, onCha
   updateProvinceOptions();
 }
 
+const saudiDistrictsByCity = {
+  'الرياض': ['الياسمين', 'النرجس', 'العقيق', 'حطين', 'الملقا', 'السحافة', 'الربوة', 'اليرموك', 'المونسية', 'الروضة'],
+  'جدة': ['الروضه', 'الحمراء', 'الشاطئ', 'النعيم', 'الزهراء', 'السلامة', 'البساتين', 'أبحر الشمالية', 'أبحر الجنوبية'],
+  'مكة المكرمة': ['العزيزية', 'النسيم', 'الراشدية', 'الشوقية', 'العوالي', 'جرول', 'الزاهر', 'البوادي'],
+  'المدينة المنورة': ['العقيق', 'قباء', 'العوالي', 'الحرم', 'سلطانة', 'الريان', 'الخالدية'],
+  'الدمام': ['الفيصلية', 'الأنوار', 'الشاطئ', 'الجلوية', 'النزهة', 'الزهور', 'المحمدية'],
+  'الخبر': ['الحزام الأخضر', 'العقربية', 'الكورنيش', 'الجسر', 'التعاون', 'اليرموك'],
+  'الظهران': ['الدوحة', 'الجامعيين', 'المنار', 'الراكة', 'الجامعية'],
+  'القطيف': ['الميناء', 'الجش', 'السنابس', 'الخويلدية', 'الرويسة'],
+  'الطائف': ['الشهدا', 'الجموم', 'الحوية', 'الشفا', 'النسيم'],
+  'أبها': ['الموظفين', 'الخالدية', 'المنسك', 'الضباب', 'السد'],
+  'تبوك': ['المروج', 'الخالدية', 'الورود', 'الروابي', 'السليمانية'],
+  'بريدة': ['النهضة', 'الصفراء', 'الزاهر', 'الروضة', 'الفيصلية'],
+  'حائل': ['المربع', 'الزهور', 'الروابي', 'النخيل', 'الربوة'],
+};
+
+function populateDistrictSelect(select, city, otherInput) {
+  if (!select) return;
+  select.replaceChildren();
+  addSelectOption(select, '', 'اختر الحي');
+  const districts = saudiDistrictsByCity[city] || [];
+  districts.forEach((district) => addSelectOption(select, district, district));
+  addSelectOption(select, '__other__', 'أخرى — إدخال يدوي للحي');
+  select.value = '';
+  if (otherInput) otherInput.hidden = true;
+}
+
+function bindDistrictSelect(select, citySelect, otherInput) {
+  if (!select) return;
+  const refresh = () => {
+    populateDistrictSelect(select, citySelect?.value || '', otherInput);
+  };
+  citySelect?.addEventListener('change', refresh);
+  select.addEventListener('change', () => {
+    if (otherInput) otherInput.hidden = select.value !== '__other__';
+  });
+  refresh();
+}
+
 function initializeGeography() {
   const syncListingLocation = () => {
     const selectedCity = listingCitySelect.selectedOptions[0];
@@ -246,6 +322,7 @@ function initializeGeography() {
       document.getElementById('listing-location').value = selectedCity.value;
       document.getElementById('listing-latitude').value = selectedCity.dataset.latitude;
       document.getElementById('listing-longitude').value = selectedCity.dataset.longitude;
+      populateDistrictSelect(listingDistrictSelect, selectedCity.value, document.getElementById('listing-district-other'));
     }
   };
   populateGeographyPicker(
@@ -260,6 +337,17 @@ function initializeGeography() {
     weatherCitySelect,
     updateWeather,
   );
+  for (const picker of [
+    [marketRegionSelect, marketProvinceSelect, marketCitySelect],
+    [ledgerRegionSelect, ledgerProvinceSelect, document.getElementById('ledger-city-filter')],
+    [connectionRegionSelect, connectionProvinceSelect, connectionCitySelect],
+  ]) {
+    if (picker.every(Boolean)) populateGeographyPicker(picker[0], picker[1], picker[2]);
+  }
+  bindDistrictSelect(listingDistrictSelect, listingCitySelect, document.getElementById('listing-district-other'));
+  bindDistrictSelect(marketDistrictSelect, marketCitySelect, document.getElementById('market-district-other'));
+  bindDistrictSelect(ledgerDistrictSelect, document.getElementById('ledger-city-filter'), null);
+  bindDistrictSelect(connectionDistrictSelect, connectionCitySelect, null);
 
   saudiLocalities = window.SAUDI_REGIONS.flatMap((region) =>
     region.provinces.flatMap((province) =>
@@ -319,6 +407,16 @@ function initializeGeography() {
       listingCitySelect,
     );
   });
+  const updateListingDistrictLocation = () => {
+    const city = listingCitySelect.value;
+    const district = listingDistrictSelect?.value === '__other__'
+      ? document.getElementById('listing-district-other').value.trim()
+      : listingDistrictSelect?.value || '';
+    if (city) document.getElementById('listing-location').value =
+      district ? `${city} — ${district}` : city;
+  };
+  listingDistrictSelect?.addEventListener('change', updateListingDistrictLocation);
+  document.getElementById('listing-district-other')?.addEventListener('input', updateListingDistrictLocation);
   weatherLocationSearch.addEventListener('input', () => {
     selectMatchingLocation(
       weatherLocationSearch.value,
@@ -751,6 +849,7 @@ function renderLedgerListings() {
         const panorama = document.createElement('button');
         panorama.type = 'button';
         panorama.className = 'tool-button';
+        panorama.dataset.panoramaUrl = mediaUrl;
         panorama.textContent = `عرض بانوراما 360°: ${media.fileName}`;
         panorama.addEventListener('click', () => openPanorama(mediaUrl, media.fileName));
         card.append(panorama);
@@ -970,6 +1069,9 @@ async function submitListing(event) {
         price: Number(document.getElementById('listing-price').value),
         area: Number(document.getElementById('listing-area').value || 0),
         location: document.getElementById('listing-location').value.trim(),
+        district: listingDistrictSelect?.value === '__other__'
+          ? document.getElementById('listing-district-other').value.trim()
+          : listingDistrictSelect?.value || '',
         latitude: document.getElementById('listing-latitude').value
           ? Number(document.getElementById('listing-latitude').value)
           : undefined,
@@ -5003,6 +5105,7 @@ function getDealBrokerRows() {
   return [...document.querySelectorAll('#deal-brokers-body tr')].map((row) => ({
     row,
     name: row.querySelector('[data-broker-field="name"]').value.trim(),
+    role: row.querySelector('[data-broker-field="role"]')?.value || '',
     identity: row.querySelector('[data-broker-field="identity"]').value.trim(),
     iban: row.querySelector('[data-broker-field="iban"]').value.trim(),
     share: Number(row.querySelector('[data-broker-field="share"]').value) || 0,
@@ -5114,6 +5217,15 @@ function createDealBrokerRow() {
   }
 
   const row = document.createElement('tr');
+  const roleCell = document.createElement('td');
+  const role = document.createElement('select');
+  role.dataset.brokerField = 'role';
+  for (const value of ['ساعي المالك', 'ساعي المشتري', 'وسيط عام']) {
+    addSelectOption(role, value, value);
+  }
+  role.addEventListener('change', updateDealCalculations);
+  roleCell.append(role);
+  row.append(roleCell);
   const fields = [
     { key: 'name', label: 'اسم الساعي', maxLength: 120 },
     { key: 'identity', label: 'رقم الهوية أو رخصة فال', maxLength: 100 },
@@ -5153,6 +5265,35 @@ function createDealBrokerRow() {
   removeCell.append(removeButton);
   row.append(removeCell);
   body.append(row);
+  updateDealCalculations();
+}
+
+function distributeDealOwnerBuyerShares() {
+  const rows = getDealBrokerRows();
+  const ownerRows = rows.filter((row) => row.role === 'ساعي المالك');
+  const buyerRows = rows.filter((row) => row.role === 'ساعي المشتري');
+  const status = document.getElementById('deal-broker-status');
+  if (!ownerRows.length || !buyerRows.length) {
+    status.textContent = 'يتطلب التوزيع 50/50 وجود ساعي مالك وساعي مشتري على الأقل.';
+    status.dataset.state = 'pending';
+    return;
+  }
+  const target = getDealTotals().brokerShareTarget;
+  rows.forEach(({ row }) => {
+    row.querySelector('[data-broker-field="share"]').value = '0';
+  });
+  const distributeSide = (sideRows) => {
+    const each = target * 0.5 / sideRows.length;
+    sideRows.forEach(({ row }, index) => {
+      const share = index === sideRows.length - 1
+        ? target * 0.5 - each * (sideRows.length - 1)
+        : each;
+      row.querySelector('[data-broker-field="share"]').value = share.toFixed(6);
+    });
+  };
+  distributeSide(ownerRows);
+  distributeSide(buyerRows);
+  status.textContent = `تم توزيع 50% على سعاة المالك و50% على سعاة المشتري من المتبقي بعد حصة المنصة.`;
   updateDealCalculations();
 }
 
@@ -5348,6 +5489,7 @@ function initializeDealRoom() {
   }
   document.getElementById('deal-broker-add').addEventListener('click', createDealBrokerRow);
   document.getElementById('deal-broker-equal').addEventListener('click', distributeDealBrokerShares);
+  document.getElementById('deal-broker-owner-buyer-equal').addEventListener('click', distributeDealOwnerBuyerShares);
   document.getElementById('deal-showcase-open').addEventListener('click', renderDealShowcase);
   document.getElementById('deal-start-meeting').addEventListener('click', createLiveRoom);
   for (const id of [
@@ -6007,6 +6149,38 @@ document.getElementById('media-upload-retry').addEventListener('click', retryLis
 document.getElementById('panorama-close').addEventListener('click', () => {
   document.getElementById('panorama-dialog').close();
 });
+document.getElementById('panorama-fullscreen').addEventListener('click', async () => {
+  const dialog = document.getElementById('panorama-dialog');
+  try {
+    if (!document.fullscreenElement) await dialog.requestFullscreen?.();
+    else await document.exitFullscreen?.();
+  } catch (error) {
+    console.warn('Fullscreen panorama unavailable', error);
+  }
+});
+document.getElementById('panorama-motion').addEventListener('click', async (event) => {
+  try {
+    if (typeof DeviceOrientationEvent !== 'undefined' &&
+        typeof DeviceOrientationEvent.requestPermission === 'function') {
+      const permission = await DeviceOrientationEvent.requestPermission();
+      if (permission !== 'granted') return;
+    }
+    window.addEventListener('deviceorientation', (orientationEvent) => {
+      if (orientationEvent.alpha == null || orientationEvent.beta == null) return;
+      panoramaYaw = (orientationEvent.alpha * Math.PI) / 180;
+      panoramaPitch = Math.max(-1.2, Math.min(1.2, ((orientationEvent.beta - 45) * Math.PI) / 180));
+      if (panoramaRenderer && !panoramaCanvas.hidden) panoramaRenderer.draw(panoramaYaw, panoramaPitch);
+    }, { once: false });
+    event.currentTarget.textContent = '📱 حسّاس الحركة مفعّل';
+  } catch (error) {
+    console.warn('Device orientation unavailable', error);
+  }
+});
+document.getElementById('market-vr-shortcut')?.addEventListener('click', () => {
+  const firstPanorama = document.querySelector('#listing-results [data-panorama-url]');
+  if (firstPanorama) firstPanorama.click();
+  else document.getElementById('listing-panorama')?.scrollIntoView({ behavior: 'smooth' });
+});
 const panoramaStage = document.getElementById('panorama-stage');
 const panoramaImage = document.getElementById('panorama-image');
 const panoramaCanvas = document.getElementById('panorama-canvas');
@@ -6374,7 +6548,7 @@ function createConnectionPartyRow() {
   const role = document.createElement('select');
   role.setAttribute('aria-label', 'صفة الطرف');
   role.dataset.connectionPartyField = 'role';
-  for (const value of ['وسيط', 'مسوق', 'مالك', 'مستثمر', 'مطور', 'شركة', 'ساعٍ', 'طرف آخر']) {
+  for (const value of ['وسيط', 'مسوق', 'مالك', 'مستثمر', 'مطور', 'شركة', 'ساعي المالك', 'ساعي المشتري', 'ساعٍ', 'طرف آخر']) {
     addSelectOption(role, value, value);
   }
   role.addEventListener('change', renderConnectionSummary);
@@ -6952,6 +7126,7 @@ function initializeConnectionCenter() {
     });
     renderConnectionSummary();
   });
+  document.getElementById('connection-owner-buyer-equal').addEventListener('click', distributeConnectionOwnerBuyerShares);
   for (const id of ['connection-title', 'connection-location', 'connection-price', 'connection-rate', 'connection-platform-share', 'connection-owner-share']) {
     const input = document.getElementById(id);
     input.addEventListener('input', renderConnectionSummary);
@@ -9288,6 +9463,11 @@ function applyV8Language(language) {
   updateOfficialInviteMessage();
   return selectedLanguage;
 }
+
+function applyFullPageTranslation(language) {
+  return applyV8Language(language);
+}
+window.applyFullPageTranslation = applyFullPageTranslation;
 
 function initializeV8Languages() {
   const savedLanguage = readV7Storage(v7StorageKeys.language, 'ar');

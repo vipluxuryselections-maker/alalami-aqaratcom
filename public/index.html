@@ -740,9 +740,15 @@
                     <option value="owner-owner">مالك ⇄ مالك</option>
                     <option value="owner-investor">مالك ⇄ مستثمر</option>
                     <option value="owner-developer">مالك ⇄ مطور</option>
+                    <option value="broker-owner">وسيط ⇄ مالك</option>
+                    <option value="broker-broker">وسيط ⇄ وسيط</option>
+                    <option value="broker-investor">وسيط ⇄ مستثمر</option>
+                    <option value="broker-developer">وسيط ⇄ مطور</option>
+                    <option value="broker-company">وسيط ⇄ شركات</option>
                     <option value="broker-marketer">وسيط ⇄ مسوق بعقد وساطة إضافي</option>
                     <option value="developer-marketers">مطور ⇄ مسوقين بنسب</option>
                     <option value="company-marketers">شركات ⇄ مسوقين بنسب</option>
+                    <option value="broker-all">وسيط ⇄ جميع الأطراف</option>
                     <option value="all-parties">جميع الأطراف معاً</option>
                 </select>
                 <div class="connection-breakdown">
@@ -796,7 +802,11 @@
             <section class="connection-panel" data-connection-panel="allocation" role="tabpanel" hidden>
                 <div class="grid-two">
                     <div><label for="connection-title">المشروع / العقار / الصفقة</label><input id="connection-title" maxlength="180"></div>
-                    <div><label for="connection-location">المدينة أو المركز</label><input id="connection-location" list="saudi-location-options" maxlength="150"></div>
+                    <div><label for="connection-region">المنطقة الإدارية</label><select id="connection-region"></select></div>
+                    <div><label for="connection-province">المحافظة / المدينة</label><select id="connection-province"></select></div>
+                    <div><label for="connection-city">المدينة أو المركز</label><select id="connection-city"></select></div>
+                    <div><label for="connection-district">الحي</label><select id="connection-district"></select></div>
+                    <div><label for="connection-location">الموقع اليدوي</label><input id="connection-location" list="saudi-location-options" maxlength="150"></div>
                     <div><label for="connection-price">قيمة الصفقة (ريال)</label><input id="connection-price" type="number" min="0" max="9999999999999.99" step="0.01" inputmode="decimal"></div>
                     <div><label for="connection-rate">السعي التقديري (%)</label>
                         <select id="connection-rate"><option value="1">1%</option><option value="2.5">2.5%</option><option value="5">5% للبيع الآجل</option></select>
@@ -813,6 +823,7 @@
                 <div class="v7-actions">
                     <button class="secondary-button" id="connection-add-party" type="button">إضافة طرف</button>
                     <button class="secondary-button" id="connection-equal-split" type="button">توزيع المتبقي بالتساوي</button>
+                    <button class="secondary-button" id="connection-owner-buyer-equal" type="button">⚖️ توزيع السعي بالتساوي بين سعاة المالك والمشتري (50% / 50%)</button>
                     <button class="secondary-button" id="connection-lock-shares" type="button" aria-pressed="true" disabled>النسب مثبتة بسياسة الخادم</button>
                 </div>
                 <div class="connection-breakdown" aria-live="polite">
@@ -1264,6 +1275,11 @@
                         <select id="listing-city"></select>
                     </div>
                     <div>
+                        <label for="listing-district">الحي:</label>
+                        <select id="listing-district"></select>
+                        <input id="listing-district-other" type="text" maxlength="150" placeholder="اسم الحي الجديد" hidden>
+                    </div>
+                    <div>
                         <label for="listing-location">المدينة / الموقع:</label>
                         <input id="listing-location" type="text" maxlength="150" required data-i18n-placeholder="listingLocationPlaceholder" placeholder="المدينة والحي">
                     </div>
@@ -1299,8 +1315,19 @@
                 <button class="secondary-button" id="refresh-listings" type="button">تحديث</button>
             </div>
             <div class="market-controls">
+                <div class="grid-three">
+                    <div><label for="market-region">المنطقة الإدارية</label><select id="market-region"></select></div>
+                    <div><label for="market-province">المحافظة / المدينة</label><select id="market-province"></select></div>
+                    <div><label for="market-city">المدينة أو المركز</label><select id="market-city"></select></div>
+                </div>
+                <div>
+                    <label for="market-district">الحي</label>
+                    <select id="market-district"></select>
+                    <input id="market-district-other" type="text" maxlength="150" placeholder="اسم حي جديد" hidden>
+                </div>
                 <label for="market-location">بحث/تصفية المنطقة أو المدينة</label>
                 <input id="market-location" type="search" list="saudi-location-options" autocomplete="off" data-i18n-placeholder="marketLocationPlaceholder" placeholder="كل المواقع">
+                <button class="tool-button" id="market-vr-shortcut" type="button">🥽 معاينة الواقع الافتراضي 360° (VR)</button>
                 <div class="market-tabs" role="group" aria-label="تصنيف السوق">
                     <button class="market-tab is-active" data-market-filter="all" type="button">الكل</button>
                     <button class="market-tab" data-market-filter="request" type="button">الطلبات</button>
@@ -1337,6 +1364,8 @@
         <dialog id="panorama-dialog" aria-label="عارض الصور البانورامية">
             <div class="panorama-toolbar">
                 <strong>جولة بانورامية 360° — اسحب الصورة للتدوير</strong>
+                <button class="tool-button" id="panorama-fullscreen" type="button">⛶ ملء الشاشة</button>
+                <button class="tool-button" id="panorama-motion" type="button">📱 تفعيل حسّاس الحركة</button>
                 <button class="tool-button" id="panorama-close" type="button">إغلاق</button>
             </div>
             <div id="panorama-stage">
@@ -1447,10 +1476,11 @@
                 <div class="deal-room-actions">
                     <button class="secondary-button" id="deal-broker-add" data-i18n="dealBrokerAdd" type="button">إضافة ساعٍ</button>
                     <button class="secondary-button" id="deal-broker-equal" data-i18n="dealBrokerEqual" type="button">التوزيع المتساوي</button>
+                    <button class="secondary-button" id="deal-broker-owner-buyer-equal" type="button">⚖️ توزيع السعي بالتساوي بين سعاة المالك والمشتري (50% / 50%)</button>
                 </div>
                 <div class="deal-table-wrap">
                     <table class="deal-broker-table">
-                        <thead><tr><th data-i18n="dealBrokerName">اسم الساعي</th><th data-i18n="dealBrokerIdentity">رقم الهوية / رخصة فال</th><th data-i18n="dealBrokerIban">الآيبان IBAN</th><th data-i18n="dealBrokerShare">الحصة من السعي (%)</th><th data-i18n="dealBrokerRemove">إزالة</th></tr></thead>
+                        <thead><tr><th data-i18n="dealBrokerName">اسم الساعي</th><th>صفة الساعي</th><th data-i18n="dealBrokerIdentity">رقم الهوية / رخصة فال</th><th data-i18n="dealBrokerIban">الآيبان IBAN</th><th data-i18n="dealBrokerShare">الحصة من السعي (%)</th><th data-i18n="dealBrokerRemove">إزالة</th></tr></thead>
                         <tbody id="deal-brokers-body"></tbody>
                     </table>
                 </div>
@@ -1893,6 +1923,9 @@
                     </select>
                 </div>
                 <div><label for="ledger-city-filter">المدينة</label><select id="ledger-city-filter"><option value="">كل المدن</option></select></div>
+                <div><label for="ledger-region">المنطقة الإدارية</label><select id="ledger-region"></select></div>
+                <div><label for="ledger-province">المحافظة / المدينة</label><select id="ledger-province"></select></div>
+                <div><label for="ledger-district">الحي</label><select id="ledger-district"></select></div>
                 <div><label for="ledger-category-filter">نوع العقار</label><select id="ledger-category-filter"><option value="">كل الأنواع</option></select></div>
             </div>
             <div class="v7-grid">

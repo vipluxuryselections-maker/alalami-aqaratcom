@@ -1,119 +1,91 @@
 ﻿(function () {
-  var dict = {
-    en: {
-      "بورصة العالمي الدولية للأصول والعقارات": "AlAlami Global Assets & Real Estate Exchange",
-      "منصة الأصول والعقارات": "Assets & Real Estate Platform",
-      "متصل بالخادم السحابي": "Connected to Cloud Server",
-      "الدفتر التفاعلي": "Interactive Ledger",
-      "تنبيهات الجوال مفعلة": "Mobile Alerts Active",
-      "تفعيل تنبيهات الجوال": "Enable Mobile Alerts",
-      "دعوة عميل / تاجر للمنصة": "Invite Client / Merchant",
-      "لغة الواجهة": "Interface Language",
-      "السابق": "Previous",
-      "التالي": "Next",
-      "رقم الصفحة": "Page Number",
-      "صفحة 1 من 6": "Page 1 of 6",
-      "الرئيسية والترابط الحي": "Home & Live Partnership Hub",
-      "ابدأ من مركز الترابط السريع، ثم استكشف بقية صفحات المنصة عند الحاجة.": "Start from the Quick Partnership Hub, then explore other platform pages as needed.",
-      "مركز الترابط الحي والملخص السريع": "Live Partnership Hub & Quick Summary",
-      "اختر العلاقة، ثم وزّع النسب من المتبقي بعد تثبيت نصيب المنصة والمالك. هذا ملخص حسابي محلي، وليس عقداً أو اعتماداً أو تحصيلاً.": "Select a relationship, then distribute shares from the remainder after platform and owner allocations.",
-      "العلاقة والفرصة": "Relationship & Opportunity",
-      "الحصص والأطراف": "Shares & Parties",
-      "ملخص وانتقال": "Summary & Action",
-      "العلاقة بين الأطراف": "Party Relationship",
-      "مالك ⇄ مالك": "Owner ⇄ Owner",
-      "مالك ⇄ مستثمر": "Owner ⇄ Investor",
-      "مالك ⇄ مطور": "Owner ⇄ Developer",
-      "وسيط ⇄ مالك": "Broker ⇄ Owner",
-      "وسيط ⇄ وسيط": "Broker ⇄ Broker",
-      "وسيط ⇄ مستثمر": "Broker ⇄ Investor",
-      "وسيط ⇄ مطور": "Broker ⇄ Developer",
-      "وسيط ⇄ شركات": "Broker ⇄ Companies",
-      "وسيط ⇄ مسوق بعقد وساطة إضافي": "Broker ⇄ Marketer (Sub-Brokerage)",
-      "مطور ⇄ مسوقين بنسب": "Developer ⇄ Commission Marketers",
-      "شركات ⇄ مسوقين بنسب": "Companies ⇄ Commission Marketers",
-      "وسيط ⇄ جميع الأطراف": "Broker ⇄ All Parties",
-      "جميع الأطراف معاً": "All Parties Together",
-      "مسار التسويق": "Marketing Track",
-      "عروض تسويق بنسب من الوسطاء": "Commission Marketing Offers from Brokers",
-      "خيارات متاحة": "Available Options",
-      "خيارات وأدوات متقدمة": "Advanced Options & Tools",
-      "الرئيسية": "Home",
-      "إضافة إعلان": "Add Listing",
-      "المنتجات والتسويق بالعمولة": "Products & Affiliate",
-      "قصص VIP": "VIP Stories",
-      "السوق": "Marketplace",
-      "المكتب والدفتر": "Office & Ledger",
-      "الشركاء والتمويل": "Partners & Finance",
-      "الوظائف": "Careers",
-      "بوابة الموظفين": "Staff Portal",
-      "دعوة جهات الاتصال": "Invite Contacts",
-      "تواصل معنا": "Contact Us",
-      "حفظ في الدفتر": "Save to Ledger",
-      "حسابي": "My Account",
-      "الاشتراكات والباقات": "Subscriptions & Plans"
-    }
-  };
+  var cache = JSON.parse(localStorage.getItem("vip_tr_cache") || "{}");
+  var activeLang = localStorage.getItem("vip_active_lang") || "ar";
 
-  function runVipTranslate(lang) {
-    if (!lang) return;
-    localStorage.setItem("vip_active_lang", lang);
+  function applyTexts(lang, map) {
     document.documentElement.lang = lang;
     document.documentElement.dir = (lang === "ar" || lang === "ur") ? "rtl" : "ltr";
-    var map = dict[lang] || {};
-    var keys = Object.keys(map).sort(function (a, b) { return b.length - a.length; });
-    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
-    var node;
-    while ((node = walker.nextNode())) {
-      var p = node.parentElement;
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+    var n;
+    while ((n = w.nextNode())) {
+      var p = n.parentElement;
       if (!p || p.tagName === "SCRIPT" || p.tagName === "STYLE") continue;
-      if (!node._arOrig) node._arOrig = node.nodeValue;
-      var txt = node._arOrig;
-      if (lang === "ar") { node.nodeValue = txt; continue; }
-      for (var i = 0; i < keys.length; i++) {
-        if (txt.indexOf(keys[i]) !== -1) txt = txt.split(keys[i]).join(map[keys[i]]);
-      }
-      node.nodeValue = txt;
+      if (!n._ar) n._ar = n.nodeValue;
+      var k = n._ar.trim();
+      if (lang === "ar") { n.nodeValue = n._ar; continue; }
+      if (k && map[k]) n.nodeValue = n._ar.replace(k, map[k]);
     }
-    document.querySelectorAll("option").forEach(function (opt) {
-      if (!opt.dataset.arOrig) opt.dataset.arOrig = opt.textContent;
-      var txt = opt.dataset.arOrig;
-      if (lang === "ar") { opt.textContent = txt; return; }
-      for (var i = 0; i < keys.length; i++) {
-        if (txt.indexOf(keys[i]) !== -1) txt = txt.split(keys[i]).join(map[keys[i]]);
-      }
-      opt.textContent = txt;
+    document.querySelectorAll("option, input[placeholder], textarea[placeholder]").forEach(function (el) {
+      var isOpt = el.tagName === "OPTION";
+      if (!el.dataset.ar) el.dataset.ar = isOpt ? el.textContent : el.placeholder;
+      var k = el.dataset.ar.trim();
+      var val = (lang === "ar") ? el.dataset.ar : (map[k] || el.dataset.ar);
+      if (isOpt) el.textContent = val; else el.placeholder = val;
     });
   }
 
-  window.runVipTranslate = runVipTranslate;
+  window.runVipTranslate = function (lang) {
+    activeLang = lang;
+    localStorage.setItem("vip_active_lang", lang);
+    if (lang === "ar") { applyTexts("ar", {}); return; }
+    cache[lang] = cache[lang] || {};
+    var missing = [];
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+    var n;
+    while ((n = w.nextNode())) {
+      var p = n.parentElement;
+      if (!p || p.tagName === "SCRIPT" || p.tagName === "STYLE") continue;
+      if (!n._ar) n._ar = n.nodeValue;
+      var k = n._ar.trim();
+      if (k && /[\u0600-\u06FF]/.test(k) && !cache[lang][k] && missing.indexOf(k) === -1) missing.push(k);
+    }
+    document.querySelectorAll("option, input[placeholder], textarea[placeholder]").forEach(function (el) {
+      var isOpt = el.tagName === "OPTION";
+      if (!el.dataset.ar) el.dataset.ar = isOpt ? el.textContent : el.placeholder;
+      var k = el.dataset.ar.trim();
+      if (k && /[\u0600-\u06FF]/.test(k) && !cache[lang][k] && missing.indexOf(k) === -1) missing.push(k);
+    });
+    applyTexts(lang, cache[lang]);
+    if (!missing.length) return;
+    fetch("/api/translate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ texts: missing, targetLang: lang })
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      var list = d.translations || [];
+      missing.forEach(function (src, i) { if (list[i]) cache[lang][src] = list[i]; });
+      localStorage.setItem("vip_tr_cache", JSON.stringify(cache));
+      applyTexts(lang, cache[lang]);
+    }).catch(function () {});
+  };
+
+  function detectLang(str) {
+    var s = (str || "").trim().toLowerCase();
+    if (s === "en" || s === "english") return "en";
+    if (s === "fr" || s === "français" || s === "francais") return "fr";
+    if (s === "es" || s === "español" || s === "espanol") return "es";
+    if (s === "tr" || s === "türkçe" || s === "turkce") return "tr";
+    if (s === "ur" || s === "اردو") return "ur";
+    if (s === "zh" || s === "中文") return "zh";
+    if (s === "ar" || s === "العربية") return "ar";
+    return "";
+  }
 
   document.addEventListener("change", function (e) {
-    var sel = e.target;
-    if (sel && sel.tagName === "SELECT") {
-      var val = (sel.value || "").toLowerCase();
-      var lbl = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text.trim() : "";
-      if (val === "en" || lbl === "English") runVipTranslate("en");
-      else if (val === "ar" || lbl === "العربية") runVipTranslate("ar");
-      else if (val === "fr" || lbl === "Français") runVipTranslate("fr");
-      else if (val === "es" || lbl === "Español") runVipTranslate("es");
-      else if (val === "tr" || lbl === "Türkçe") runVipTranslate("tr");
-      else if (val === "ur" || lbl === "اردو") runVipTranslate("ur");
-      else if (val === "zh" || lbl === "中文") runVipTranslate("zh");
+    if (e.target && e.target.tagName === "SELECT") {
+      var opt = e.target.options[e.target.selectedIndex];
+      var l = detectLang(e.target.value) || detectLang(opt ? opt.text : "");
+      if (l) window.runVipTranslate(l);
     }
   }, true);
 
   document.addEventListener("click", function (e) {
     var el = e.target.closest("button, a, [data-lang]");
     if (!el) return;
-    var dl = (el.getAttribute("data-lang") || "").toLowerCase();
-    var tx = el.textContent.trim();
-    if (dl === "en" || tx === "English") runVipTranslate("en");
-    else if (dl === "ar" || tx === "العربية") runVipTranslate("ar");
+    var l = detectLang(el.getAttribute("data-lang")) || detectLang(el.textContent);
+    if (l) { e.preventDefault(); window.runVipTranslate(l); }
+    else if (activeLang !== "ar") setTimeout(function () { window.runVipTranslate(activeLang); }, 250);
   }, true);
 
-  setTimeout(function () {
-    var saved = localStorage.getItem("vip_active_lang");
-    if (saved && saved !== "ar") runVipTranslate(saved);
-  }, 600);
+  setTimeout(function () { if (activeLang !== "ar") window.runVipTranslate(activeLang); }, 600);
 })();

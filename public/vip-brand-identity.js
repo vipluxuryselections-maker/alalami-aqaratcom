@@ -104,3 +104,15 @@
   else applyUnifiedBrandIdentity();
   setTimeout(applyUnifiedBrandIdentity, 800);
 })();
+(function(){
+  function injectRealLogo(){
+    var crest = document.querySelector(".vip-logo-crest");
+    if (!crest || crest.querySelector("img")) return;
+    crest.style.padding = "0";
+    crest.style.overflow = "hidden";
+    crest.style.border = "2px solid #f3d266";
+    crest.innerHTML = '<img src="/vip-official-logo.png?v=1" alt="شعار بورصة العالمي الدولية" style="width:100%;height:100%;object-fit:cover;display:block;">';
+  }
+  setTimeout(injectRealLogo, 500);
+  setTimeout(injectRealLogo, 1500);
+})();

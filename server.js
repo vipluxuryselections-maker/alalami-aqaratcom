@@ -4162,6 +4162,79 @@ if (typeof app !== "undefined" && app.post) {
   });
 }
 
+
+/* VIP_GEO_FCM_NOTIFICATIONS */
+let vipFcmAdmin = null;
+try {
+  if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
+    const admin = require("firebase-admin");
+    const cred = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
+    if (!admin.apps.length) admin.initializeApp({ credential: admin.credential.cert(cred) });
+    vipFcmAdmin = admin;
+    console.log("Firebase Admin FCM initialized for geo-alerts");
+  }
+} catch (e) { console.error("FCM init warning:", e.message); }
+
+const vipGeoSubscribers = new Map();
+
+if (typeof app !== "undefined" && app.post) {
+  app.post("/api/notifications/subscribe-geo", async (req, res) => {
+    try {
+      const token = String(req.body?.token || "").trim();
+      const cities = Array.isArray(req.body?.cities) ? req.body.cities.map(c => String(c).trim()).filter(Boolean) : [];
+      const purposes = Array.isArray(req.body?.purposes) ? req.body.purposes.map(p => String(p).trim()).filter(Boolean) : ["إيجار", "بيع", "شراء", "استثمار"];
+      if (!token) return res.status(400).json({ error: "missing_token" });
+      vipGeoSubscribers.set(token, { cities, purposes, updatedAt: Date.now() });
+      if (vipFcmAdmin) {
+        for (const city of cities) {
+          const topic = "city_" + Buffer.from(city).toString("hex").slice(0, 24);
+          await vipFcmAdmin.messaging().subscribeToTopic([token], topic).catch(() => {});
+        }
+      }
+      res.json({ ok: true, subscribedCities: cities, purposes });
+    } catch (err) {
+      res.status(500).json({ error: "subscribe_failed" });
+    }
+  });
+
+  app.post("/api/notifications/broadcast-request", async (req, res) => {
+    try {
+      const title = String(req.body?.title || "طلب عقاري جديد في منطقتك").trim();
+      const city = String(req.body?.city || "").trim();
+      const purpose = String(req.body?.purpose || "طلب").trim();
+      const bodyText = city ? (purpose + " في " + city + ": " + title) : title;
+      let sentCount = 0;
+
+      if (vipFcmAdmin && city) {
+        const topic = "city_" + Buffer.from(city).toString("hex").slice(0, 24);
+        await vipFcmAdmin.messaging().send({
+          topic,
+          notification: { title: "🔔 طلب جديد — " + city, body: bodyText },
+          data: { city, purpose, url: "https://onrender.com" }
+        }).catch(() => {});
+      }
+
+      const targetTokens = [];
+      vipGeoSubscribers.forEach((sub, tk) => {
+        const cityMatch = !sub.cities.length || !city || sub.cities.some(c => city.includes(c) || c.includes(city));
+        const purposeMatch = !sub.purposes.length || !purpose || sub.purposes.some(p => purpose.includes(p) || p.includes(purpose));
+        if (cityMatch && purposeMatch) targetTokens.push(tk);
+      });
+
+      if (vipFcmAdmin && targetTokens.length) {
+        const resp = await vipFcmAdmin.messaging().sendEachForMulticast({
+          tokens: targetTokens.slice(0, 500),
+          notification: { title: "🔔 " + purpose + (city ? " في " + city : ""), body: title }
+        }).catch(() => ({ successCount: 0 }));
+        sentCount = resp.successCount || 0;
+      }
+      res.json({ ok: true, matchedSubscribers: targetTokens.length, sentCount });
+    } catch (err) {
+      res.status(500).json({ error: "broadcast_failed" });
+    }
+  });
+}
+
 server.listen(port, () => {
     console.log(`API server listening on port ${port}`);
     if (!developerAlertToken) {

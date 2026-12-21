@@ -4235,6 +4235,48 @@ if (typeof app !== "undefined" && app.post) {
   });
 }
 
+
+/* VIP_R2_STORAGE_AND_LIVEKIT */
+if (typeof app !== "undefined" && app.get && app.post) {
+  app.get("/api/storage/status", (req, res) => {
+    const r2Configured = Boolean(process.env.R2_ACCOUNT_ID && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY && process.env.R2_BUCKET_NAME);
+    const liveConfigured = Boolean((process.env.LIVEKIT_API_KEY && process.env.LIVEKIT_API_SECRET) || process.env.AGORA_APP_ID);
+    res.json({
+      storageProvider: r2Configured ? "Cloudflare R2 (S3 Compatible)" : "PostgreSQL / Local Fallback",
+      r2Ready: r2Configured,
+      liveProvider: liveConfigured ? "LiveKit / Agora Cloud SFU" : "WebRTC Peer-to-Peer",
+      liveCloudReady: liveConfigured
+    });
+  });
+
+  app.post("/api/storage/presign-upload", async (req, res) => {
+    try {
+      if (!process.env.R2_ACCOUNT_ID || !process.env.R2_ACCESS_KEY_ID || !process.env.R2_SECRET_ACCESS_KEY || !process.env.R2_BUCKET_NAME) {
+        return res.status(501).json({ error: "r2_not_configured", message: "أضف مفاتيح Cloudflare R2 في إعدادات البيئة في Render لتفعيل التخزين السحابي." });
+      }
+      const { S3Client, PutObjectCommand } = require("@aws-sdk/client-s3");
+      const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
+      const filename = String(req.body?.filename || ("media_" + Date.now() + ".bin")).replace(/[^a-zA-Z0-9._-]/g, "_");
+      const contentType = String(req.body?.contentType || "application/octet-stream");
+      const key = "vip-uploads/" + Date.now() + "_" + filename;
+
+      const s3 = new S3Client({
+        region: "auto",
+        endpoint: "https://" + process.env.R2_ACCOUNT_ID + ".r2.cloudflarestorage.com",
+        credentials: {
+          accessKeyId: process.env.R2_ACCESS_KEY_ID,
+          secretAccessKey: process.env.R2_SECRET_ACCESS_KEY
+        }
+      });
+      const uploadUrl = await getSignedUrl(s3, new PutObjectCommand({ Bucket: process.env.R2_BUCKET_NAME, Key: key, ContentType: contentType }), { expiresIn: 900 });
+      const publicBase = (process.env.R2_PUBLIC_URL || "").replace(//$/, "");
+      res.json({ ok: true, uploadUrl, key, publicUrl: publicBase ? (publicBase + "/" + key) : key });
+    } catch (err) {
+      res.status(500).json({ error: "presign_failed", message: err.message });
+    }
+  });
+}
+
 server.listen(port, () => {
     console.log(`API server listening on port ${port}`);
     if (!developerAlertToken) {

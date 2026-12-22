@@ -93,3 +93,19 @@
     });
   });
 })();
+(function(){
+  function applyOfficialGraphics(){
+    var hdr = document.getElementById("vipMasterBrandHeader");
+    if (hdr) {
+      hdr.style.backgroundImage = "linear-gradient(135deg, rgba(5,11,24,0.88) 0%, rgba(14,34,68,0.84) 65%, rgba(24,52,102,0.88) 100%), url('/vip-featured-banner.png?v=1')";
+      hdr.style.backgroundSize = "cover";
+      hdr.style.backgroundPosition = "center";
+    }
+    var img = document.querySelector(".vip-brand-logo-box img");
+    if (img) img.src = "/vip-official-logo.png?v=999";
+    var fav = document.querySelector("link[rel*='icon']");
+    if (fav) fav.href = "/vip-official-logo.png?v=999";
+  }
+  setTimeout(applyOfficialGraphics, 300);
+  setTimeout(applyOfficialGraphics, 1200);
+})();

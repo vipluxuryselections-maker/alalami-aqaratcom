@@ -33,7 +33,7 @@
   header.innerHTML = `
     <div style="display:flex;align-items:center;gap:14px;">
       <div class="vip-brand-logo-box">
-        <img src="/vip-official-logo.png?v=2026" alt="شعار بورصة العالمي" onerror="this.parentElement.innerHTML='<strong style=color:#f3d266;font-size:20px>VIP</strong>'">
+        <img src="/vip-official-logo.png?v=512" alt="شعار بورصة العالمي" onerror="this.parentElement.innerHTML='<strong style=color:#f3d266;font-size:20px>VIP</strong>'">
       </div>
       <div>
         <div style="font-size:11.5px;color:#f3d266;font-weight:700;">ALALAMI GLOBAL EXCHANGE • البورصة العالمية ستيشن</div>

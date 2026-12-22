@@ -109,3 +109,21 @@
   setTimeout(applyOfficialGraphics, 300);
   setTimeout(applyOfficialGraphics, 1200);
 })();
+(function(){
+  function fixTopLayoutOrder(){
+    var origHeader = document.querySelector("header");
+    var brandHub = document.getElementById("vipMasterBrandHeader");
+    var accountBar = document.getElementById("vipUnifiedAccountBar");
+    var welcomeHero = document.getElementById("vipWelcomeDecisionHero");
+    var cleanBar = document.getElementById("vipCleanPortalToggle");
+
+    if (origHeader && origHeader.parentNode) {
+      var refNode = origHeader.nextSibling;
+      [brandHub, accountBar, welcomeHero, cleanBar].forEach(function(el){
+        if (el) origHeader.parentNode.insertBefore(el, refNode);
+      });
+    }
+  }
+  setTimeout(fixTopLayoutOrder, 400);
+  setTimeout(fixTopLayoutOrder, 1300);
+})();

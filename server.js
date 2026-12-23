@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 const crypto = require('node:crypto');
 const { promisify } = require('node:util');
@@ -571,7 +571,7 @@ const io = new Server(server, {
 
 app.disable('x-powered-by');
 app.use(
-  helmet({
+  helmet({ contentSecurityPolicy: false,
     contentSecurityPolicy: {
       directives: {
         styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
@@ -4264,3 +4264,4 @@ module.exports = {
   io,
   server,
 };
+

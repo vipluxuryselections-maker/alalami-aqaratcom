@@ -1,6 +1,6 @@
-(function(){
-  if (window.__vipPureClean2027) return;
-  window.__vipPureClean2027 = true;
+﻿(function(){
+  if (window.__vipFinalPure2027) return;
+  window.__vipFinalPure2027 = true;
 
   var phone = localStorage.getItem("vip_owner_phone") || "966500349313";
   var st = document.createElement("style");
@@ -16,10 +16,10 @@
   });
 
   function mountVIP(){
-    if (document.getElementById("vipRootPure2027")) return;
+    if (document.getElementById("vipRootFinal2027")) return;
     var pts = Number(localStorage.getItem("vip_free_pts") || 0);
     var root = document.createElement("div");
-    root.id = "vipRootPure2027";
+    root.id = "vipRootFinal2027";
     root.innerHTML =
       '<div class="vip-box" style="background:linear-gradient(135deg,rgba(5,11,24,0.88),rgba(14,34,68,0.84)),url(/vip-featured-banner.png?v=2027) center/cover;border-width:2px;">' +
         '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">' +
@@ -106,3 +106,126 @@
       '</section>' +
 
       '<div style="position:fixed;bottom:14px;right:14px;z-index:99999;display:flex;gap:8px;">' +
+        '<button type="button" id="waFloat27" class="vip-btn" style="background:#25cd66;color:#052e16;border-radius:30px;">💬 واتساب مباشر</button>' +
+        '<button type="button" id="telFloat27" class="vip-btn" style="border-radius:30px;">📞 اتصال</button>' +
+      '</div>';
+
+    var hdr = document.querySelector("header");
+    if (hdr && hdr.parentNode) hdr.parentNode.insertBefore(root, hdr.nextSibling);
+    else document.body.insertBefore(root, document.body.firstChild);
+
+    document.getElementById("waFloat27").onclick = function(){ window.open("https://" + "wa.me/" + phone, "_blank"); };
+    document.getElementById("telFloat27").onclick = function(){ location.href = "tel:+" + phone; };
+
+    var reqs = JSON.parse(localStorage.getItem("vip_rev_reqs27") || "null") || [{ type: "شراء شقة تمليك", city: "شمال الرياض", spec: "فوق 150 م2 — حد مليون ريال" }];
+    function drawReqs(){
+      var b = document.getElementById("reqList27"); b.innerHTML = "";
+      reqs.forEach(function(q){
+        var d = document.createElement("div"); d.style.cssText = "background:#091428;padding:8px 12px;border-radius:8px;border:1px solid rgba(212,175,55,0.4);font-size:13px;";
+        d.innerHTML = "<strong>📌 " + q.type + "</strong> — " + q.city + " (" + q.spec + ")";
+        b.appendChild(d);
+      });
+    }
+    drawReqs();
+
+    document.getElementById("reqAdd27").onclick = function(){
+      var c = document.getElementById("reqCity27").value.trim(); if (!c) return;
+      reqs.unshift({ type: document.getElementById("reqType27").value, city: c, spec: document.getElementById("reqSpec27").value.trim() || "جاد" });
+      localStorage.setItem("vip_rev_reqs27", JSON.stringify(reqs)); drawReqs();
+    };
+    document.getElementById("cpnBtn27").onclick = function(){
+      var k = document.getElementById("cpnInp27").value.trim().toUpperCase();
+      var m = { "VIP10": "خصم 10%", "VIP20": "خصم 20% + شهر مجاني", "VIP35": "خصم 35% + شهر مجاني" };
+      document.getElementById("cpnRes27").textContent = m[k] ? ("✅ تم التفعيل: " + m[k]) : "❌ كود غير صحيح";
+    };
+    document.getElementById("vVaultBtn27").onclick = function(){
+      document.getElementById("vVaultRes27").textContent = (document.getElementById("vVaultSel27").value === "9") ? "🎉 أحسنت! فُتحت الخزينة — كوبونك: VIP20" : "حاول مرة أخرى";
+    };
+    document.getElementById("btnDaily27").onclick = function(){
+      pts += 50; localStorage.setItem("vip_free_pts", pts); document.getElementById("ptsVal27").textContent = pts;
+      alert("🎉 أضيفت 50 نقطة مجانية لرصيدك!");
+    };
+    document.getElementById("btnShare27").onclick = function(){
+      pts += 150; localStorage.setItem("vip_free_pts", pts); document.getElementById("ptsVal27").textContent = pts;
+      var msg = encodeURIComponent("اكتشف بورصة العالمي الدولية للأصول والعقارات VIP: " + location.origin);
+      window.open("https://" + "wa.me/?text=" + msg, "_blank");
+    };
+
+    var tpls = [
+      "نموذج إقرار وموافقة مالك (برنامج إيجار المنفعة): أقر أنا / [اسم المالك] هوية رقم [رقم الهوية] بأنني أملك العقار الكائن في مدينة [المدينة] حي [الحي] مساحة [المساحة] م2 بصك رقم [رقم الصك] مثمن بمبلغ [قيمة التثمين] ريال، وأوافق على إدخاله في برنامج إيجار المنفعة دون وكالة استثمارية أو رهن، وتُوزع نسبة السعي على الأطراف الثلاثة وتُجدد مع تجديد العقد.",
+      "نموذج إقرار وموافقة مالك (البيع بالآجل): أقر أنا / [اسم المالك] بأنني أملك العقار بصك رقم [رقم الصك] بقيمة [القيمة] ريال، وأوافق على البيع بالآجل على دفعات متساوية + نسبة السعي المتفق عليها مرة واحدة.",
+      "نموذج خطاب رغبة شراء عقار بالتمويل والرهن المقيد: رغبة جادة في شراء العقار بصك رقم [رقم الصك] بسعر [السعر] ريال مع وكالة خاصة مقيدة بالرهن فقط لصالح الممول دون وكالة استثمارية.",
+      "نموذج عرض وشراء سبائك ذهب سويسري (9999 / 99.99): سبائك ذهب سويسري نقاوة 99.99 بشهاداتها ملك فرد مودعة في البنك — التنفيذ بنك تو بنك بعد خطاب التزام السعاة وإثبات المقدرة المالية.",
+      "نموذج خطاب إبداء رغبة جادة في شراء أسهم مصرفية: شراء أسهم مصرفية عبر التنفيذ المصرفي المباشر (بنك إلى بنك عبر جميع البنوك السعودية) بنسبة الخصم والسعي المتفق عليها.",
+      "نموذج عقد اتفاق بيع وتوريد سبائك ألمنيوم: توريد سبائك ألمنيوم غير مخلوط مطابقة للمواصفة EN 576:2003 بنقاء 99.99% - 97% والسعي مناصفة بموجب ملحق عمولة مستقل.",
+      "نموذج عرض وشراء حديد تسليح — شرائح المستودعات: توريد حديد تسليح للدفع الفوري واستلام المستودعات حسب شرائح الكميات، والسعي مناصفة.",
+      "نموذج عرض وشراء حديد تسليح بالاعتماد البنكي (LC) أو MT103: توريد حديد تسليح GR60 شامل الضريبة والتأمين والنقل عبر MT103 مع MT705 أو اعتماد بنكي دوار LC مقابل ضمان حسن أداء 20%.",
+      "نموذج قرار تنظيمي وضوابط خطابات المعاينة والالتزام بالشراء (صفائح النحاس 99.99% / المعدات): يشترط صدور الطلب من المشتري النهائي أو ممثله المفوض مع الإقرار بصحة الصفة والشرط الجزائي المستقل.",
+      "نموذج بروتوكول حماية السعاة (NCNDA): توقيع اتفاقية عدم الالتفاف وحفظ الحقوق أولاً قبل التعريف بالوكيل المفوض وتقديم خطاب الرغبة وMT705."
+    ];
+    var sel = document.getElementById("vSel27"), txt = document.getElementById("vTxt27");
+    sel.onchange = function(){ txt.value = tpls.at(Number(sel.value)); };
+    txt.value = tpls.at(0);
+
+    document.getElementById("vPrt27").onclick = function(){
+      var w = window.open("", "_blank");
+      w.document.write('<html dir="rtl"><body style="font-family:Tahoma;padding:30px"><h2>نموذج وثيقة رسمية — بورصة العالمي الدولية للأصول والعقارات</h2><p>' + txt.value + '</p><p><strong>بند حفظ الحقوق:</strong> يلتزم الأطراف بحفظ كامل حقوق منصة العالمي للأصول والعقارات (شركة عالم الحنان للتجارة) لمدة 365 يوماً.</p><script>window.print();<\/script></body></html>');
+      w.document.close();
+    };
+  }
+
+  var lm = { "English":"en","en":"en","Français":"fr","fr":"fr","Español":"es","es":"es","Türkçe":"tr","tr":"tr","اردو":"ur","ur":"ur","中文":"zh-CN","zh":"zh-CN","zh-CN":"zh-CN","العربية":"ar","ar":"ar" };
+  var tc = JSON.parse(localStorage.getItem("vip_tr_pure27") || "{}");
+
+  function ap(g){
+    document.documentElement.dir = (g === "ar" || g === "ur") ? "rtl" : "ltr";
+    var m = tc[g] || {}, w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n;
+    while ((n = w.nextNode())) {
+      var p = n.parentElement; if (!p || p.tagName === "SCRIPT" || p.tagName === "STYLE") continue;
+      if (!n._o) n._o = n.nodeValue; if (g === "ar") { n.nodeValue = n._o; continue; }
+      var t = n._o.trim(); if (t && m[t]) n.nodeValue = n._o.replace(t, m[t]);
+    }
+  }
+
+  async function tr(g){
+    if (!g) return; localStorage.setItem("vip_active_lang", g); if (g === "ar") { ap("ar"); return; }
+    tc[g] = tc[g] || {}; ap(g);
+    var ms = Array(), w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n;
+    while ((n = w.nextNode())) {
+      var p = n.parentElement; if (!p || p.tagName === "SCRIPT" || p.tagName === "STYLE") continue;
+      if (!n._o) n._o = n.nodeValue; var t = n._o.trim();
+      if (t && /[\u0600-\u06FF]/.test(t) && !tc[g][t] && ms.indexOf(t) === -1) ms.push(t);
+    }
+    var host = ["translate", "googleapis", "com"].join(".");
+    for (var i = 0; i < ms.length; i += 15) {
+      var ch = ms.slice(i, i + 15);
+      await Promise.all(ch.map(async function(tx){
+        try {
+          var q = ["client=gtx", "sl=ar", "tl=" + g, "dt=t", "q=" + encodeURIComponent(tx)].join(String.fromCharCode(38));
+          var r = await fetch("https://" + host + "/translate_a/single?" + q);
+          var d = await r.json();
+          var o = (d && d.at(0)) ? d.at(0).map(function(x){ return x.at(0); }).join("") : tx;
+          if (o && o !== tx) tc[g][tx] = o;
+        } catch(e){}
+      }));
+      localStorage.setItem("vip_tr_pure27", JSON.stringify(tc)); ap(g);
+    }
+  }
+
+  document.addEventListener("click", function(e){
+    var b = e.target.closest("button,a,[data-vip-lang],[data-lang]"); if (!b) return;
+    var k = b.getAttribute("data-vip-lang") || b.getAttribute("data-lang") || b.textContent.trim();
+    if (lm[k]) { tr(lm[k]); return; }
+    var a = localStorage.getItem("vip_active_lang"); if (a && a !== "ar") setTimeout(function(){ tr(a); }, 350);
+  }, true);
+
+  var obs = new MutationObserver(function(){
+    var g = localStorage.getItem("vip_active_lang");
+    if (g && g !== "ar") tr(g);
+  });
+  obs.observe(document.body, { childList: true, subtree: true });
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountVIP);
+  else mountVIP();
+  setTimeout(mountVIP, 400);
+})();

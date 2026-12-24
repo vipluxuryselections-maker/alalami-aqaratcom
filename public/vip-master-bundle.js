@@ -229,3 +229,87 @@
   else mountVIP();
   setTimeout(mountVIP, 400);
 })();
+(function(){
+  if (window.__vipGeoCat2027) return;
+  window.__vipGeoCat2027 = true;
+
+  var box = document.getElementById("vipRootFinal2027") || document.body;
+  var sec = document.createElement("section");
+  sec.className = "vip-box";
+  sec.innerHTML =
+    '<h3 style="color:#f3d266;margin:0 0 8px;">🌍 البحث والمطابقة الخليجية الشاملة (الدولة ⬅️ المدينة ⬅️ الحي + 30 تصنيفاً عقارياً وهندسياً)</h3>' +
+    '<div class="vip-grid" style="margin-bottom:8px;">' +
+      '<select id="gPurpose" class="vip-inp">' +
+        '<option>شراء</option><option>بيع</option><option>إيجار</option><option>استئجار</option>' +
+        '<option>استثمار وتطوير</option><option>تشغيل وإدارة</option><option>صيانة</option><option>مقاولات وإشراف</option>' +
+      '</select>' +
+      '<select id="gCat" class="vip-inp">' +
+        '<optgroup label="🏠 السكني">' +
+          '<option>فيلا</option><option>شقة</option><option>برج سكني</option><option>عمارة سكنية</option><option>حوش</option><option>قصر / مجمع سكني</option>' +
+        '</optgroup>' +
+        '<optgroup label="🏢 التجاري والإداري">' +
+          '<option>أرض خام / تجارية</option><option>مول تجاري</option><option>مبنى إداري</option><option>مبنى مكتبي</option><option>محطة وقود</option><option>معرض / مستودع</option>' +
+        '</optgroup>' +
+        '<optgroup label="🏨 الفندقي والصحي والزراعي">' +
+          '<option>فندق</option><option>برج فندقي</option><option>منتجع</option><option>شاليه</option><option>مستشفى / مركز طبي</option><option>مزرعة</option>' +
+        '</optgroup>' +
+        '<optgroup label="🏗️ المقاولات والهندسة والتشغيل">' +
+          '<option>مقاول بناء وتشطيب</option><option>مكتب هندسي</option><option>مكتب إشراف هندسي</option>' +
+          '<option>صيانة مباني وفنادق وأبراج ومولات</option><option>تشغيل مباني ومولات وأبراج</option>' +
+        '</optgroup>' +
+      '</select>' +
+      '<select id="gCountry" class="vip-inp">' +
+        '<option>المملكة العربية السعودية</option><option>الإمارات العربية المتحدة</option><option>دولة قطر</option>' +
+        '<option>دولة الكويت</option><option>مملكة البحرين</option><option>سلطنة عُمان</option><option>دولة أخرى</option>' +
+      '</select>' +
+      '<input id="gCity" class="vip-inp" list="gccCities" placeholder="المدينة (الرياض، جدة، دبي، الدوحة...)">' +
+      '<datalist id="gccCities">' +
+        '<option value="الرياض"><option value="جدة"><option value="مكة المكرمة"><option value="المدينة المنورة"><option value="الدمام"><option value="الخبر">' +
+        '<option value="دبي"><option value="أبوظبي"><option value="الشارقة"><option value="الدوحة"><option value="الكويت"><option value="المنامة"><option value="مسقط">' +
+      '</datalist>' +
+      '<input id="gDistrict" class="vip-inp" placeholder="الحي / المنطقة (إلزامي للدقة)">' +
+      '<input id="gDetails" class="vip-inp" placeholder="المساحة / الميزانية / المواصفات">' +
+    '</div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+      '<button type="button" id="gPubBtn" class="vip-btn">🚀 نشر في البورصة الخليجية</button>' +
+      '<button type="button" id="gWaBtn" class="vip-btn" style="background:#25cd66;color:#052e16;">📲 إرسال للمستشار المباشر</button>' +
+    '</div>' +
+    '<div id="gFeed" style="margin-top:10px;display:grid;gap:8px;"></div>';
+
+  var firstSec = box.querySelector("section");
+  if (firstSec) box.insertBefore(sec, firstSec);
+  else box.appendChild(sec);
+
+  var items = JSON.parse(localStorage.getItem("vip_gcc_feed") || "[]");
+  function renderFeed(){
+    var f = document.getElementById("gFeed"); f.innerHTML = "";
+    items.forEach(function(it){
+      var d = document.createElement("div");
+      d.style.cssText = "background:#091428;padding:9px 12px;border-radius:8px;border:1px solid rgba(212,175,55,0.45);font-size:13px;";
+      d.innerHTML = "<strong>🏷️ " + it.purpose + " — " + it.cat + "</strong> | 🌍 " + it.country + " - " + it.city + " (حي: " + it.district + ") " + (it.details ? "• " + it.details : "");
+      f.appendChild(d);
+    });
+  }
+  renderFeed();
+
+  document.getElementById("gPubBtn").onclick = function(){
+    var city = document.getElementById("gCity").value.trim(), dist = document.getElementById("gDistrict").value.trim();
+    if (!city || !dist) { alert("يرجى تحديد المدينة والحي لضمان دقة المطابقة."); return; }
+    items.unshift({
+      purpose: document.getElementById("gPurpose").value,
+      cat: document.getElementById("gCat").value,
+      country: document.getElementById("gCountry").value,
+      city: city,
+      district: dist,
+      details: document.getElementById("gDetails").value.trim()
+    });
+    localStorage.setItem("vip_gcc_feed", JSON.stringify(items));
+    renderFeed();
+  };
+
+  document.getElementById("gWaBtn").onclick = function(){
+    var p = localStorage.getItem("vip_owner_phone") || "966500349313";
+    var msg = document.getElementById("gPurpose").value + " - " + document.getElementById("gCat").value + " | " + document.getElementById("gCountry").value + " - " + document.getElementById("gCity").value + " - حي " + document.getElementById("gDistrict").value + " (" + document.getElementById("gDetails").value + ")";
+    window.open("https://" + "wa.me/" + p + "?text=" + encodeURIComponent(msg), "_blank");
+  };
+})();

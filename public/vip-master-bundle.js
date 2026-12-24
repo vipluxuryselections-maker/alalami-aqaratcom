@@ -304,3 +304,25 @@
   addManualGeoToBourse();
   setInterval(addManualGeoToBourse, 1200);
 })();
+(function(){
+  if (window.__vipSheinWhiteFriday2027) return;
+  window.__vipSheinWhiteFriday2027 = true;
+
+  function updateAffiliateCards(){
+    document.querySelectorAll("h3, h4, a, div").forEach(function(el){
+      if (el.children.length === 0 && (el.textContent || "").trim() === "مخازن") {
+        el.textContent = "شي إن (SHEIN) + عروض الجمعة البيضاء";
+      }
+      if (el.children.length === 0 && (el.textContent || "").indexOf("رابط تعريفي لخدمات التجارة الإلكترونية") !== -1) {
+        el.textContent = "أحدث الأزياء والمنتجات العالمية مع عروض الجمعة البيضاء (White Friday) وخصومات حصرية.";
+      }
+      if (el.tagName === "A" && (el.textContent || "").trim() === "زيارة مخازن") {
+        el.textContent = "زيارة SHEIN وعروض الجمعة البيضاء";
+        el.href = "https://shein.com";
+      }
+    });
+  }
+
+  updateAffiliateCards();
+  setInterval(updateAffiliateCards, 1200);
+})();

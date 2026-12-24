@@ -1,96 +1,108 @@
-cd C:\Users\acer\Desktop\Al_Alami_Aqarat\smart_aqarat_app\aqarat_app ; @'
 (function(){
-  if (window.__vipFixAllPagesV2) return;
-  window.__vipFixAllPagesV2 = true;
+  if (window.__vipPureClean2027) return;
+  window.__vipPureClean2027 = true;
 
+  var phone = localStorage.getItem("vip_owner_phone") || "966500349313";
   var st = document.createElement("style");
-  st.textContent = "#vipRootAll2027{position:relative;z-index:10;display:block!important;visibility:visible!important;}.pagination,.page-nav,[class*=pager],[class*=pagination]{position:relative!important;margin:18px auto!important;display:flex!important;justify-content:center!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important;clear:both!important;z-index:5!important;}#vipEmergencyClose{position:fixed;top:14px;left:14px;z-index:999999;background:#dc2626;color:#fff;border:2px solid #fff;border-radius:30px;padding:7px 14px;font-weight:bold;font-size:12.5px;cursor:pointer;display:none;box-shadow:0 4px 15px rgba(0,0,0,0.5);}";
+  st.textContent = "body::before,body::after,html::before,html::after{display:none!important;content:none!important;}#vipEmergencyClose{display:none!important;}.vip-box{max-width:980px;margin:14px auto;padding:18px;background:linear-gradient(135deg,#060e1f,#102447);border:1.5px solid #d4af37;border-radius:16px;color:#fff;box-shadow:0 12px 30px rgba(0,0,0,0.4);}.vip-inp{padding:9px;border-radius:8px;border:1px solid #d4af37;background:#132342;color:#fff;font-size:13px;}.vip-btn{background:linear-gradient(90deg,#d4af37,#f3d266);color:#050b18;border:none;border-radius:8px;padding:9px 16px;font-weight:bold;cursor:pointer;}.vip-lp{background:rgba(255,255,255,0.1);color:#f3d266;border:1px solid #d4af37;padding:4px 10px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:bold;}.vip-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;}";
   document.head.appendChild(st);
 
-  var closeBtn = document.createElement("button");
-  closeBtn.id = "vipEmergencyClose";
-  closeBtn.textContent = "✕ إغلاق النافذة";
-  closeBtn.onclick = function(){
-    document.querySelectorAll("[role=dialog],.modal,.modal-backdrop,.overlay,[id*=modal],[class*=modal]").forEach(function(el){
-      if (el.id !== "vipRootAll2027" && !el.closest("#vipRootAll2027")) {
-        el.setAttribute("hidden",""); el.style.display = "none";
-      }
-    });
-    document.body.style.overflow = "auto";
-    closeBtn.style.display = "none";
-  };
-  document.body.appendChild(closeBtn);
-  document.addEventListener("keydown", function(e){ if (e.key === "Escape") closeBtn.click(); });
-
-  setInterval(function(){
-    var root = document.getElementById("vipRootAll2027");
-    if (root && root.style.display === "none") root.style.display = "block";
-    var hasModal = false;
-    document.querySelectorAll("[role=dialog],.modal,.overlay,[id*=modal]").forEach(function(el){
-      if (el.id !== "vipRootAll2027" && !el.closest("#vipRootAll2027") && !el.hasAttribute("hidden") && getComputedStyle(el).display !== "none" && el.offsetHeight > 80) hasModal = true;
-    });
-    closeBtn.style.display = hasModal ? "block" : "none";
-  }, 500);
-
-  var lm = { "English":"en","en":"en","Français":"fr","fr":"fr","Español":"es","es":"es","Türkçe":"tr","tr":"tr","اردو":"ur","ur":"ur","中文":"zh-CN","zh":"zh-CN","zh-CN":"zh-CN","العربية":"ar","ar":"ar" };
-  var tc = JSON.parse(localStorage.getItem("vip_tr_full27") || "{}");
-
-  function applyTr(g){
-    document.documentElement.dir = (g === "ar" || g === "ur") ? "rtl" : "ltr";
-    var m = tc[g] || {}, w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n;
-    while ((n = w.nextNode())) {
-      var p = n.parentElement;
-      if (!p || p.tagName === "SCRIPT" || p.tagName === "STYLE") continue;
-      if (!n._orig) n._orig = n.nodeValue;
-      if (g === "ar") { n.nodeValue = n._orig; continue; }
-      var t = n._orig.trim();
-      if (t && m[t]) n.nodeValue = n._orig.replace(t, m[t]);
-    }
-  }
-
-  async function runTr(g){
-    if (!g) return;
-    localStorage.setItem("vip_active_lang", g);
-    if (g === "ar") { applyTr("ar"); return; }
-    tc[g] = tc[g] || {};
-    applyTr(g);
-    var ms = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n;
-    while ((n = w.nextNode())) {
-      var p = n.parentElement;
-      if (!p || p.tagName === "SCRIPT" || p.tagName === "STYLE") continue;
-      if (!n._orig) n._orig = n.nodeValue;
-      var t = n._orig.trim();
-      if (t && /[\u0600-\u06FF]/.test(t) && !tc[g][t] && ms.indexOf(t) === -1) ms.push(t);
-    }
-    for (var i = 0; i < ms.length; i += 15) {
-      var ch = ms.slice(i, i + 15);
-      await Promise.all(ch.map(async function(tx){
-        try {
-          var u = ["https://googleapis.com","sl=ar","tl="+g,"dt=t","q="+encodeURIComponent(tx)].join(String.fromCharCode(38));
-          var r = await fetch(u);
-          var d = await r.json();
-          var o = (d && d[0]) ? d[0].map(function(x){ return x[0]; }).join("") : tx;
-          if (o && o !== tx) tc[g][tx] = o;
-        } catch(e){}
-      }));
-      localStorage.setItem("vip_tr_full27", JSON.stringify(tc));
-      applyTr(g);
-    }
-  }
-
   document.addEventListener("click", function(e){
-    var b = e.target.closest("button,a,[data-vip-lang],[data-lang]");
-    if (!b) return;
-    var k = b.getAttribute("data-vip-lang") || b.getAttribute("data-lang") || b.textContent.trim();
-    if (lm[k]) { runTr(lm[k]); return; }
-    var a = localStorage.getItem("vip_active_lang");
-    if (a && a !== "ar") setTimeout(function(){ runTr(a); }, 350);
-  }, true);
-
-  var obs = new MutationObserver(function(){
-    var g = localStorage.getItem("vip_active_lang");
-    if (g && g !== "ar") runTr(g);
+    var d = document.querySelector(".drawer,.sidebar,[id*=drawer],[class*=drawer]");
+    if (d && !d.contains(e.target) && !e.target.closest("button")) {
+      d.classList.remove("open","active");
+      d.style.display = "none";
+    }
   });
-  obs.observe(document.body, { childList: true, subtree: true });
-})();
-'@ | Add-Content -Encoding UTF8 "public\vip-master-bundle.js" ; node --check public/vip-master-bundle.js ; git add public/vip-master-bundle.js ; git commit -m "Fix modal close button, pagination alignment, persistent logo/banner across all 6 pages, and 7-lang translation" ; git push origin main
+
+  function mountVIP(){
+    if (document.getElementById("vipRootPure2027")) return;
+    var pts = Number(localStorage.getItem("vip_free_pts") || 0);
+    var root = document.createElement("div");
+    root.id = "vipRootPure2027";
+    root.innerHTML =
+      '<div class="vip-box" style="background:linear-gradient(135deg,rgba(5,11,24,0.88),rgba(14,34,68,0.84)),url(/vip-featured-banner.png?v=2027) center/cover;border-width:2px;">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">' +
+          '<div style="display:flex;align-items:center;gap:14px;">' +
+            '<img src="/vip-official-logo.png?v=2027" alt="VIP" style="width:68px;height:68px;border-radius:16px;border:2px solid #f3d266;object-fit:cover;">' +
+            '<div>' +
+              '<div style="font-size:12px;color:#f3d266;font-weight:bold;">ALALAMI GLOBAL EXCHANGE • البورصة العالمية ستيشن</div>' +
+              '<h2 style="margin:2px 0;font-size:19.5px;color:#fff;">بورصة العالمي الدولية للأصول والعقارات</h2>' +
+              '<div style="font-size:13px;color:#cbd5e1;">إحدى منصات <strong>شركة عالم الحنان للتجارة</strong> — عقارات، أراضٍ خام، تطوير، أسهم، سبائك ذهب، معادن صناعية، معدات ثقيلة، وإيجار المنفعة</div>' +
+              '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
+                '<button type="button" class="vip-lp" data-vip-lang="ar">العربية</button>' +
+                '<button type="button" class="vip-lp" data-vip-lang="en">English</button>' +
+                '<button type="button" class="vip-lp" data-vip-lang="fr">Français</button>' +
+                '<button type="button" class="vip-lp" data-vip-lang="es">Español</button>' +
+                '<button type="button" class="vip-lp" data-vip-lang="tr">Türkçe</button>' +
+                '<button type="button" class="vip-lp" data-vip-lang="ur">اردو</button>' +
+                '<button type="button" class="vip-lp" data-vip-lang="zh-CN">中文</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<span style="background:rgba(34,197,94,0.2);border:1px solid #22c55e;color:#86efac;padding:5px 12px;border-radius:20px;font-size:12.5px;font-weight:bold;">🛡️ حق المنصة محفوظ 365 يوماً</span>' +
+        '</div>' +
+      '</div>' +
+
+      '<section class="vip-box">' +
+        '<h3 style="color:#f3d266;margin:0 0 8px;">📍 خريطة الطلبات العكسية + 📒 الدفتر الذكي والكوبونات</h3>' +
+        '<div class="vip-grid" style="margin-bottom:8px;">' +
+          '<select id="reqType27" class="vip-inp"><option>شراء عقار / أرض خام</option><option>إيجار تجاري / محطة / سكن</option><option>استثمار / تطوير عقاري</option><option>سجل تجاري نشط للتنازل بالمشاركة</option><option>مقاولات / كهرباء / سباكة / تشطيب</option><option>صفقة أصول / ذهب / أسهم / معادن</option></select>' +
+          '<input id="reqCity27" class="vip-inp" placeholder="المدينة والحي (الرياض، جدة، الدمام)">' +
+          '<input id="reqSpec27" class="vip-inp" placeholder="المساحة والميزانية الجادة (ريال)">' +
+        '</div>' +
+        '<button type="button" id="reqAdd27" class="vip-btn">➕ نشر الطلب الجاد</button>' +
+        '<div id="reqList27" style="margin:10px 0;display:grid;gap:8px;"></div>' +
+        '<div style="background:rgba(212,175,55,0.12);border-right:3px solid #d4af37;padding:8px 12px;border-radius:8px;font-size:12.5px;color:#f3d266;margin-bottom:10px;">' +
+          '🏆 <strong>شرائح الأداء التحفيزية:</strong> الفضية (أقل من 5 ملايين: <strong>2%</strong>) • الذهبية (5 إلى أقل من 10 ملايين: <strong>2.5%</strong>) • البلاتينية (10 ملايين فأكثر: <strong>3%</strong>) — أضف عميلك المهتم ولو 50% ويُحفظ حقك وحق المنصة <strong>365 يوماً</strong>.' +
+        '</div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
+          '<input id="cpnInp27" class="vip-inp" placeholder="كود الخصم (VIP10 أو VIP20 أو VIP35)" style="flex:1;min-width:200px;">' +
+          '<button type="button" id="cpnBtn27" class="vip-btn">🎟️ تفعيل الكوبون</button>' +
+          '<span id="cpnRes27" style="color:#86efac;font-weight:bold;font-size:13px;"></span>' +
+        '</div>' +
+      '</section>' +
+
+      '<section class="vip-box">' +
+        '<h3 style="color:#f3d266;margin:0 0 8px;">🎮 ألعاب الذكاء والربح المجاني الحصرية لـ VIP (بدون أي اشتراك مدفوع!)</h3>' +
+        '<div class="vip-grid">' +
+          '<div style="background:#091428;padding:12px;border-radius:10px;border:1px solid rgba(212,175,55,0.4);">' +
+            '<div style="font-size:13px;color:#f3d266;font-weight:bold;margin-bottom:6px;">🏛️ 1. خزينة الصفقات الذهبية (ذكاء استثماري)</div>' +
+            '<div style="font-size:12px;color:#cbd5e1;margin-bottom:8px;">أصل بقيمة 10,000,000 ريال يحقق دخلاً سنوياً 900,000 ريال، كم العائد السنوي؟</div>' +
+            '<select id="vVaultSel27" class="vip-inp"><option value="7">7%</option><option value="9">9%</option><option value="12">12%</option></select> ' +
+            '<button type="button" id="vVaultBtn27" class="vip-btn">افتح الخزينة</button>' +
+            '<div id="vVaultRes27" style="margin-top:6px;color:#86efac;font-size:12px;font-weight:bold;"></div>' +
+          '</div>' +
+          '<div style="background:#091428;padding:12px;border-radius:10px;border:1px solid rgba(34,197,94,0.4);">' +
+            '<div style="font-size:13px;color:#86efac;font-weight:bold;margin-bottom:6px;">🌱 2. سفراء النماء العقاري (اربح مجاناً بالنشر والتفاعل)</div>' +
+            '<div style="font-size:12px;color:#cbd5e1;margin-bottom:8px;">رصيدك المجاني الحالي: <strong id="ptsVal27" style="color:#f3d266;font-size:15px;">' + pts + '</strong> نقطة (كل 1000 نقطة = باقة مجانية + قسيمة سعي مضمونة!)</div>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+              '<button type="button" id="btnDaily27" class="vip-btn" style="padding:6px 10px;font-size:12px;">🎁 مكافأة اليوم (+50)</button>' +
+              '<button type="button" id="btnShare27" class="vip-btn" style="padding:6px 10px;font-size:12px;background:#25cd66;color:#052e16;">📲 انشر واربح (+150)</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</section>' +
+
+      '<section class="vip-box">' +
+        '<h3 style="color:#f3d266;margin:0 0 8px;">📚 مكتبة نماذج العقود والخطابات المعتمدة (10 نماذج قياسية بدون أسماء أو تواريخ)</h3>' +
+        '<div style="background:rgba(212,175,55,0.12);border-right:3.5px solid #d4af37;padding:8px 12px;border-radius:8px;font-size:12.5px;color:#f3d266;margin-bottom:10px;line-height:1.7;">' +
+          '⚖️ <strong>القاعدة العامة الحاكمة لكافة الصفقات:</strong> تخضع آلية التنفيذ، والسعر، ونسبة الخصم، والنسب التعاقدية، ونسبة السعي وتوزيعها لمرونة العرض المقدَّم من المالك أو البائع والاتفاق المبرم بين الأطراف في كل صفقة على حدة.' +
+        '</div>' +
+        '<select id="vSel27" class="vip-inp" style="width:100%;margin-bottom:8px;">' +
+          '<option value="0">1. إقرار وموافقة مالك — برنامج إيجار المنفعة (بدون وكالة استثمارية أو رهن)</option>' +
+          '<option value="1">2. إقرار وموافقة مالك — البيع بالآجل (دفعات متساوية + سعي مرة واحدة)</option>' +
+          '<option value="2">3. خطاب رغبة شراء عقار بالتمويل والرهن المقيد (50%) + موافقة مبدئية</option>' +
+          '<option value="3">4. عرض وشراء سبائك ذهب سويسري (9999 / 99.99 — ملك فرد — بنك تو بنك)</option>' +
+          '<option value="4">5. خطاب رغبة شراء أسهم مصرفية (جميع البنوك السعودية — بنك إلى بنك)</option>' +
+          '<option value="5">6. عقد اتفاق بيع وتوريد سبائك ألمنيوم (EN 576:2003) + ملحق عمولة مستقل</option>' +
+          '<option value="6">7. عرض وشراء حديد تسليح — شرائح المستودعات (السعي مناصفة)</option>' +
+          '<option value="7">8. عرض وشراء حديد تسليح بالاعتماد البنكي (LC الدوّار) أو MT103 + MT705 + ضمان 20%</option>' +
+          '<option value="8">9. قرار تنظيمي وضوابط خطابات المعاينة والالتزام بالشراء (صفائح النحاس 99.99% / المعدات)</option>' +
+          '<option value="9">10. بروتوكول حماية السعاة (NCNDA) قبل التعريف بالوكيل المفوّض وتقديم خطاب الرغبة</option>' +
+        '</select>' +
+        '<textarea id="vTxt27" rows="4" style="width:100%;box-sizing:border-box;padding:10px;border-radius:8px;background:#091428;color:#fff;border:1px solid #d4af37;font-size:13px;line-height:1.8;margin-bottom:8px;"></textarea>' +
+        '<button type="button" id="vPrt27" class="vip-btn">🖨️ طباعة النموذج الرسمي المعتمد (PDF)</button>' +
+      '</section>' +
+
+      '<div style="position:fixed;bottom:14px;right:14px;z-index:99999;display:flex;gap:8px;">' +

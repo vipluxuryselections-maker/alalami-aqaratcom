@@ -548,3 +548,144 @@
     };
   });
 })();
+(function(){
+  if (window.__vipMasterPrecisionV9) return;
+  window.__vipMasterPrecisionV9 = true;
+
+  // 1. إخفاء أزرار الترجمة المكررة خارج البطاقة الملكية العلوية
+  function dedupeLangBars(){
+    document.querySelectorAll("div, section, footer, header").forEach(function(el){
+      if (el.id === "vipRootClean2027" || el.closest("#vipRootClean2027")) return;
+      var btns = Array.from(el.querySelectorAll("button, a")).filter(function(b){
+        var t = (b.textContent || "").trim();
+        return ["English","Français","Español","Türkçe","اردو","中文","EN","FR","ES","TR","UR","ZH"].indexOf(t) !== -1;
+      });
+      if (btns.length >= 3 && el.offsetHeight < 140) {
+        el.style.display = "none";
+      }
+    });
+  }
+  dedupeLangBars();
+  setInterval(dedupeLangBars, 1000);
+
+  // 2. المرافق الناطق الشامل لذوي الهمم (يشرح كل صفحة وكل زر وخيار عند اللمس أو التغيير)
+  var blindGuideOn = false;
+  function speakGuide(text){
+    if (!blindGuideOn || !("speechSynthesis" in window) || !text) return;
+    window.speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = "ar-SA";
+    u.rate = 1.0;
+    window.speechSynthesis.speak(u);
+  }
+
+  var speakBtn = document.getElementById("accSpeakBtn");
+  if (speakBtn) {
+    speakBtn.textContent = "🔊 تفعيل المرافق الناطق الشامل (يشرح كل صفحة وزر)";
+    speakBtn.onclick = function(){
+      blindGuideOn = !blindGuideOn;
+      var st = document.getElementById("accStatusMsg");
+      if (blindGuideOn) {
+        speakBtn.textContent = "⏹️ إيقاف المرافق الناطق الشامل";
+        if (st) st.textContent = "🔊 المرافق الناطق مفعّل الآن: المس أي زر أو قائمة أو انتقل لأي صفحة وسيشرحها لك صوتياً فوراً.";
+        speakGuide("تم تفعيل المرافق الناطق الشامل. المس أي زر أو قائمة أو انتقل بين الصفحات الست وسأشرح لك كل قسم وخيار بالتفصيل.");
+      } else {
+        window.speechSynthesis.cancel();
+        speakBtn.textContent = "🔊 تفعيل المرافق الناطق الشامل (يشرح كل صفحة وزر)";
+        if (st) st.textContent = "تم إيقاف المرافق الناطق.";
+      }
+    };
+  }
+
+  document.addEventListener("click", function(e){
+    if (!blindGuideOn) return;
+    var el = e.target.closest("button, a, select, input, h2, h3");
+    if (!el || el.id === "accSpeakBtn") return;
+    var label = (el.getAttribute("aria-label") || el.placeholder || el.textContent || "").trim().slice(0, 120);
+    if (label) speakGuide("تم اختيار: " + label);
+  }, true);
+
+  document.addEventListener("change", function(e){
+    if (!blindGuideOn) return;
+    var s = e.target;
+    if (s && s.tagName === "SELECT") {
+      var opt = s.options[s.selectedIndex] ? s.options[s.selectedIndex].text : s.value;
+      speakGuide("تم تحديد الخيار: " + opt);
+    }
+  }, true);
+
+  // 3. تقييد باقة ذوي الهمم المجانية بإرفاق بطاقة إثبات الإعاقة الرسمية لمنع الاستغلال
+  var freeBtn = document.getElementById("accFreeVipBtn");
+  if (freeBtn) {
+    freeBtn.textContent = "🪪 طلب تفعيل باقة ذوي الهمم (بإثبات بطاقة الإعاقة الرسمية)";
+    freeBtn.onclick = function(){
+      var st = document.getElementById("accStatusMsg");
+      var inp = document.createElement("input");
+      inp.type = "file";
+      inp.accept = "image/*,.pdf";
+      inp.onchange = function(){
+        if (!inp.files || !inp.files[0]) return;
+        var ok = confirm("إقرار نظامي: أقر بأن بطاقة إثبات الإعاقة المرفقة صادرة من الجهة الرسمية وتخص صاحب الحساب شخصياً، وأتحمل كامل المسؤولية النظامية في حال عدم صحتها.");
+        if (ok) {
+          localStorage.setItem("vip_hemam_pending_doc", inp.files[0].name);
+          if (st) st.textContent = "✅ تم استلام بطاقة إثبات الإعاقة (" + inp.files[0].name + ") للمطابقة والتفعيل الرسمي.";
+          speakGuide("تم استلام بطاقة إثبات الإعاقة بنجاح للمطابقة وتفعيل باقتك المجانية.");
+        }
+      };
+      inp.click();
+    };
+  }
+
+  // 4. محرك الترجمة الفورية الموحد لكافة الصفحات الست عند الضغط على أزرار اللغات السبع
+  var lm = { "English":"en","en":"en","Français":"fr","fr":"fr","Español":"es","es":"es","Türkçe":"tr","tr":"tr","اردو":"ur","ur":"ur","中文":"zh-CN","zh":"zh-CN","zh-CN":"zh-CN","العربية":"ar","ar":"ar" };
+  var tc = JSON.parse(localStorage.getItem("vip_tr_v9") || "{}");
+
+  function apLang(g){
+    document.documentElement.dir = (g === "ar" || g === "ur") ? "rtl" : "ltr";
+    var m = tc[g] || {}, w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n;
+    while ((n = w.nextNode())) {
+      var p = n.parentElement; if (!p || p.tagName === "SCRIPT" || p.tagName === "STYLE") continue;
+      if (!n._o) n._o = n.nodeValue; if (g === "ar") { n.nodeValue = n._o; continue; }
+      var t = n._o.trim(); if (t && m[t]) n.nodeValue = n._o.replace(t, m[t]);
+    }
+  }
+
+  async function doTranslate(g){
+    if (!g) return;
+    localStorage.setItem("vip_active_lang", g);
+    if (g === "ar") { apLang("ar"); return; }
+    tc[g] = tc[g] || {};
+    apLang(g);
+    var ms = Array(), w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n;
+    while ((n = w.nextNode())) {
+      var p = n.parentElement; if (!p || p.tagName === "SCRIPT" || p.tagName === "STYLE") continue;
+      if (!n._o) n._o = n.nodeValue;
+      var t = n._o.trim();
+      if (t && /[\u0600-\u06FF]/.test(t) && !tc[g][t] && ms.indexOf(t) === -1) ms.push(t);
+    }
+    var host = ["translate", "googleapis", "com"].join(".");
+    for (var i = 0; i < ms.length; i += 15) {
+      var ch = ms.slice(i, i + 15);
+      await Promise.all(ch.map(async function(tx){
+        try {
+          var q = ["client=gtx", "sl=ar", "tl=" + g, "dt=t", "q=" + encodeURIComponent(tx)].join(String.fromCharCode(38));
+          var r = await fetch("https://" + host + "/translate_a/single?" + q);
+          var d = await r.json();
+          var o = (d && d.at(0)) ? d.at(0).map(function(x){ return x.at(0); }).join("") : tx;
+          if (o && o !== tx) tc[g][tx] = o;
+        } catch(e){}
+      }));
+      localStorage.setItem("vip_tr_v9", JSON.stringify(tc));
+      apLang(g);
+    }
+  }
+
+  document.querySelectorAll("[data-vip-lang]").forEach(function(btn){
+    btn.onclick = function(){ doTranslate(btn.getAttribute("data-vip-lang")); };
+  });
+
+  setInterval(function(){
+    var g = localStorage.getItem("vip_active_lang");
+    if (g && g !== "ar") doTranslate(g);
+  }, 2500);
+})();

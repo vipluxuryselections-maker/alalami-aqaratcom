@@ -689,3 +689,157 @@
     if (g && g !== "ar") doTranslate(g);
   }, 2500);
 })();
+(function(){
+  if (window.__vipThreePillars2027) return;
+  window.__vipThreePillars2027 = true;
+
+  function cleanUI(){
+    document.querySelectorAll("div, section, footer, header").forEach(function(el){
+      if (el.id === "vipRootClean2027" || el.closest("#vipRootClean2027")) return;
+      var btns = Array.from(el.querySelectorAll("button, a")).filter(function(b){
+        var t = (b.textContent || "").trim();
+        return ["English","Français","Español","Türkçe","اردو","中文","EN","FR","ES","TR","UR","ZH"].indexOf(t) !== -1;
+      });
+      if (btns.length >= 3 && el.offsetHeight < 140) el.style.display = "none";
+    });
+  }
+  cleanUI();
+  setInterval(cleanUI, 1000);
+
+  var root = document.getElementById("vipRootClean2027") || document.body;
+  var devSec = document.createElement("section");
+  devSec.className = "vip-box";
+  devSec.style.borderColor = "#f59e0b";
+  devSec.innerHTML =
+    '<h3 style="color:#f3d266;margin:0 0 8px;">🏗️ بوابة المطورين والبيع على الخارطة (وافي) — رحلة تملك متكاملة</h3>' +
+    '<p style="font-size:12.5px;color:#cbd5e1;margin:0 0 10px;">تصفح مشاريع المطورين تحت الإنشاء، اطلع على المساحات والأسعار ونسب الإنجاز، واحجز وحدتك أو سجّل عميلك المهتم مع حفظ حق المنصة والوسيط 365 يوماً:</p>' +
+    '<div class="vip-grid" style="margin-bottom:10px;">' +
+      '<input id="devProjName" class="vip-inp" placeholder="اسم المشروع السكني / البرج">' +
+      '<input id="devCityDist" class="vip-inp" placeholder="المدينة والحي (جدة - أبحر / الرياض - حطين)">' +
+      '<input id="devUnitSpec" class="vip-inp" placeholder="نوع الوحدة والمساحة والسعر">' +
+      '<input id="devProgress" class="vip-inp" type="number" min="0" max="100" placeholder="نسبة الإنجاز % (مثال: 65)">' +
+      '<button type="button" id="devAddBtn" class="vip-btn">➕ إضافة مشروع مطور</button>' +
+    '</div>' +
+    '<div id="devProjectsGrid" class="vip-grid"></div>';
+
+  var firstSec = root.querySelector("section");
+  if (firstSec) root.insertBefore(devSec, firstSec);
+  else root.appendChild(devSec);
+  var projs = JSON.parse(localStorage.getItem("vip_wafi_projects") || "null") || [
+    { name: "مشروع فلل الساحل السكني (بيع على الخارطة)", loc: "جدة - حي أبحر", spec: "فلل مودرن • مساحات 300-350 م2 • تبدأ من 2,199,000 ريال", prog: 72 },
+    { name: "أبراج الرؤية السكنية والتجارية", loc: "الرياض - حي حطين", spec: "شقق وتاون هاوس • مساحات 160-240 م2 • تبدأ من 1,450,000 ريال", prog: 55 }
+  ];
+
+  function renderProjs(){
+    var g = document.getElementById("devProjectsGrid"); g.innerHTML = "";
+    projs.forEach(function(pr){
+      var card = document.createElement("div");
+      card.style.cssText = "background:#091428;border:1px solid rgba(245,158,11,0.5);border-radius:12px;padding:12px;";
+      card.innerHTML =
+        '<div style="color:#f3d266;font-weight:bold;font-size:14px;">🏢 ' + pr.name + '</div>' +
+        '<div style="font-size:12px;color:#cbd5e1;margin:4px 0;">📍 ' + pr.loc + '</div>' +
+        '<div style="font-size:12px;color:#86efac;margin-bottom:8px;">📐 ' + pr.spec + '</div>' +
+        '<div style="background:#1e293b;border-radius:8px;height:10px;overflow:hidden;margin-bottom:4px;"><div style="background:#22c55e;height:100%;width:' + pr.prog + '%;"></div></div>' +
+        '<div style="font-size:11.5px;color:#94a3b8;margin-bottom:8px;">نسبة الإنجاز المعتمدة: <strong>' + pr.prog + '%</strong> | متابعة الدفعات والمستندات متاحة</div>' +
+        '<button type="button" class="vip-btn devBookBtn" data-pname="' + pr.name + '" style="width:100%;padding:7px;font-size:12.5px;">🔑 حجز وحدة / تسجيل عميل (حفظ حق 365 يوم)</button>';
+      g.appendChild(card);
+    });
+    g.querySelectorAll(".devBookBtn").forEach(function(b){
+      b.onclick = function(){
+        var p = localStorage.getItem("vip_owner_phone") || "966500349313";
+        var msg = encodeURIComponent("مرحباً، أرغب بحجز وحدة أو تسجيل عميل مهتم في مشروع المطور: " + b.getAttribute("data-pname"));
+        window.open("https://" + "wa.me/" + p + "?text=" + msg, "_blank");
+      };
+    });
+  }
+  renderProjs();
+
+  document.getElementById("devAddBtn").onclick = function(){
+    var nm = document.getElementById("devProjName").value.trim();
+    var lc = document.getElementById("devCityDist").value.trim();
+    if (!nm || !lc) { alert("يرجى إدخال اسم المشروع والمدينة والحي."); return; }
+    projs.unshift({ name: nm, loc: lc, spec: document.getElementById("devUnitSpec").value.trim() || "وحدات سكنية وتجارية", prog: Number(document.getElementById("devProgress").value || 25) });
+    localStorage.setItem("vip_wafi_projects", JSON.stringify(projs));
+    renderProjs();
+  };
+  var blindOn = false;
+  function speakNow(tx){
+    if (!blindOn || !("speechSynthesis" in window) || !tx) return;
+    window.speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(tx); u.lang = "ar-SA"; window.speechSynthesis.speak(u);
+  }
+  var spBtn = document.getElementById("accSpeakBtn");
+  if (spBtn) {
+    spBtn.textContent = "🔊 تفعيل المرافق الناطق الشامل (يشرح كل صفحة وزر)";
+    spBtn.onclick = function(){
+      blindOn = !blindOn;
+      var st = document.getElementById("accStatusMsg");
+      if (blindOn) {
+        spBtn.textContent = "⏹️ إيقاف المرافق الناطق الشامل";
+        if (st) st.textContent = "🔊 المرافق الناطق مفعّل: المس أي زر أو قائمة أو صفحة وسيشرحها لك صوتياً فوراً.";
+        speakNow("تم تفعيل المرافق الناطق الشامل. المس أي زر أو قائمة وسأشرح لك كل قسم بالتفصيل.");
+      } else { window.speechSynthesis.cancel(); spBtn.textContent = "🔊 تفعيل المرافق الناطق الشامل (يشرح كل صفحة وزر)"; }
+    };
+  }
+  document.addEventListener("click", function(e){
+    if (!blindOn) return;
+    var el = e.target.closest("button, a, select, input, h2, h3");
+    if (!el || el.id === "accSpeakBtn") return;
+    var lb = (el.getAttribute("aria-label") || el.placeholder || el.textContent || "").trim().slice(0, 120);
+    if (lb) speakNow("تم اختيار: " + lb);
+  }, true);
+
+  var frBtn = document.getElementById("accFreeVipBtn");
+  if (frBtn) {
+    frBtn.textContent = "🪪 طلب باقة ذوي الهمم المجانية (بإثبات بطاقة الإعاقة الرسمية)";
+    frBtn.onclick = function(){
+      var inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*,.pdf";
+      inp.onchange = function(){
+        if (!inp.files || !inp.files[0]) return;
+        if (confirm("إقرار نظامي: أقر بأن بطاقة إثبات الإعاقة المرفقة صادرة من الجهة الرسمية وتخص صاحب الحساب شخصياً.")) {
+          var st = document.getElementById("accStatusMsg");
+          if (st) st.textContent = "✅ تم استلام بطاقة إثبات الإعاقة (" + inp.files[0].name + ") للمطابقة والتفعيل.";
+          speakNow("تم استلام بطاقة إثبات الإعاقة بنجاح للمطابقة والتفعيل.");
+        }
+      };
+      inp.click();
+    };
+  }
+
+  var lm = { "English":"en","en":"en","Français":"fr","fr":"fr","Español":"es","es":"es","Türkçe":"tr","tr":"tr","اردو":"ur","ur":"ur","中文":"zh-CN","zh":"zh-CN","zh-CN":"zh-CN","العربية":"ar","ar":"ar" };
+  var tc = JSON.parse(localStorage.getItem("vip_tr_pillars") || "{}");
+  function apL(g){
+    document.documentElement.dir = (g === "ar" || g === "ur") ? "rtl" : "ltr";
+    var m = tc[g] || {}, w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n;
+    while ((n = w.nextNode())) {
+      var p = n.parentElement; if (!p || p.tagName === "SCRIPT" || p.tagName === "STYLE") continue;
+      if (!n._o) n._o = n.nodeValue; if (g === "ar") { n.nodeValue = n._o; continue; }
+      var t = n._o.trim(); if (t && m[t]) n.nodeValue = n._o.replace(t, m[t]);
+    }
+  }
+  async function runL(g){
+    if (!g) return; localStorage.setItem("vip_active_lang", g); if (g === "ar") { apL("ar"); return; }
+    tc[g] = tc[g] || {}; apL(g);
+    var ms = Array(), w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n;
+    while ((n = w.nextNode())) {
+      var p = n.parentElement; if (!p || p.tagName === "SCRIPT" || p.tagName === "STYLE") continue;
+      if (!n._o) n._o = n.nodeValue; var t = n._o.trim();
+      if (t && /[\u0600-\u06FF]/.test(t) && !tc[g][t] && ms.indexOf(t) === -1) ms.push(t);
+    }
+    var host = ["translate", "googleapis", "com"].join(".");
+    for (var i = 0; i < ms.length; i += 15) {
+      var ch = ms.slice(i, i + 15);
+      await Promise.all(ch.map(async function(tx){
+        try {
+          var q = ["client=gtx", "sl=ar", "tl=" + g, "dt=t", "q=" + encodeURIComponent(tx)].join(String.fromCharCode(38));
+          var r = await fetch("https://" + host + "/translate_a/single?" + q);
+          var d = await r.json();
+          var o = (d && d.at(0)) ? d.at(0).map(function(x){ return x.at(0); }).join("") : tx;
+          if (o && o !== tx) tc[g][tx] = o;
+        } catch(e){}
+      }));
+      localStorage.setItem("vip_tr_pillars", JSON.stringify(tc)); apL(g);
+    }
+  }
+  document.querySelectorAll("[data-vip-lang]").forEach(function(b){ b.onclick = function(){ runL(b.getAttribute("data-vip-lang")); }; });
+})();

@@ -843,3 +843,26 @@
   }
   document.querySelectorAll("[data-vip-lang]").forEach(function(b){ b.onclick = function(){ runL(b.getAttribute("data-vip-lang")); }; });
 })();
+(function(){
+  if (window.__vipDigitalServices2027) return;
+  window.__vipDigitalServices2027 = true;
+
+  var root = document.getElementById("vipRootClean2027") || document.body;
+  var dig = document.createElement("section");
+  dig.className = "vip-box";
+  dig.style.borderColor = "#a855f7";
+  dig.innerHTML =
+    '<h3 style="color:#d8b4fe;margin:0 0 8px;">💻 بوابة الخدمات الرقمية وحلول رواد الأعمال عن بُعد (تصميم، برمجة، ومستشار واتساب ذكي)</h3>' +
+    '<div class="vip-grid">' +
+      '<select id="digType" class="vip-inp"><option>تصميم وبرمجة مواقع ومنصات</option><option>تطوير تطبيقات الجوال (Android / iOS)</option><option>تصميم هوية بصرية وشعارات احترافية</option><option>إنتاج فيديو موشن جرافيك تسويقي</option><option>إدارة حملات وإجراءات عمل عن بُعد</option></select>' +
+      '<input id="digNotes" class="vip-inp" placeholder="تفاصيل المشروع الرقمي المطلوب">' +
+      '<button type="button" id="digOrderBtn" class="vip-btn" style="background:#a855f7;color:#fff;">🚀 طلب الخدمة عبر المستشار الذكي (واتساب)</button>' +
+    '</div>';
+  root.appendChild(dig);
+
+  document.getElementById("digOrderBtn").onclick = function(){
+    var p = localStorage.getItem("vip_owner_phone") || "966500349313";
+    var msg = encodeURIComponent("طلب خدمة رقمية عن بُعد: " + document.getElementById("digType").value + " — " + (document.getElementById("digNotes").value || "استشارة وتنفيذ"));
+    window.open("https://" + "wa.me/" + p + "?text=" + msg, "_blank");
+  };
+})();

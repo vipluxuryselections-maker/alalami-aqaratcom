@@ -268,3 +268,39 @@
   enhancePage2();
   setInterval(enhancePage2, 1200);
 })();
+(function(){
+  if (window.__vipManualLoc2027) return;
+  window.__vipManualLoc2027 = true;
+
+  function addManualGeoToBourse(){
+    var btns = Array.from(document.querySelectorAll("button"));
+    var myLocBtn = btns.find(function(b){ return (b.textContent || "").trim() === "موقعي"; });
+    if (!myLocBtn || document.getElementById("vipManualGeoBox")) return;
+
+    var wrap = document.createElement("div");
+    wrap.id = "vipManualGeoBox";
+    wrap.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;padding:10px;background:rgba(19,35,66,0.9);border:1px solid #d4af37;border-radius:10px;align-items:center;";
+    wrap.innerHTML =
+      '<span style="color:#f3d266;font-size:12.5px;font-weight:bold;">📍 تحديد الموقع يدوياً (إضافةً لـ GPS):</span>' +
+      '<select id="mGeoCountry" class="vip-inp" style="padding:7px;"><option>السعودية</option><option>الإمارات</option><option>قطر</option><option>الكويت</option><option>البحرين</option><option>عُمان</option><option>دولة أخرى</option></select>' +
+      '<input id="mGeoCity" class="vip-inp" style="padding:7px;min-width:130px;" placeholder="المدينة (الرياض، جدة، دبي...)">' +
+      '<input id="mGeoDistrict" class="vip-inp" style="padding:7px;min-width:140px;" placeholder="الحي أو اسم الموقع / رابط خريطة">' +
+      '<button type="button" id="mGeoApply" class="vip-btn" style="padding:7px 14px;">تثبيت الموقع</button>' +
+      '<span id="mGeoStatus" style="color:#86efac;font-size:12px;font-weight:bold;"></span>';
+
+    myLocBtn.parentNode.insertBefore(wrap, myLocBtn.nextSibling);
+
+    document.getElementById("mGeoApply").onclick = function(){
+      var c = document.getElementById("mGeoCountry").value;
+      var ct = document.getElementById("mGeoCity").value.trim();
+      var ds = document.getElementById("mGeoDistrict").value.trim();
+      if (!ct) { alert("يرجى كتابة اسم المدينة."); return; }
+      var full = c + " - " + ct + (ds ? " (" + ds + ")" : "");
+      localStorage.setItem("vip_selected_manual_loc", full);
+      document.getElementById("mGeoStatus").textContent = "✅ تم تثبيت الموقع: " + full;
+    };
+  }
+
+  addManualGeoToBourse();
+  setInterval(addManualGeoToBourse, 1200);
+})();

@@ -389,3 +389,69 @@
   injectAffiliates();
   setInterval(injectAffiliates, 1200);
 })();
+(function(){
+  if (window.__vipBillingClear2027) return;
+  window.__vipBillingClear2027 = true;
+
+  function renderBillingCard(){
+    var headings = Array.from(document.querySelectorAll("h2, h3"));
+    var accSec = headings.find(function(h){ return (h.textContent || "").indexOf("بيانات الحسابات") !== -1 || (h.textContent || "").indexOf("الاشتراكات والباقات") !== -1; });
+    if (!accSec || document.getElementById("vipClearBillingBox")) return;
+
+    var bankName = localStorage.getItem("vip_bank_name") || "مصرف الراجحي / البنك الأهلي السعودي";
+    var holderName = localStorage.getItem("vip_bank_holder") || "شركة عالم الحنان للتجارة — منصة العالمي للأصول والعقارات";
+    var ibanVal = localStorage.getItem("vip_bank_iban") || "SA0000000000000000000000 (يُحدّث من زر إعدادات المالك أدناه)";
+    var phone = localStorage.getItem("vip_owner_phone") || "966500349313";
+
+    var box = document.createElement("div");
+    box.id = "vipClearBillingBox";
+    box.className = "vip-box";
+    box.style.marginTop = "12px";
+    box.innerHTML =
+      '<h3 style="color:#f3d266;margin:0 0 8px;">🏦 بيانات التحويل البنكي المعتمدة وتفعيل الباقات الفوري (واضحة 100%)</h3>' +
+      '<div style="background:#091428;border:1px solid #d4af37;border-radius:12px;padding:14px;margin-bottom:10px;line-height:1.9;font-size:13.5px;">' +
+        '<div>🏛️ <strong>البنك:</strong> <span id="vBankTxt">' + bankName + '</span></div>' +
+        '<div>🏢 <strong>اسم المستفيد:</strong> <span id="vHolderTxt">' + holderName + '</span></div>' +
+        '<div>💳 <strong>رقم الآيبان (IBAN):</strong> <code id="vIbanTxt" style="color:#f3d266;font-size:14px;font-weight:bold;">' + ibanVal + '</code></div>' +
+      '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">' +
+        '<button type="button" id="vCopyIban" class="vip-btn">📋 نسخ رقم الآيبان</button>' +
+        '<button type="button" id="vSendReceipt" class="vip-btn" style="background:#25cd66;color:#052e16;">📲 إرسال إيصال التحويل وتفعيل الباقة فوراً</button>' +
+        '<button type="button" id="vEditBankOwner" class="vip-lp">🔐 إعدادات المالك (تعديل البنك والآيبان)</button>' +
+      '</div>' +
+      '<div style="font-size:12.5px;color:#cbd5e1;background:rgba(255,255,255,0.05);padding:10px;border-radius:8px;">' +
+        '💡 <strong>توضيح الباقات وحساب المنشأة:</strong><br>' +
+        '• <strong>الباقة المجانية (0 ريال):</strong> تصفح الفرص + اللعب المجاني وجمع نقاط سفراء النماء.<br>' +
+        '• <strong>الباقة الأسبوعية (29 ريال) / الشهرية (99 ريال) / السنوية (799 ريال):</strong> نشر غير محدود + خريطة الطلبات العكسية + النماذج القياسية الـ 10 + حفظ الحقوق 365 يوماً.<br>' +
+        '• <strong>حساب المنشأة والشركات:</strong> يتيح للمكاتب العقارية والمطورين إضافة فريق الوسطاء وإدارة صفقاتهم تحت مظلة منشأة واحدة.' +
+      '</div>';
+
+    accSec.parentNode.insertBefore(box, accSec.nextSibling);
+
+    document.getElementById("vCopyIban").onclick = function(){
+      navigator.clipboard.writeText(document.getElementById("vIbanTxt").textContent);
+      alert("✅ تم نسخ رقم الآيبان بنجاح!");
+    };
+    document.getElementById("vSendReceipt").onclick = function(){
+      var msg = encodeURIComponent("مرحباً، تم تحويل قيمة اشتراك الباقة في منصة العالمي للأصول والعقارات، ومرفق صورة الإيصال لتفعيل الحساب.");
+      window.open("https://" + "wa.me/" + phone + "?text=" + msg, "_blank");
+    };
+    document.getElementById("vEditBankOwner").onclick = function(){
+      var pass = prompt("أدخلي رمز المالك السري لتحديث بيانات البنك والآيبان:");
+      if (pass !== "vip2027") { alert("رمز المالك غير صحيح."); return; }
+      var b = prompt("اسم البنك:", document.getElementById("vBankTxt").textContent) || bankName;
+      var h = prompt("اسم المستفيد (الشركة/المؤسسة):", document.getElementById("vHolderTxt").textContent) || holderName;
+      var ib = prompt("رقم الآيبان الرسمي (SA...):", document.getElementById("vIbanTxt").textContent) || ibanVal;
+      localStorage.setItem("vip_bank_name", b);
+      localStorage.setItem("vip_bank_holder", h);
+      localStorage.setItem("vip_bank_iban", ib);
+      document.getElementById("vBankTxt").textContent = b;
+      document.getElementById("vHolderTxt").textContent = h;
+      document.getElementById("vIbanTxt").textContent = ib;
+      alert("✅ تم تحديث وحفظ بيانات الحساب البنكي والآيبان بنجاح!");
+    };
+  }
+
+  renderBillingCard();
+  setInterval(renderBillingCard, 1200);
+})();

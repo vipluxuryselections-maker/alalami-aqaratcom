@@ -326,3 +326,66 @@
   updateAffiliateCards();
   setInterval(updateAffiliateCards, 1200);
 })();
+(function(){
+  if (window.__vipPopularAffiliates2027) return;
+  window.__vipPopularAffiliates2027 = true;
+
+  function injectAffiliates(){
+    var headings = Array.from(document.querySelectorAll("h2, h3"));
+    var affSec = headings.find(function(h){ return (h.textContent || "").indexOf("التسويق بالعمولة") !== -1; });
+    if (!affSec || document.getElementById("vipAffHub2027")) return;
+
+    var stores = [
+      { name: "أمازون السعودية (Amazon.sa)", desc: "أكبر متجر إلكتروني موثوق في المملكة + عروض الجمعة البيضاء", url: "https://amazon.sa", tag: "الأكثر مبيعاً" },
+      { name: "شي إن (SHEIN) + الجمعة البيضاء", desc: "الأزياء والموضة والمنزل مع أقوى عروض White Friday", url: "https://shein.com", tag: "الأكثر شعبية" },
+      { name: "نـون (Noon)", desc: "إلكترونيات، عطور، ومستلزمات يومية بشحن سريع في السعودية والإمارات", url: "https://noon.com", tag: "خليجي موثوق" },
+      { name: "ترينديول (Trendyol)", desc: "ماركات عالمية وتركية بخصومات موسمية وعروض الجمعة البيضاء", url: "https://trendyol.com", tag: "رائج في الخليج" },
+      { name: "أيهيرب (iHerb)", desc: "المكملات الغذائية، العناية، والمنتجات العضوية الأصلية 100%", url: "https://iherb.com", tag: "ثقة عالية" },
+      { name: "علي إكسبريس (AliExpress)", desc: "توريد مباشر ومعدات ومنتجات متنوعة بأسعار المصنع", url: "https://aliexpress.com", tag: "عالمي" },
+      { name: "بوكينج (Booking.com)", desc: "حجز الفنادق والمنتجعات والشاليهات حول العالم بعمولة مضمونة", url: "https://booking.com", tag: "سياحة وفنادق" },
+      { name: "سلة (Salla) وزد (Zid)", desc: "إنشاء المتاجر الإلكترونية السعودية وبرامج شركاء التجارة", url: "https://salla.com", tag: "تجارة إلكترونية" }
+    ];
+
+    var savedLinks = JSON.parse(localStorage.getItem("vip_my_aff_links") || "{}");
+    var box = document.createElement("div");
+    box.id = "vipAffHub2027";
+    box.className = "vip-box";
+    box.style.marginTop = "12px";
+
+    var html = '<h3 style="color:#f3d266;margin:0 0 6px;">🛍️ بوابة الشركاء والتسويق بالعمولة الموثوقة (تعمل بحساب المنصة أو حسابكِ الشخصي)</h3>' +
+      '<p style="font-size:12.5px;color:#cbd5e1;margin:0 0 10px;">اختاري المتجر للتسوق أو أضيفي رابط الإحالة/الكود الخاص بكِ لتحويل الزيارات إلى أرباح مباشرة:</p>' +
+      '<div class="vip-grid">';
+
+    stores.forEach(function(st, idx){
+      var finalUrl = savedLinks[idx] || st.url;
+      html += '<div style="background:#091428;border:1px solid rgba(212,175,55,0.45);border-radius:12px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;">' +
+        '<div><span style="background:rgba(212,175,55,0.2);color:#f3d266;font-size:11px;padding:2px 8px;border-radius:12px;">' + st.tag + '</span>' +
+        '<h4 style="margin:6px 0 4px;color:#fff;font-size:14px;">' + st.name + '</h4>' +
+        '<p style="font-size:12px;color:#94a3b8;margin:0 0 10px;">' + st.desc + '</p></div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+          '<a href="' + finalUrl + '" target="_blank" rel="noopener" class="vip-btn" style="text-decoration:none;font-size:12px;padding:6px 12px;">زيارة المتجر</a>' +
+          '<button type="button" data-aff-idx="' + idx + '" class="vip-lp" style="font-size:11.5px;">🔗 رابطي الخاص</button>' +
+        '</div></div>';
+    });
+    html += '</div>';
+    box.innerHTML = html;
+    affSec.parentNode.insertBefore(box, affSec.nextSibling);
+
+    box.querySelectorAll("[data-aff-idx]").forEach(function(btn){
+      btn.onclick = function(){
+        var i = btn.getAttribute("data-aff-idx");
+        var cur = savedLinks[i] || stores[i].url;
+        var nw = prompt("أدخلي رابط الإحالة الخاص بكِ (Affiliate Link) لهذا المتجر:", cur);
+        if (nw && nw.indexOf("http") === 0) {
+          savedLinks[i] = nw.trim();
+          localStorage.setItem("vip_my_aff_links", JSON.stringify(savedLinks));
+          alert("✅ تم حفظ رابط الإحالة الخاص بكِ وتفعيله!");
+          location.reload();
+        }
+      };
+    });
+  }
+
+  injectAffiliates();
+  setInterval(injectAffiliates, 1200);
+})();

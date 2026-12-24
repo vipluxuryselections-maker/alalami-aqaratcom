@@ -234,3 +234,37 @@
   else mountVIP();
   setTimeout(mountVIP, 400);
 })();
+(function(){
+  if (window.__vipPage2Inject2027) return;
+  window.__vipPage2Inject2027 = true;
+
+  var catsHTML =
+    '<optgroup label="🏠 السكني"><option>فيلا</option><option>شقة</option><option>برج سكني</option><option>عمارة سكنية</option><option>حوش</option><option>قصر / مجمع سكني</option></optgroup>' +
+    '<optgroup label="🏢 التجاري والإداري"><option>أرض خام / تجارية</option><option>مول تجاري</option><option>مبنى إداري</option><option>مبنى مكتبي</option><option>محطة وقود</option><option>معرض / مستودع</option></optgroup>' +
+    '<optgroup label="🏨 الفندقي والصحي والزراعي"><option>فندق</option><option>برج فندقي</option><option>منتجع</option><option>شاليه</option><option>مستشفى / مركز طبي</option><option>مزرعة</option></optgroup>' +
+    '<optgroup label="🏗️ المقاولات والهندسة والتشغيل"><option>مقاول بناء وتشطيب</option><option>مكتب هندسي</option><option>مكتب إشراف هندسي</option><option>صيانة مباني وفنادق وأبراج ومولات</option><option>تشغيل مباني ومولات وأبراج</option></optgroup>';
+
+  var countriesHTML = '<option>المملكة العربية السعودية</option><option>الإمارات العربية المتحدة</option><option>دولة قطر</option><option>دولة الكويت</option><option>مملكة البحرين</option><option>سلطنة عُمان</option><option>دولة أخرى</option>';
+
+  function enhancePage2(){
+    document.querySelectorAll("select").forEach(function(s){
+      if (s.dataset.vipEnhanced) return;
+      var txt = s.textContent || "";
+      if (txt.indexOf("أصل أو منشأة") !== -1 || txt.indexOf("كل الأنواع") !== -1) {
+        s.insertAdjacentHTML("beforeend", catsHTML);
+        s.dataset.vipEnhanced = "1";
+      }
+      if (txt.indexOf("بيع") !== -1 && txt.indexOf("إيجار") !== -1 && txt.indexOf("استئجار") === -1) {
+        s.insertAdjacentHTML("beforeend", '<option>استئجار (طلب)</option><option>تشغيل وإدارة</option><option>صيانة</option><option>مقاولات وإشراف</option>');
+        s.dataset.vipEnhanced = "1";
+      }
+      if (txt.indexOf("الرياض") !== -1 && txt.indexOf("مكة المكرمة") !== -1 && txt.indexOf("الإمارات") === -1) {
+        s.insertAdjacentHTML("afterbegin", countriesHTML);
+        s.dataset.vipEnhanced = "1";
+      }
+    });
+  }
+
+  enhancePage2();
+  setInterval(enhancePage2, 1200);
+})();

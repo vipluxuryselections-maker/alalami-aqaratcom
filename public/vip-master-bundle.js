@@ -455,3 +455,96 @@
   renderBillingCard();
   setInterval(renderBillingCard, 1200);
 })();
+(function(){
+  if (window.__vipAccessibilityHub2027) return;
+  window.__vipAccessibilityHub2027 = true;
+
+  var st = document.createElement("style");
+  st.textContent = ".vip-hc, .vip-hc *{background:#000!important;color:#ffeb3b!important;border-color:#ffeb3b!important;font-size:108%!important;}#vipP6BottomNav{display:flex!important;justify-content:center!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important;margin:24px auto!important;padding:12px!important;background:#091428;border:1px solid #d4af37;border-radius:12px;max-width:600px;}";
+  document.head.appendChild(st);
+
+  // 1. إزالة تكرار أزرار الترجمة في الفوتر والصفحة السادسة وتنظيم أرقام الصفحات في الأسفل
+  function cleanLayout(){
+    document.querySelectorAll("footer button, footer a").forEach(function(el){
+      var t = (el.textContent || "").trim();
+      if (["EN","FR","ES","TR","UR","ZH","English","Français","Español","Türkçe","اردو","中文","العربية"].indexOf(t) !== -1 && !el.closest("#vipRootClean2027")) {
+        el.style.display = "none";
+      }
+    });
+    var navs = Array.from(document.querySelectorAll("div, nav")).filter(function(el){
+      var t = (el.textContent || "").trim();
+      return t.indexOf("صفحة") !== -1 && t.indexOf("من 6") !== -1 && el.querySelectorAll("button").length >= 6 && el.id !== "vipP6BottomNav";
+    });
+    if (navs.length > 1) {
+      for (var i = 1; i < navs.length; i++) { navs[i].style.display = "none"; }
+    }
+    if (navs[0] && navs[0].parentNode) {
+      navs[0].style.cssText = "display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:22px auto;padding:10px;background:#091428;border:1px solid #d4af37;border-radius:12px;max-width:620px;clear:both;";
+      document.body.appendChild(navs[0]);
+    }
+  }
+  cleanLayout();
+  setInterval(cleanLayout, 1200);
+
+  // 2. إضافة بوابة والمساعد الذكي لذوي الاحتياجات الخاصة والهمم + عروضهم وألعابهم الخاصة
+  var root = document.getElementById("vipRootClean2027") || document.body;
+  var accBox = document.createElement("section");
+  accBox.className = "vip-box";
+  accBox.style.borderColor = "#38bdf8";
+  accBox.innerHTML =
+    '<h3 style="color:#38bdf8;margin:0 0 8px;">♿ بوابة والمساعد الذكي لذوي الهمم والاحتياجات الخاصة (مبادرة المسؤولية المجتمعية)</h3>' +
+    '<p style="font-size:13px;color:#cbd5e1;margin:0 0 10px;line-height:1.7;">لأنكم جزء أصيل وشريك أساسي في بناء المجتمع: نقدم لكم <strong>اشتراكاً مجانياً 100% مدى الحياة</strong> في البورصة، ومساعداً ذكياً شاملاً (صوتي للمكفوفين، وبصري/كتابي للصم وضعاف السمع)، وعروضاً وألعاباً خاصة بكم.</p>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">' +
+      '<button type="button" id="accSpeakBtn" class="vip-btn" style="background:#38bdf8;color:#050b18;">🔊 القارئ الصوتي الذكي (للمكفوفين)</button>' +
+      '<button type="button" id="accVisualBtn" class="vip-btn" style="background:#a855f7;color:#fff;">👁️ وضع التباين العالي وتكبير الخط</button>' +
+      '<button type="button" id="accDeafBtn" class="vip-btn" style="background:#25cd66;color:#052e16;">🤟 التواصل البصري/الكتابي الفوري (للصم)</button>' +
+      '<button type="button" id="accFreeVipBtn" class="vip-btn">🎁 تفعيل الباقة المجانية 100% لذوي الهمم</button>' +
+    '</div>' +
+    '<div id="accStatusMsg" style="color:#86efac;font-weight:bold;font-size:13px;margin-bottom:10px;"></div>' +
+    '<div style="background:#091428;padding:12px;border-radius:10px;border:1px solid rgba(56,189,248,0.45);">' +
+      '<div style="font-size:13.5px;color:#38bdf8;font-weight:bold;margin-bottom:6px;">🌟 تحدي أبطال الهمم والإبداع (لعبة ذكاء ميسّرة بجوائز وعروض حصرية):</div>' +
+      '<div style="font-size:12.5px;color:#cbd5e1;margin-bottom:8px;">السؤال: عند تصميم برج سكني أو مول صديق لذوي الهمم، ما أهم عنصر يضمن سهولة الوصول للجميع؟</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+        '<button type="button" class="vip-lp accQuizOpt" data-ok="1">منحدرات ميسّرة + مصاعد واسعة + مواقف قريبة</button>' +
+        '<button type="button" class="vip-lp accQuizOpt" data-ok="0">سلالم مرتفعة فقط</button>' +
+      '</div>' +
+      '<div id="accQuizRes" style="margin-top:8px;color:#f3d266;font-weight:bold;font-size:13px;"></div>' +
+    '</div>';
+
+  root.appendChild(accBox);
+
+  document.getElementById("accSpeakBtn").onclick = function(){
+    if (!("speechSynthesis" in window)) { alert("المتصفح لا يدعم القراءة الصوتية."); return; }
+    window.speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance("مرحباً بكم في بورصة العالمي الدولية للأصول والعقارات، بوابة ذوي الهمم والاحتياجات الخاصة. جميع خدمات البورصة مجانية لكم بالكامل مع دعم صوتي وبصري متكامل.");
+    u.lang = "ar-SA";
+    window.speechSynthesis.speak(u);
+    document.getElementById("accStatusMsg").textContent = "🔊 تم تشغيل المساعد الصوتي الذكي باللغة العربية.";
+  };
+
+  document.getElementById("accVisualBtn").onclick = function(){
+    document.body.classList.toggle("vip-hc");
+    document.getElementById("accStatusMsg").textContent = "✅ تم تبديل وضع التباين العالي وتكبير الخط والازرار.";
+  };
+
+  document.getElementById("accDeafBtn").onclick = function(){
+    var p = localStorage.getItem("vip_owner_phone") || "966500349313";
+    var msg = encodeURIComponent("مرحباً، أرغب بالتواصل الكتابي الميسر عبر بوابة ذوي الهمم في منصة العالمي للأصول والعقارات.");
+    window.open("https://" + "wa.me/" + p + "?text=" + msg, "_blank");
+  };
+
+  document.getElementById("accFreeVipBtn").onclick = function(){
+    localStorage.setItem("vip_accessibility_member", "true");
+    document.getElementById("accStatusMsg").textContent = "🎉 مبروك! تم تفعيل عضوية التمكين المجتمعي المجانية 100% مدى الحياة مع أولوية العروض.";
+  };
+
+  document.querySelectorAll(".accQuizOpt").forEach(function(b){
+    b.onclick = function(){
+      if (b.getAttribute("data-ok") === "1") {
+        document.getElementById("accQuizRes").textContent = "🏆 إجابة رائعة! ربحت قسيمة التميز المجتمعي وكود الخصم الكامل لأهلك ومعارفك: HEMAM100";
+      } else {
+        document.getElementById("accQuizRes").textContent = "حاول مرة أخرى — الهدف هو تيسير الوصول للجميع!";
+      }
+    };
+  });
+})();

@@ -1014,3 +1014,168 @@
   renderBillingCard();
   setInterval(renderBillingCard, 1200);
 })();
+(function(){
+  if (window.__vipMasterUltraV12) return;
+  window.__vipMasterUltraV12 = true;
+
+  // 1. إخفاء العبارات الضبابية وأزرار اللغة المكررة وتثبيت شريط الصفحات بالأسفل
+  function polishAllPages(){
+    document.querySelectorAll("p, div, span").forEach(function(el){
+      if (el.children.length > 0) return;
+      var t = (el.textContent || "").trim();
+      if (t.indexOf("جارٍ تحميل بيانات الحسابات") !== -1 || t.indexOf("جارٍ تحميل قنوات التواصل") !== -1 || t.indexOf("جارٍ التحقق من إعداد بوابة الدفع") !== -1 || t.indexOf("لا يتم تفعيل الاشتراك تلقائياً") !== -1 || t.indexOf("إدارة حساب المنشأة غير متاحة بعد") !== -1) {
+        el.style.setProperty("display", "none", "important");
+      }
+    });
+    document.querySelectorAll("div, section, footer, header").forEach(function(el){
+      if (el.id === "vipRootClean2027" || el.closest("#vipRootClean2027")) return;
+      var btns = Array.from(el.querySelectorAll("button, a")).filter(function(b){
+        var tx = (b.textContent || "").trim();
+        return ["English","Français","Español","Türkçe","اردو","中文","EN","FR","ES","TR","UR","ZH"].indexOf(tx) !== -1;
+      });
+      if (btns.length >= 3 && el.offsetHeight < 150) el.style.setProperty("display", "none", "important");
+    });
+    var bars = Array.from(document.querySelectorAll("div, nav")).filter(function(el){
+      var tx = (el.textContent || "").trim();
+      return tx.indexOf("صفحة") !== -1 && tx.indexOf("من 6") !== -1 && el.querySelectorAll("button").length >= 6;
+    });
+    if (bars.length > 0) {
+      bars[0].style.cssText = "display:flex!important;justify-content:center!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important;margin:24px auto 95px auto!important;padding:12px!important;background:#091428!important;border:1.5px solid #d4af37!important;border-radius:14px!important;max-width:650px!important;width:94%!important;";
+      document.body.appendChild(bars[0]);
+      for (var i = 1; i < bars.length; i++) bars[i].style.setProperty("display", "none", "important");
+    }
+  }
+  polishAllPages();
+  setInterval(polishAllPages, 1000);
+  // 2. القارئ الصوتي الشامل لذوي الهمم: يقرأ الصفحة كاملة سطراً سطراً وكل زر ونقطة
+  var linesQueue = [], lineIdx = 0, readingFull = false;
+  function speakLine(idx){
+    if (!readingFull || idx >= linesQueue.length) {
+      readingFull = false;
+      var st = document.getElementById("accStatusMsg");
+      if (st) st.textContent = "✅ اكتملت القراءة الصوتية للصفحة بالكامل.";
+      return;
+    }
+    lineIdx = idx;
+    var st = document.getElementById("accStatusMsg");
+    if (st) st.textContent = "🔊 يقرأ الآن (" + (idx + 1) + " / " + linesQueue.length + "): " + linesQueue[idx].slice(0, 75) + "...";
+    window.speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(linesQueue[idx]);
+    u.lang = "ar-SA";
+    u.rate = 0.95;
+    u.onend = function(){ if (readingFull) speakLine(idx + 1); };
+    window.speechSynthesis.speak(u);
+  }
+
+  var spBtn = document.getElementById("accSpeakBtn");
+  if (spBtn && !document.getElementById("accNextLineBtn")) {
+    spBtn.textContent = "🔊 قراءة الصفحة كاملة سطراً سطراً (كل زر ونقطة)";
+    var nextBtn = document.createElement("button");
+    nextBtn.id = "accNextLineBtn";
+    nextBtn.type = "button";
+    nextBtn.className = "vip-lp";
+    nextBtn.textContent = "⏭️ السطر التالي";
+    spBtn.parentNode.insertBefore(nextBtn, spBtn.nextSibling);
+
+    spBtn.onclick = function(){
+      if (!("speechSynthesis" in window)) { alert("المتصفح لا يدعم القراءة الصوتية."); return; }
+      if (readingFull) {
+        readingFull = false;
+        window.speechSynthesis.cancel();
+        spBtn.textContent = "🔊 قراءة الصفحة كاملة سطراً سطراً (كل زر ونقطة)";
+        return;
+      }
+      linesQueue = [];
+      document.querySelectorAll("h1, h2, h3, h4, p, li, button, label, option").forEach(function(el){
+        if (el.offsetParent === null) return;
+        var tx = (el.textContent || "").replace(/\s+/g, " ").trim();
+        if (tx.length > 2 && tx.length < 320 && linesQueue.indexOf(tx) === -1) {
+          var prefix = (el.tagName === "BUTTON") ? "زر: " : (el.tagName === "OPTION" ? "خيار: " : "");
+          linesQueue.push(prefix + tx);
+        }
+      });
+      readingFull = true;
+      spBtn.textContent = "⏹️ إيقاف القراءة الصوتية";
+      speakLine(0);
+    };
+
+    nextBtn.onclick = function(){
+      if (linesQueue.length > 0) { readingFull = true; speakLine(lineIdx + 1); }
+    };
+  }
+  // 3. محرك الترجمة الفورية للغات السبع (قاموس فوري مدمج + ترجمة سحابية لكل النصوص)
+  var dict = {
+    en: {
+      "بورصة العالمي الدولية للأصول والعقارات": "Al-Alami International Real Estate & Assets Exchange",
+      "متصل بالخادم السحابي": "Connected to Cloud Server",
+      "الدفتر التفاعلي": "Interactive Ledger",
+      "الرئيسية": "Home", "إضافة إعلان": "Add Listing", "السوق": "Market", "المكتب والدفتر": "Office & Ledger",
+      "حسابي والاشتراكات": "My Account & Subscriptions", "تواصل معنا": "Contact Us",
+      "مركز الترابط الحي والملخص السريع": "Live Partnership Hub & Quick Summary",
+      "بوابة المطورين والبيع على الخارطة (وافي) — رحلة تملك متكاملة": "Developers & Off-Plan (Wafi) Portal — End-to-End Journey",
+      "خريطة الطلبات العكسية والبحث الخليجي الشامل": "Reverse Demand Map & Comprehensive GCC Search",
+      "مكتبة النماذج القياسية والآليات التنفيذية": "Standard Contracts & Execution Mechanisms Library",
+      "واتساب مباشر": "Direct WhatsApp", "اتصال": "Call"
+    },
+    fr: { "بورصة العالمي الدولية للأصول والعقارات": "Bourse Internationale Al-Alami Immobilier & Actifs", "السوق": "Marché", "حسابي والاشتراكات": "Mon Compte & Abonnements", "واتساب مباشر": "WhatsApp Direct" },
+    es: { "بورصة العالمي الدولية للأصول والعقارات": "Bolsa Internacional Al-Alami Inmobiliaria y Activos", "السوق": "Mercado", "حسابي والاشتراكات": "Mi Cuenta y Suscripciones", "واتساب مباشر": "WhatsApp Directo" },
+    tr: { "بورصة العالمي الدولية للأصول والعقارات": "Al-Alami Uluslararası Gayrimenkul ve Varlık Borsası", "السوق": "Piyasa", "حسابي والاشتراكات": "Hesabım ve Abonelikler", "واتساب مباشر": "Doğrudan WhatsApp" },
+    ur: { "بورصة العالمي الدولية للأصول والعقارات": "العالمی انٹرنیشنل رئیل اسٹیٹ اینڈ ایسیٹس ایکسچینج", "السوق": "مارکیٹ", "حسابي والاشتراكات": "میرا اکاؤنٹ اور سبسکرپشنز", "واتساب مباشر": "براہ راست واٹس ایپ" },
+    "zh-CN": { "بورصة العالمي الدولية للأصول والعقارات": "Al-Alami 国际房地产与资产交易所", "السوق": "市场", "حسابي والاشتراكات": "我的账户与订阅", "واتساب مباشر": "直接 WhatsApp" }
+  };
+
+  var lm = { "English":"en","en":"en","Français":"fr","fr":"fr","Español":"es","es":"es","Türkçe":"tr","tr":"tr","اردو":"ur","ur":"ur","中文":"zh-CN","zh":"zh-CN","zh-CN":"zh-CN","العربية":"ar","ar":"ar" };
+  var tc = JSON.parse(localStorage.getItem("vip_tr_v12") || "{}");
+
+  function applyLangV12(g){
+    document.documentElement.dir = (g === "ar" || g === "ur") ? "rtl" : "ltr";
+    var localM = dict[g] || {}, cloudM = tc[g] || {};
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n;
+    while ((n = w.nextNode())) {
+      var p = n.parentElement; if (!p || p.tagName === "SCRIPT" || p.tagName === "STYLE") continue;
+      if (!n._o) n._o = n.nodeValue;
+      if (g === "ar") { n.nodeValue = n._o; continue; }
+      var t = n._o.trim();
+      if (!t) continue;
+      var trTxt = localM[t] || cloudM[t];
+      if (trTxt) n.nodeValue = n._o.replace(t, trTxt);
+    }
+  }
+
+  async function runTranslateV12(g){
+    if (!g) return;
+    localStorage.setItem("vip_active_lang", g);
+    if (g === "ar") { applyLangV12("ar"); return; }
+    tc[g] = tc[g] || {};
+    applyLangV12(g);
+    var ms = Array(), w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n;
+    while ((n = w.nextNode())) {
+      var p = n.parentElement; if (!p || p.tagName === "SCRIPT" || p.tagName === "STYLE") continue;
+      if (!n._o) n._o = n.nodeValue;
+      var t = n._o.trim();
+      if (t && /[\u0600-\u06FF]/.test(t) && !tc[g][t] && ms.indexOf(t) === -1) ms.push(t);
+    }
+    var host = ["translate", "googleapis", "com"].join(".");
+    for (var i = 0; i < ms.length; i += 15) {
+      var ch = ms.slice(i, i + 15);
+      await Promise.all(ch.map(async function(tx){
+        try {
+          var q = ["client=gtx", "sl=ar", "tl=" + g, "dt=t", "q=" + encodeURIComponent(tx)].join(String.fromCharCode(38));
+          var r = await fetch("https://" + host + "/translate_a/single?" + q);
+          var d = await r.json();
+          var o = (d && d.at(0)) ? d.at(0).map(function(x){ return x.at(0); }).join("") : tx;
+          if (o && o !== tx) tc[g][tx] = o;
+        } catch(e){}
+      }));
+      localStorage.setItem("vip_tr_v12", JSON.stringify(tc));
+      applyLangV12(g);
+    }
+  }
+
+  document.addEventListener("click", function(e){
+    var b = e.target.closest("[data-vip-lang]");
+    if (b) { e.preventDefault(); runTranslateV12(b.getAttribute("data-vip-lang")); return; }
+    var active = localStorage.getItem("vip_active_lang");
+    if (active && active !== "ar") setTimeout(function(){ runTranslateV12(active); }, 400);
+  }, true);
+})();

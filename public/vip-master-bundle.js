@@ -866,3 +866,85 @@
     window.open("https://" + "wa.me/" + p + "?text=" + msg, "_blank");
   };
 })();
+(function(){
+  if (window.__vipTranslateAndPagerFix) return;
+  window.__vipTranslateAndPagerFix = true;
+
+  // 1. نقل شريط أرقام الصفحات (1 2 3 4 5 6) إلى أسفل الصفحة تماماً وإخفاء أي تكرار
+  function fixPagerAndLangBars(){
+    var allBars = Array.from(document.querySelectorAll("div, nav")).filter(function(el){
+      var t = (el.textContent || "").trim();
+      return t.indexOf("صفحة") !== -1 && t.indexOf("من 6") !== -1 && el.querySelectorAll("button").length >= 6;
+    });
+    if (allBars.length > 0) {
+      var mainBar = allBars[0];
+      mainBar.style.cssText = "display:flex!important;justify-content:center!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important;margin:28px auto 90px auto!important;padding:12px!important;background:#091428!important;border:1.5px solid #d4af37!important;border-radius:14px!important;max-width:650px!important;width:94%!important;position:relative!important;z-index:20!important;";
+      document.body.appendChild(mainBar);
+      for (var i = 1; i < allBars.length; i++) { allBars[i].style.setProperty("display","none","important"); }
+    }
+    // إخفاء شريط اللغة المكرر خارج البطاقة الملكية
+    document.querySelectorAll("div, section, footer, header").forEach(function(el){
+      if (el.id === "vipRootClean2027" || el.closest("#vipRootClean2027")) return;
+      var btns = Array.from(el.querySelectorAll("button, a")).filter(function(b){
+        var t = (b.textContent || "").trim();
+        return ["English","Français","Español","Türkçe","اردو","中文","EN","FR","ES","TR","UR","ZH"].indexOf(t) !== -1;
+      });
+      if (btns.length >= 3 && el.offsetHeight < 150) el.style.setProperty("display","none","important");
+    });
+  }
+  fixPagerAndLangBars();
+  setInterval(fixPagerAndLangBars, 1000);
+
+  // 2. محرك الترجمة الفورية الموحد لكافة عناصر الصفحة والصفحات الست
+  var lm = { "English":"en","en":"en","Français":"fr","fr":"fr","Español":"es","es":"es","Türkçe":"tr","tr":"tr","اردو":"ur","ur":"ur","中文":"zh-CN","zh":"zh-CN","zh-CN":"zh-CN","العربية":"ar","ar":"ar" };
+  var tc = JSON.parse(localStorage.getItem("vip_tr_master10") || "{}");
+
+  function apLang(g){
+    document.documentElement.dir = (g === "ar" || g === "ur") ? "rtl" : "ltr";
+    var m = tc[g] || {}, w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n;
+    while ((n = w.nextNode())) {
+      var p = n.parentElement; if (!p || p.tagName === "SCRIPT" || p.tagName === "STYLE") continue;
+      if (!n._o) n._o = n.nodeValue; if (g === "ar") { n.nodeValue = n._o; continue; }
+      var t = n._o.trim(); if (t && m[t]) n.nodeValue = n._o.replace(t, m[t]);
+    }
+  }
+
+  async function translateAll(g){
+    if (!g) return;
+    localStorage.setItem("vip_active_lang", g);
+    if (g === "ar") { apLang("ar"); return; }
+    tc[g] = tc[g] || {};
+    apLang(g);
+    var ms = Array(), w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n;
+    while ((n = w.nextNode())) {
+      var p = n.parentElement; if (!p || p.tagName === "SCRIPT" || p.tagName === "STYLE") continue;
+      if (!n._o) n._o = n.nodeValue;
+      var t = n._o.trim();
+      if (t && /[\u0600-\u06FF]/.test(t) && !tc[g][t] && ms.indexOf(t) === -1) ms.push(t);
+    }
+    var host = ["translate", "googleapis", "com"].join(".");
+    for (var i = 0; i < ms.length; i += 15) {
+      var ch = ms.slice(i, i + 15);
+      await Promise.all(ch.map(async function(tx){
+        try {
+          var q = ["client=gtx", "sl=ar", "tl=" + g, "dt=t", "q=" + encodeURIComponent(tx)].join(String.fromCharCode(38));
+          var r = await fetch("https://" + host + "/translate_a/single?" + q);
+          var d = await r.json();
+          var o = (d && d.at(0)) ? d.at(0).map(function(x){ return x.at(0); }).join("") : tx;
+          if (o && o !== tx) tc[g][tx] = o;
+        } catch(e){}
+      }));
+      localStorage.setItem("vip_tr_master10", JSON.stringify(tc));
+      apLang(g);
+    }
+  }
+
+  document.addEventListener("click", function(e){
+    var b = e.target.closest("button, a, [data-vip-lang], [data-lang]");
+    if (!b) return;
+    var k = b.getAttribute("data-vip-lang") || b.getAttribute("data-lang") || (b.textContent || "").trim();
+    if (lm[k]) { e.preventDefault(); translateAll(lm[k]); return; }
+    var active = localStorage.getItem("vip_active_lang");
+    if (active && active !== "ar") setTimeout(function(){ translateAll(active); }, 400);
+  }, true);
+})();

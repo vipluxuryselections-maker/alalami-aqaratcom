@@ -189,3 +189,56 @@
   addLeadForm();
   setInterval(addLeadForm, 1200);
 })();
+(function(){
+  if (window.__vipInstantDict2027) return;
+  window.__vipInstantDict2027 = true;
+
+  var D = {
+    en: {
+      "بورصة العالمي الدولية للأصول والعقارات": "Al-Alami International Real Estate & Assets Exchange",
+      "منصة الأصول والعقارات": "Real Estate & Assets Platform",
+      "متصل بالخادم السحابي": "Connected to Cloud Server",
+      "الدفتر التفاعلي": "Interactive Ledger",
+      "تنبيهات الجوال مفعلة": "Mobile Alerts Active",
+      "دعوة عميل / تاجر للمنصة": "Invite Client / Merchant",
+      "السابق": "Previous", "التالي": "Next", "رقم الصفحة": "Page Number",
+      "الرئيسية والترابط الحي": "Home & Live Partnership",
+      "مركز الترابط الحي والملخص السريع": "Live Partnership Hub & Quick Summary",
+      "بوابة المطورين والبيع على الخارطة (وافي) — رحلة تملك متكاملة": "Developers & Off-Plan (Wafi) Portal — Complete Journey",
+      "خريطة الطلبات العكسية والبحث الخليجي الشامل": "Reverse Demand Map & GCC Search",
+      "مكتبة النماذج القياسية والآليات التنفيذية": "Standard Contracts & Execution Library",
+      "واتساب مباشر": "Direct WhatsApp", "اتصال": "Call", "واتساب": "WhatsApp",
+      "حفظ": "Save", "إغلاق": "Close", "بحث": "Search", "شراء": "Buy", "بيع": "Sell", "إيجار": "Rent"
+    },
+    fr: { "بورصة العالمي الدولية للأصول والعقارات": "Bourse Internationale Al-Alami Immobilier & Actifs", "السابق": "Précédent", "التالي": "Suivant", "واتساب مباشر": "WhatsApp Direct", "اتصال": "Appeler" },
+    es: { "بورصة العالمي الدولية للأصول والعقارات": "Bolsa Internacional Al-Alami Inmobiliaria y Activos", "السابق": "Anterior", "التالي": "Siguiente", "واتساب مباشر": "WhatsApp Directo", "اتصال": "Llamar" },
+    tr: { "بورصة العالمي الدولية للأصول والعقارات": "Al-Alami Uluslararası Gayrimenkul ve Varlık Borsası", "السابق": "Önceki", "التالي": "Sonraki", "واتساب مباشر": "Doğrudan WhatsApp", "اتصال": "Ara" },
+    ur: { "بورصة العالمي الدولية للأصول والعقارات": "العالمی انٹرنیشنل رئیل اسٹیٹ اینڈ ایسیٹس ایکسچینج", "السابق": "پچھلا", "التالي": "اگلا", "واتساب مباشر": "براہ راست واٹس ایپ", "اتصال": "کال کریں" },
+    "zh-CN": { "بورصة العالمي الدولية للأصول والعقارات": "Al-Alami 国际房地产与资产交易所", "السابق": "上一页", "التالي": "下一页", "واتساب مباشر": "直接 WhatsApp", "اتصال": "致电" }
+  };
+
+  function swapLang(code){
+    document.documentElement.dir = (code === "ar" || code === "ur") ? "rtl" : "ltr";
+    var map = D[code] || {};
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n;
+    while ((n = w.nextNode())) {
+      var p = n.parentElement;
+      if (!p || p.tagName === "SCRIPT" || p.tagName === "STYLE") continue;
+      if (!n._arOrig) n._arOrig = n.nodeValue;
+      if (code === "ar") { n.nodeValue = n._arOrig; continue; }
+      var out = n._arOrig;
+      Object.keys(map).forEach(function(k){ if (out.indexOf(k) !== -1) out = out.split(k).join(map[k]); });
+      n.nodeValue = out;
+    }
+  }
+
+  document.addEventListener("pointerdown", function(e){
+    var b = e.target.closest("[data-gl]");
+    if (!b) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    var c = b.getAttribute("data-gl");
+    localStorage.setItem("vip_lang_choice", c);
+    swapLang(c);
+  }, true);
+})();

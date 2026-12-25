@@ -1179,3 +1179,54 @@
     if (active && active !== "ar") setTimeout(function(){ runTranslateV12(active); }, 400);
   }, true);
 })();
+(function(){
+  if (window.__vipUnifiedAffiliate2027) return;
+  window.__vipUnifiedAffiliate2027 = true;
+
+  function unifyAffiliates(){
+    // 1. إخفاء البطاقات التعريفية الأربع القديمة المكررة
+    document.querySelectorAll("h3").forEach(function(h){
+      var t = (h.textContent || "").trim();
+      if (t === "أمازون السعودية" || t === "سلة" || t === "زد" || t === "شي إن (SHEIN) + عروض الجمعة البيضاء") {
+        if (h.parentElement && !h.parentElement.closest("#vipAffHub2027")) {
+          h.parentElement.style.setProperty("display", "none", "important");
+        }
+      }
+    });
+
+    // 2. تحديث نص البوابة الموحدة لتوجيه الخطاب للجنسين وربط الكود ورابط الإحالة للربح
+    var hub = document.getElementById("vipAffHub2027");
+    if (hub && !hub.dataset.unifiedGender) {
+      hub.dataset.unifiedGender = "1";
+      var p = hub.querySelector("p");
+      if (p) {
+        p.innerHTML = "بوابة موحدة لجميع المستخدمين <strong>(للمسوّق والمسوّقة، وللمستثمر والمستثمرة)</strong>: اختر المتجر للتسوق أو أضف <strong>رابط الإحالة وكود الخصم الخاص بك</strong> لتحويل كل عملية شراء إلى ربح مباشر للمنصة ولك شخصياً:";
+      }
+      hub.querySelectorAll("[data-aff-idx]").forEach(function(btn){
+        btn.textContent = "🔗 رابطي وكود الربح";
+        btn.onclick = function(){
+          var i = btn.getAttribute("data-aff-idx");
+          var saved = JSON.parse(localStorage.getItem("vip_my_aff_links") || "{}");
+          var codes = JSON.parse(localStorage.getItem("vip_my_aff_codes") || "{}");
+          var a = btn.parentElement.querySelector("a");
+          var nwUrl = prompt("أدخل/أدخلي رابط الإحالة الخاص (Affiliate Link):", saved[i] || (a ? a.href : "https://"));
+          if (nwUrl && nwUrl.indexOf("http") === 0) {
+            saved[i] = nwUrl.trim();
+            localStorage.setItem("vip_my_aff_links", JSON.stringify(saved));
+            if (a) a.href = nwUrl.trim();
+          }
+          var nwCode = prompt("أدخل/أدخلي كود الخصم والربح الخاص بهذا المتجر (اختياري):", codes[i] || "");
+          if (nwCode !== null) {
+            codes[i] = nwCode.trim();
+            localStorage.setItem("vip_my_aff_codes", JSON.stringify(codes));
+            if (nwCode.trim() && a) a.textContent = "تسوق بكود: " + nwCode.trim();
+          }
+          alert("✅ تم حفظ وربط رابط الإحالة وكود الربح بنجاح للمنصة ولك شخصياً!");
+        };
+      });
+    }
+  }
+
+  unifyAffiliates();
+  setInterval(unifyAffiliates, 1200);
+})();

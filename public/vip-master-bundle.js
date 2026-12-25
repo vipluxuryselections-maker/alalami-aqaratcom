@@ -77,3 +77,43 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", showVIP);
   else showVIP(); setTimeout(showVIP, 300);
 })();
+(function(){
+  if (window.__vipLangIsolated2027) return;
+  window.__vipLangIsolated2027 = true;
+
+  function applyCookieLang(code){
+    var curPage = localStorage.getItem("vip_saved_page");
+    if (code === "ar") {
+      document.cookie = "googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+      document.cookie = "googtrans=/ar/ar; path=/;";
+    } else {
+      document.cookie = "googtrans=/ar/" + code + "; path=/;";
+    }
+    var cb = document.querySelector(".goog-te-combo");
+    if (cb) {
+      cb.value = code;
+      cb.dispatchEvent(new Event("change"));
+      setTimeout(function(){
+        var cb2 = document.querySelector(".goog-te-combo");
+        if (cb2 && cb2.value !== code) location.reload();
+      }, 400);
+    } else {
+      location.reload();
+    }
+  }
+
+  document.addEventListener("pointerdown", function(e){
+    var btn = e.target.closest("[data-gl]");
+    if (!btn) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    applyCookieLang(btn.getAttribute("data-gl"));
+  }, true);
+
+  document.addEventListener("click", function(e){
+    var btn = e.target.closest("[data-gl]");
+    if (!btn) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
+})();

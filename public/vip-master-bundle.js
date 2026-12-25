@@ -1230,3 +1230,70 @@
   unifyAffiliates();
   setInterval(unifyAffiliates, 1200);
 })();
+(function(){
+  if (window.__vipGoogleOfficialTr2027) return;
+  window.__vipGoogleOfficialTr2027 = true;
+
+  var st = document.createElement("style");
+  st.textContent = ".goog-te-banner-frame, .skiptranslate, #goog-gt-tt { display: none !important; } body { top: 0 !important; }";
+  document.head.appendChild(st);
+
+  // 1. إخفاء خيار لغة الواجهة المكرر في أعلى الصفحة وترك شريط اللغات تحت الشعار فقط
+  function hideTopLangBox(){
+    document.querySelectorAll("div, label, select, section").forEach(function(el){
+      if (el.id === "vipRootClean2027" || el.closest("#vipRootClean2027")) return;
+      var tx = (el.textContent || "").trim();
+      if (tx.indexOf("لغة الواجهة") !== -1 && el.offsetHeight < 130) {
+        el.style.setProperty("display", "none", "important");
+      }
+    });
+  }
+  hideTopLangBox();
+  setInterval(hideTopLangBox, 900);
+
+  // 2. تحميل محرك الترجمة الرسمي الشامل وربطه بأزرار اللغات السبع تحت الشعار
+  var gtHolder = document.createElement("div");
+  gtHolder.id = "google_translate_element";
+  gtHolder.style.display = "none";
+  document.body.appendChild(gtHolder);
+
+  window.googleTranslateElementInit = function(){
+    if (window.google && window.google.translate) {
+      new window.google.translate.TranslateElement({ pageLanguage: "ar", includedLanguages: "ar,en,fr,es,tr,ur,zh-CN", autoDisplay: false }, "google_translate_element");
+    }
+  };
+  var sc = document.createElement("script");
+  sc.src = "https://google.com";
+  document.head.appendChild(sc);
+
+  function triggerOfficialTranslate(langCode){
+    document.documentElement.dir = (langCode === "ar" || langCode === "ur") ? "rtl" : "ltr";
+    if (langCode === "ar") {
+      document.cookie = "googtrans=/ar/ar; path=/";
+      var frame = document.querySelector(".goog-te-banner-frame");
+      if (frame && frame.contentDocument) {
+        var rst = frame.contentDocument.querySelector("button[id*='restore']");
+        if (rst) rst.click();
+      }
+      var sel = document.querySelector(".goog-te-combo");
+      if (sel) { sel.value = "ar"; sel.dispatchEvent(new Event("change")); }
+      return;
+    }
+    document.cookie = "googtrans=/ar/" + langCode + "; path=/";
+    var combo = document.querySelector(".goog-te-combo");
+    if (combo) {
+      combo.value = langCode;
+      combo.dispatchEvent(new Event("change"));
+    } else {
+      setTimeout(function(){ triggerOfficialTranslate(langCode); }, 500);
+    }
+  }
+
+  document.addEventListener("click", function(e){
+    var b = e.target.closest("[data-vip-lang]");
+    if (!b) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    triggerOfficialTranslate(b.getAttribute("data-vip-lang"));
+  }, true);
+})();

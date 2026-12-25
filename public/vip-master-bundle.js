@@ -117,3 +117,37 @@
     e.stopImmediatePropagation();
   }, true);
 })();
+(function(){
+  if (window.__vipFixPage2To6) return;
+  window.__vipFixPage2To6 = true;
+
+  function fixAll(){
+    document.querySelectorAll("label, span, div, p").forEach(function(el){
+      if (el.children.length === 0 && (el.textContent || "").trim() === "لغة الواجهة") {
+        el.style.setProperty("display", "none", "important");
+        if (el.parentElement && el.parentElement.children.length <= 2) el.parentElement.style.setProperty("display", "none", "important");
+      }
+    });
+
+    var vipRoot = document.getElementById("vipRoot2027") || document.getElementById("vipRootClean2027");
+    var hdr = document.querySelector("header");
+    if (vipRoot) {
+      vipRoot.style.setProperty("display", "block", "important");
+      if (hdr && hdr.parentNode && vipRoot.previousElementSibling !== hdr) hdr.parentNode.insertBefore(vipRoot, hdr.nextSibling);
+    }
+
+    var bars = Array.from(document.querySelectorAll("div, nav, section")).filter(function(el){
+      if (el.id === "vipRoot2027" || el.closest("#vipRoot2027")) return false;
+      var t = (el.textContent || "").trim();
+      return t.indexOf("صفحة") !== -1 && t.indexOf("من 6") !== -1 && el.querySelectorAll("button").length >= 6 && el.offsetHeight < 180;
+    });
+    if (bars.length > 0) {
+      var b = bars.at(0);
+      b.style.cssText = "display:flex!important;justify-content:center!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important;margin:30px auto 95px auto!important;padding:12px!important;background:#091428!important;border:1.5px solid #d4af37!important;border-radius:14px!important;max-width:650px!important;width:94%!important;";
+      if (document.body.lastElementChild !== b) document.body.appendChild(b);
+      for (var i = 1; i < bars.length; i++) bars.at(i).style.setProperty("display", "none", "important");
+    }
+  }
+  fixAll();
+  setInterval(fixAll, 700);
+})();

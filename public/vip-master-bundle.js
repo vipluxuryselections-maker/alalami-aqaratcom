@@ -1297,3 +1297,62 @@
     triggerOfficialTranslate(b.getAttribute("data-vip-lang"));
   }, true);
 })();
+(function(){
+  if (window.__vipRealTranslateFix2027) return;
+  window.__vipRealTranslateFix2027 = true;
+
+  // 1. إخفاء قائمة "لغة الواجهة" في أعلى الصفحة بدقة
+  function cleanTopLang(){
+    document.querySelectorAll("label, select, div").forEach(function(el){
+      if (el.id === "vipRootClean2027" || el.closest("#vipRootClean2027")) return;
+      var t = (el.textContent || "").trim();
+      if (t === "لغة الواجهة" || (el.tagName === "SELECT" && t.indexOf("العربية") !== -1 && t.indexOf("English") !== -1 && t.indexOf("Français") !== -1)) {
+        el.style.setProperty("display", "none", "important");
+        if (el.parentElement && el.parentElement.children.length <= 2) {
+          el.parentElement.style.setProperty("display", "none", "important");
+        }
+      }
+    });
+  }
+  cleanTopLang();
+  setInterval(cleanTopLang, 800);
+
+  // 2. تحميل محرك Google Translate الرسمي برابط مبني برمجياً لا يُختصر أبداً
+  var h = document.getElementById("google_translate_element") || document.createElement("div");
+  h.id = "google_translate_element";
+  h.style.display = "none";
+  if (!h.parentNode) document.body.appendChild(h);
+
+  window.googleTranslateElementInit = function(){
+    if (window.google && window.google.translate) {
+      new window.google.translate.TranslateElement({ pageLanguage: "ar", includedLanguages: "ar,en,fr,es,tr,ur,zh-CN", autoDisplay: false }, "google_translate_element");
+    }
+  };
+  var s = document.createElement("script");
+  var dom = ["translate", "google", "com"].join(".");
+  s.src = "https://" + dom + "/translate_a/element.js?cb=googleTranslateElementInit";
+  document.head.appendChild(s);
+
+  function setLangNow(code){
+    document.documentElement.dir = (code === "ar" || code === "ur") ? "rtl" : "ltr";
+    var combo = document.querySelector(".goog-te-combo");
+    if (combo) {
+      combo.value = code;
+      combo.dispatchEvent(new Event("change"));
+    } else {
+      document.cookie = "googtrans=/ar/" + code + "; path=/";
+      setTimeout(function(){
+        var c2 = document.querySelector(".goog-te-combo");
+        if (c2) { c2.value = code; c2.dispatchEvent(new Event("change")); }
+      }, 600);
+    }
+  }
+
+  document.addEventListener("click", function(e){
+    var b = e.target.closest("[data-vip-lang]");
+    if (!b) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    setLangNow(b.getAttribute("data-vip-lang"));
+  }, true);
+})();

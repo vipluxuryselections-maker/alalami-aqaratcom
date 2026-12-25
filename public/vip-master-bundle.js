@@ -151,3 +151,41 @@
   fixAll();
   setInterval(fixAll, 700);
 })();
+(function(){
+  if (window.__vipWafiLeadCapture2027) return;
+  window.__vipWafiLeadCapture2027 = true;
+
+  function addLeadForm(){
+    var grid = document.getElementById("devProjectsGrid");
+    if (!grid || document.getElementById("vipWafiLeadBox")) return;
+
+    var box = document.createElement("div");
+    box.id = "vipWafiLeadBox";
+    box.style.cssText = "background:#091428;border:1.5px solid #22c55e;border-radius:12px;padding:14px;margin-top:12px;";
+    box.innerHTML =
+      '<div style="color:#86efac;font-weight:bold;font-size:13.5px;margin-bottom:6px;">🔑 تسجيل عميل مهتم (مباشر أو عبر وسيط — عمولة 3% / تقاسم 1.5% لكل طرف مع حفظ الحق 365 يوماً | مرخص فال)</div>' +
+      '<div class="vip-grid" style="margin-bottom:8px;">' +
+        '<input id="wlClientName" class="vip-inp" placeholder="اسم العميل المهتم (ثلاثي)">' +
+        '<input id="wlClientPhone" class="vip-inp" placeholder="رقم جوال العميل (05xxxxxxxx)">' +
+        '<input id="wlProject" class="vip-inp" placeholder="اسم المشروع أو المدينة (الرياض / جدة)">' +
+        '<input id="wlBrokerName" class="vip-inp" placeholder="اسم الوسيط المسجِّل (اختياري لحفظ حصته 1.5%)">' +
+      '</div>' +
+      '<button type="button" id="wlSubmitBtn" class="vip-btn" style="background:#25cd66;color:#052e16;">📲 إرسال وتثبيت العميل فوراً (حفظ حق 365 يوم)</button>';
+
+    grid.parentNode.appendChild(box);
+
+    document.getElementById("wlSubmitBtn").onclick = function(){
+      var cn = document.getElementById("wlClientName").value.trim();
+      var cp = document.getElementById("wlClientPhone").value.trim();
+      var pj = document.getElementById("wlProject").value.trim();
+      var br = document.getElementById("wlBrokerName").value.trim() || "عميل مباشر للمنصة (3% للمنصة)";
+      if (!cn || !cp) { alert("يرجى إدخال اسم العميل ورقم جواله لتثبيت الأسبقية."); return; }
+      var p = localStorage.getItem("vip_owner_phone") || "966500349313";
+      var msg = "📌 تثبيت عميل بيع على الخارطة (حفظ حق 365 يوم):\n• العميل: " + cn + "\n• الجوال: " + cp + "\n• المشروع: " + (pj || "مشاريع التطوير") + "\n• المسجِّل: " + br;
+      window.open("https://" + "wa.me/" + p + "?text=" + encodeURIComponent(msg), "_blank");
+    };
+  }
+
+  addLeadForm();
+  setInterval(addLeadForm, 1200);
+})();

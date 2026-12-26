@@ -571,8 +571,7 @@ const io = new Server(server, {
 
 app.disable('x-powered-by');
 app.use(
-  helmet({ contentSecurityPolicy: false,
-    contentSecurityPolicy: {
+  helmet({ contentSecurityPolicy: false, _disabledCsp: {
       directives: {
         styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
         fontSrc: ["'self'", 'https://fonts.gstatic.com'],
@@ -4264,6 +4263,7 @@ module.exports = {
   io,
   server,
 };
+
 
 
 

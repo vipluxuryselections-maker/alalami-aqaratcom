@@ -1,36 +1,94 @@
 ﻿(function () {
-  if (window.__ALALAMI_UPGRADE_LOADED__) return;
-  window.__ALALAMI_UPGRADE_LOADED__ = true;
+  if (window.__ALALAMI_UPGRADE_V2__) return;
+  window.__ALALAMI_UPGRADE_V2__ = true;
 
   let isReading = false;
-  let currentLang = localStorage.getItem("alalami_lang") || "ar";
+
+  function detectActiveLanguage() {
+    const cookieMatch = document.cookie.match(/googtrans=\/[a-zA-Z-]+\/([a-zA-Z-]+)/);
+    if (cookieMatch && cookieMatch[1]) {
+      const c = cookieMatch[1].toLowerCase();
+      if (c.startsWith("zh")) return "zh";
+      return c.split("-")[0];
+    }
+    const saved = localStorage.getItem("alalami_lang");
+    if (saved) return saved;
+    const htmlLang = (document.documentElement.lang || "ar").toLowerCase();
+    if (htmlLang.startsWith("zh")) return "zh";
+    return htmlLang.split("-")[0] || "ar";
+  }
+
+  function getFloatingStopBtn() {
+    let stopBtn = document.getElementById("alalami-floating-stop-speech");
+    if (!stopBtn) {
+      stopBtn = document.createElement("button");
+      stopBtn.id = "alalami-floating-stop-speech";
+      stopBtn.style.cssText = [
+        "display:none",
+        "position:fixed",
+        "top:16px",
+        "left:16px",
+        "z-index:100001",
+        "background:#b00020",
+        "color:#fff",
+        "border:2px solid #fff",
+        "border-radius:50px",
+        "padding:10px 18px",
+        "font-weight:700",
+        "font-size:14px",
+        "box-shadow:0 6px 20px rgba(0,0,0,.35)",
+        "cursor:pointer",
+        "font-family:inherit"
+      ].join(";");
+      stopBtn.textContent = "⏹ إيقاف الصوت | Stop Audio";
+      stopBtn.onclick = function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        stopSpeech();
+      };
+      document.body.appendChild(stopBtn);
+    }
+    return stopBtn;
+  }
 
   function stopSpeech() {
     if ("speechSynthesis" in window) {
+      window.speechSynthesis.pause();
       window.speechSynthesis.cancel();
     }
     isReading = false;
-    document.querySelectorAll("button, a, [role='button']").forEach((el) => {
-      if (el.dataset.originalReadLabel) {
-        el.textContent = el.dataset.originalReadLabel;
-      }
+    const stopBtn = getFloatingStopBtn();
+    stopBtn.style.display = "none";
+
+    document.querySelectorAll("[data-alalami-read-btn='1']").forEach((btn) => {
+      const lang = detectActiveLanguage();
+      btn.textContent = lang === "ar" ? "🔊 قراءة الصفحة" : "🔊 Read Page";
     });
   }
 
-  function toggleReadAloud(btnEl) {
+  function pickVoiceForLang(bcp47) {
+    if (!("speechSynthesis" in window)) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    const prefix = bcp47.split("-")[0].toLowerCase();
+    return (
+      voices.find((v) => v.lang && v.lang.toLowerCase() === bcp47.toLowerCase()) ||
+      voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(prefix)) ||
+      null
+    );
+  }
+
+  function startOrStopSpeech(btnEl) {
     if (!("speechSynthesis" in window)) {
-      alert("المتصفح الحالي لا يدعم القراءة الصوتية.");
+      alert("المتصفح لا يدعم القراءة الصوتية.");
       return;
     }
-    if (isReading || window.speechSynthesis.speaking) {
+
+    if (isReading || window.speechSynthesis.speaking || window.speechSynthesis.pending) {
       stopSpeech();
       return;
     }
 
-    if (!btnEl.dataset.originalReadLabel) {
-      btnEl.dataset.originalReadLabel = btnEl.textContent.trim();
-    }
-
+    const lang = detectActiveLanguage();
     const langMap = {
       ar: "ar-SA",
       en: "en-US",
@@ -40,77 +98,66 @@
       ur: "ur-PK",
       zh: "zh-CN"
     };
+    const bcp47 = langMap[lang] || "ar-SA";
 
-    const mainText = (document.querySelector("main") || document.body).innerText
+    const root = document.querySelector("main") || document.body;
+    const cleanText = (root.innerText || "")
+      .replace(/⏹ إيقاف الصوت \| Stop Audio/g, "")
       .replace(/\s+/g, " ")
       .trim()
-      .slice(0, 3500);
+      .slice(0, 4000);
 
-    const utter = new SpeechSynthesisUtterance(mainText);
-    utter.lang = langMap[currentLang] || "ar-SA";
-    utter.rate = 1.0;
-
-    utter.onstart = () => {
-      isReading = true;
-      btnEl.textContent = currentLang === "ar" ? "⏹ إيقاف القراءة" : "⏹ Stop Reading";
-    };
-    utter.onend = () => stopSpeech();
-    utter.onerror = () => stopSpeech();
+    if (!cleanText) return;
 
     window.speechSynthesis.cancel();
+
+    const utter = new SpeechSynthesisUtterance(cleanText);
+    utter.lang = bcp47;
+    const matchedVoice = pickVoiceForLang(bcp47);
+    if (matchedVoice) utter.voice = matchedVoice;
+    utter.rate = 1.0;
+
+    utter.onstart = function () {
+      isReading = true;
+      getFloatingStopBtn().style.display = "block";
+      if (btnEl) {
+        btnEl.textContent = lang === "ar" ? "⏹ إيقاف القراءة" : "⏹ Stop Reading";
+      }
+    };
+    utter.onend = stopSpeech;
+    utter.onerror = stopSpeech;
+
+    isReading = true;
+    getFloatingStopBtn().style.display = "block";
+    if (btnEl) {
+      btnEl.textContent = lang === "ar" ? "⏹ إيقاف القراءة" : "⏹ Stop Reading";
+    }
     window.speechSynthesis.speak(utter);
   }
 
-  document.addEventListener("click", function (e) {
-    const target = e.target.closest("button, a, [role='button']");
-    if (!target) return;
-    const txt = target.textContent.trim();
-    if (/قراءة الصفحة|إيقاف القراءة|Read Page|Stop Reading/i.test(txt)) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      toggleReadAloud(target);
-    }
-  }, true);
+  function bindCleanSpeechButtons() {
+    document.querySelectorAll("button, a, [role='button']").forEach((el) => {
+      if (el.dataset.alalamiReadBtn === "1") return;
+      const t = (el.textContent || "").trim();
+      if (/^(?:🔊\s*)?(?:قراءة الصفحة|Read Page|Lire la page|Leer página|Sayfayı Oku|صفحہ پڑھیں|朗读页面)$/i.test(t)) {
+        const cleanBtn = el.cloneNode(true);
+        cleanBtn.dataset.alalamiReadBtn = "1";
+        cleanBtn.addEventListener("click", function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          startOrStopSpeech(cleanBtn);
+        });
+        el.parentNode.replaceChild(cleanBtn, el);
+      }
+    });
+  }
 
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.onvoiceschanged = function () {
+      window.speechSynthesis.getVoices();
+    };
+  }
   window.addEventListener("beforeunload", stopSpeech);
-
-  const DICT = {
-    "بورصة العالمي الدولية للأصول والعقارات": {
-      en: "Al-Alami International Real Estate & Asset Exchange",
-      fr: "Bourse Internationale Al-Alami de l'Immobilier et des Actifs",
-      es: "Bolsa Internacional Al-Alami de Bienes Raíces y Activos",
-      tr: "Al-Alami Uluslararası Gayrimenkul ve Varlık Borsası",
-      ur: "العالمی انٹرنیشنل رئیل اسٹیٹ اینڈ ایسیٹ ایکسچینج",
-      zh: "Al-Alami 国际房地产与资产交易所"
-    },
-    "منصة الأصول والعقارات": {
-      en: "Real Estate & Multi-Asset Platform",
-      fr: "Plateforme Immobilière et Multi-Actifs",
-      es: "Plataforma Inmobiliaria y Multiactivos",
-      tr: "Gayrimenkul ve Çoklu Varlık Platformu",
-      ur: "رئیل اسٹیٹ اور اثاثہ جات پلیٹ فارم",
-      zh: "房地产与多资产平台"
-    },
-    "الرئيسية": { en: "Home", fr: "Accueil", es: "Inicio", tr: "Ana Sayfa", ur: "ہوم", zh: "首页" },
-    "إضافة إعلان": { en: "Add Listing", fr: "Ajouter une annonce", es: "Publicar anuncio", tr: "İlan Ekle", ur: "اشتہار شامل کریں", zh: "发布信息" },
-    "المنتجات والتسويق بالعمولة": { en: "Products & Affiliate", fr: "Produits & Affiliation", es: "Productos y Afiliados", tr: "Ürünler ve Satış Ortaklığı", ur: "مصنوعات اور افیلی ایٹ", zh: "产品与联盟营销" },
-    "قصص VIP": { en: "VIP Stories", fr: "Stories VIP", es: "Historias VIP", tr: "VIP Hikayeler", ur: "وی آئی پی اسٹوریز", zh: "VIP 动态" },
-    "السوق": { en: "Marketplace", fr: "Marché", es: "Mercado", tr: "Pazar", ur: "مارکیٹ", zh: "交易市场" },
-    "المكتب والدفتر": { en: "Office & Ledger", fr: "Bureau & Registre", es: "Oficina y Registro", tr: "Ofis ve Defter", ur: "آفس اور لیجر", zh: "办公室与账本" },
-    "الشركاء والتمويل": { en: "Partners & Finance", fr: "Partenaires & Finance", es: "Socios y Finanzas", tr: "Ortaklar ve Finans", ur: "شراکت دار اور فنانس", zh: "合作伙伴与融资" },
-    "الوظائف": { en: "Careers", fr: "Carrières", es: "Empleos", tr: "Kariyer", ur: "ملازمتیں", zh: "招聘信息" },
-    "بوابة الموظفين": { en: "Staff Portal", fr: "Portail Employés", es: "Portal de Empleados", tr: "Personel Portalı", ur: "اسٹاف پورٹل", zh: "员工门户" },
-    "دعوة جهات الاتصال": { en: "Invite Contacts", fr: "Inviter des contacts", es: "Invitar contactos", tr: "Kişileri Davet Et", ur: "رابطوں کو مدعو کریں", zh: "邀请联系人" },
-    "تواصل معنا": { en: "Contact Us", fr: "Contactez-nous", es: "Contáctenos", tr: "İletişim", ur: "رابطہ کریں", zh: "联系我们" },
-    "قراءة الصفحة": { en: "Read Page", fr: "Lire la page", es: "Leer página", tr: "Sayfayı Oku", ur: "صفحہ پڑھیں", zh: "朗读页面" },
-    "الوضع النهاري": { en: "Day Mode", fr: "Mode Jour", es: "Modo Día", tr: "Gündüz Modu", ur: "ڈے موڈ", zh: "日间模式" },
-    "الوضع الليلي": { en: "Night Mode", fr: "Mode Nuit", es: "Modo Noche", tr: "Gece Modu", ur: "نائٹ موڈ", zh: "夜间模式" },
-    "حفظ في الدفتر": { en: "Save to Ledger", fr: "Enregistrer", es: "Guardar", tr: "Deftere Kaydet", ur: "لیجر میں محفوظ کریں", zh: "保存到账本" },
-    "حسابي": { en: "My Account", fr: "Mon Compte", es: "Mi Cuenta", tr: "Hesabım", ur: "میرا اکاؤنٹ", zh: "我的账户" },
-    "الكل": { en: "All", fr: "Tout", es: "Todo", tr: "Tümü", ur: "سب", zh: "全部" },
-    "الطلبات": { en: "Requests", fr: "Demandes", es: "Solicitudes", tr: "Talepler", ur: "درخواستیں", zh: "求购需求" },
-    "الإعلانات": { en: "Listings", fr: "Annonces", es: "Anuncios", tr: "İlanlar", ur: "اشتہارات", zh: "挂牌信息" }
-  };
 
   const LANG_BUTTONS = {
     "العربية": "ar",
@@ -122,9 +169,29 @@
     "中文": "zh"
   };
 
-  const originalTextMap = new WeakMap();
-
   function triggerAutoPageTranslate(targetLang) {
+    stopSpeech();
+    localStorage.setItem("alalami_lang", targetLang);
+
+    const isRTL = targetLang === "ar" || targetLang === "ur";
+    document.documentElement.lang = targetLang;
+    document.documentElement.dir = isRTL ? "rtl" : "ltr";
+
+    if (targetLang === "ar") {
+      document.cookie = "googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+      const gtFrame = document.querySelector("iframe.goog-te-banner-frame");
+      if (gtFrame && gtFrame.contentDocument) {
+        const restoreBtn = gtFrame.contentDocument.querySelector("button[id*='restore']");
+        if (restoreBtn) restoreBtn.click();
+      }
+      const sel = document.querySelector("select.goog-te-combo");
+      if (sel) {
+        sel.value = "ar";
+        sel.dispatchEvent(new Event("change"));
+      }
+      return;
+    }
+
     const mapGT = { en: "en", fr: "fr", es: "es", tr: "tr", ur: "ur", zh: "zh-CN" };
     const code = mapGT[targetLang] || targetLang;
     document.cookie = "googtrans=/ar/" + code + "; path=/";
@@ -153,7 +220,7 @@
             sel.value = code;
             sel.dispatchEvent(new Event("change"));
           }
-        }, 800);
+        }, 700);
       };
 
       const s = document.createElement("script");
@@ -162,57 +229,17 @@
     }
   }
 
-  function applyInstantTranslation(lang) {
-    stopSpeech();
-    currentLang = lang;
-    localStorage.setItem("alalami_lang", lang);
-
-    const isRTL = (lang === "ar" || lang === "ur");
-    document.documentElement.lang = lang;
-    document.documentElement.dir = isRTL ? "rtl" : "ltr";
-
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
-    let node;
-    while ((node = walker.nextNode())) {
-      const raw = node.nodeValue;
-      const trimmed = raw.trim();
-      if (!trimmed) continue;
-
-      if (!originalTextMap.has(node)) {
-        originalTextMap.set(node, raw);
-      }
-      const origRaw = originalTextMap.get(node);
-      const origTrimmed = origRaw.trim();
-
-      if (lang === "ar") {
-        node.nodeValue = origRaw;
-      } else if (DICT[origTrimmed] && DICT[origTrimmed][lang]) {
-        node.nodeValue = origRaw.replace(origTrimmed, DICT[origTrimmed][lang]);
-      }
-    }
-
-    if (lang !== "ar") {
-      triggerAutoPageTranslate(lang);
-    } else {
-      const gtFrame = document.querySelector("iframe.goog-te-banner-frame");
-      if (gtFrame) {
-        const restoreBtn = gtFrame.contentDocument && gtFrame.contentDocument.querySelector("button[id*='restore']");
-        if (restoreBtn) restoreBtn.click();
-      }
-      document.cookie = "googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
-    }
-  }
-
   document.addEventListener("click", function (e) {
     const el = e.target.closest("button, a, [role='button'], option");
     if (!el) return;
-    const label = el.textContent.trim();
+    const label = (el.textContent || "").trim();
     if (LANG_BUTTONS[label]) {
-      applyInstantTranslation(LANG_BUTTONS[label]);
+      triggerAutoPageTranslate(LANG_BUTTONS[label]);
     }
   }, true);
 
   function initSmartImporter() {
+    bindCleanSpeechButtons();
     if (document.getElementById("alalami-smart-importer-btn")) return;
 
     const SAUDI_CITIES = [
@@ -236,3 +263,30 @@
       { key: "محطة وقود", words: ["محطة","محطه","وقود"] },
       { key: "سبائك ذهب", words: ["ذهب","سبائك","سبيكة","معادن ثمينة"] },
       { key: "أسهم شركات", words: ["أسهم","اسهم","حصص","شركة استثمارية"] },
+      { key: "سكراب ومعادن", words: ["سكراب","حديد","نحاس","ألمنيوم","كيابل"] }
+    ];
+
+    function parseArabicNumber(text) {
+      const clean = text.replace(/[,،\s]/g, "");
+      const m = clean.match(/(\d+(?:\.\d+)?)/);
+      if (!m) return 0;
+      let val = parseFloat(m[1]);
+      if (/مليار/.test(text)) val *= 1e9;
+      else if (/مليون/.test(text)) val *= 1e6;
+      else if (/ألف|الف|الاف|آلاف/.test(text)) val *= 1e3;
+      if (/ونص|ونصف/.test(text)) {
+        if (/مليون/.test(text)) val += 500000;
+        else if (/مليار/.test(text)) val += 500000000;
+        else if (/ألف|الف/.test(text)) val += 500;
+      }
+      return Math.round(val);
+    }
+
+    function parseSingleListing(rawBlock) {
+      const text = rawBlock.trim();
+      if (!text || text.length < 8) return null;
+
+      const isRequest = /(مطلوب|نبحث عن|رغبة شراء|مستثمر يبحث|طلب جاد|مشتري مباشر|نرغب في)/.test(text);
+      const isRent = /(للإيجار|للايجار|إيجار|ايجار|تأجير)/.test(text);
+      const isInvest = /(استثمار|مساهمة|تطوير مشترك|شراكة)/.test(text);
+

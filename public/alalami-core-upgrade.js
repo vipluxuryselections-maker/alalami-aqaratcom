@@ -475,3 +475,62 @@
   setTimeout(addLiveBtnToOrb, 600);
   setTimeout(addLiveBtnToOrb, 2000);
 })();
+
+;(function(){
+  if (window.__ALALAMI_ANDROID_BRIDGE__) return;
+  window.__ALALAMI_ANDROID_BRIDGE__ = true;
+
+  // 1. جسر الصوت الأصلي لتطبيق الأندرويد (flutter_tts)
+  const ss = window.speechSynthesis;
+  const origSpeak = ss ? ss.speak.bind(ss) : null;
+  const origCancel = ss ? ss.cancel.bind(ss) : null;
+
+  if (ss && origSpeak) {
+    ss.speak = function(u) {
+      if (window.AlalamiVoice && typeof window.AlalamiVoice.postMessage === 'function') {
+        window.AlalamiVoice.postMessage((u.lang || 'ar-SA') + '|||' + (u.text || ''));
+        return;
+      }
+      origSpeak(u);
+    };
+    ss.cancel = function() {
+      if (window.AlalamiVoice && typeof window.AlalamiVoice.postMessage === 'function') {
+        window.AlalamiVoice.postMessage('STOP|||');
+      }
+      if (origCancel) origCancel();
+    };
+  }
+
+  // 2. مترجم فوري مدمج يعمل داخل تطبيق الجوال والويب معاً (Google Translate + قاموس الواجهة)
+  const DICT = {
+    en: { 'السوق':'Market', 'إضافة إعلان':'Add Listing', 'المكتب والدفتر':'Office & Ledger', 'قصص VIP':'VIP Stories', 'المتجر':'Store', 'الرئيسية':'Home', 'بحث':'Search', 'بيع':'Sell', 'شراء':'Buy', 'إيجار':'Rent', 'استثمار':'Invest', 'الرياض':'Riyadh', 'جدة':'Jeddah', 'مكة':'Makkah', 'الدمام':'Dammam' },
+    fr: { 'السوق':'Marché', 'إضافة إعلان':'Publier', 'المكتب والدفتر':'Bureau', 'قصص VIP':'Histoires VIP', 'المتجر':'Boutique', 'الرئيسية':'Accueil', 'بحث':'Recherche', 'بيع':'Vendre', 'شراء':'Acheter', 'إيجار':'Louer', 'الرياض':'Riyad', 'جدة':'Djeddah' },
+    es: { 'السوق':'Mercado', 'إضافة إعلان':'Publicar', 'المكتب والدفتر':'Oficina', 'قصص VIP':'Historias VIP', 'المتجر':'Tienda', 'الرئيسية':'Inicio', 'بحث':'Buscar', 'بيع':'Vender', 'شراء':'Comprar', 'إيجار':'Alquilar' },
+    tr: { 'السوق':'Pazar', 'إضافة إعلان':'İlan Ekle', 'المكتب والدفتر':'Ofis', 'قصص VIP':'VIP Hikayeler', 'المتجر':'Mağaza', 'الرئيسية':'Ana Sayfa', 'بحث':'Ara', 'بيع':'Satılık', 'شراء':'Satın Al', 'إيجار':'Kiralık' },
+    ur: { 'السوق':'مارکیٹ', 'إضافة إعلان':'اشتہار شامل کریں', 'المكتب والدفتر':'دفتر', 'قصص VIP':'وی آئی پی کہانیاں', 'المتجر':'اسٹور', 'الرئيسية':'ہوم', 'بحث':'تلاش', 'بيع':'فروخت', 'شراء':'خریداری', 'إيجار':'کرایہ' },
+    zh: { 'السوق':'市场', 'إضافة إعلان':'发布信息', 'المكتب والدفتر':'办公室', 'قصص VIP':'VIP动态', 'المتجر':'商店', 'الرئيسية':'首页', 'بحث':'搜索', 'بيع':'出售', 'شراء':'购买', 'إيجار':'租赁' }
+  };
+
+  function translateDOMNodes(lang) {
+    const map = DICT[lang];
+    if (!map) return;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+    let node;
+    while ((node = walker.nextNode())) {
+      const t = node.nodeValue.trim();
+      if (map[t]) node.nodeValue = node.nodeValue.replace(t, map[t]);
+    }
+  }
+
+  const LMAP = { 'العربية':'ar', 'English':'en', 'Français':'fr', 'Español':'es', 'Türkçe':'tr', 'اردو':'ur', '中文':'zh' };
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('button,a,[role=button],option');
+    if (!el) return;
+    const code = LMAP[(el.textContent || '').trim()];
+    if (code) {
+      localStorage.setItem('alalami_lang', code);
+      if (code === 'ar') { location.reload(); return; }
+      translateDOMNodes(code);
+    }
+  }, true);
+})();

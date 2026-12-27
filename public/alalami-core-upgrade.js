@@ -67,3 +67,71 @@
   });
   mo.observe(document.body, { childList:true, subtree:true });
 })();
+
+;(function(){
+  if (window.__ALALAMI_IP_TOUR__) return;
+  window.__ALALAMI_IP_TOUR__ = true;
+  const IP_MSG = '⚖️ تنبيه الملكية الفكرية والمساءلة القانونية (السعودية والدولية): جميع حقوق الفكرة الابتكارية، والبرمجة، والتصاميم، وقواعد البيانات، وآليات التداول وحماية السعي مملوكة حصرياً لمنصة وتطبيق (العالمي للأصول والعقارات VIP). يُحظر تماماً نسخ أو تقليد التطبيق أو استنساخ فكرته أو واجهاته أو سحب بياناته كلياً أو جزئياً، ويعرّض المخالف للملاحقة القضائية والمساءلة القانونية والتعويض وفق نظام حماية حقوق المؤلف ونظام العلامات التجارية ونظام مكافحة جرائم المعلوماتية في المملكة العربية السعودية، والاتفاقيات الدولية لحماية الملكية الفكرية (اتفاقية برن واتفاقية TRIPS).';
+
+  const ftr = document.createElement('div');
+  ftr.style.cssText = 'background:#090d16;color:#fde68a;border-top:2px solid #d4af37;padding:14px 18px;text-align:center;font-size:12px;line-height:1.7;direction:rtl;margin-top:20px';
+  ftr.textContent = IP_MSG;
+  document.body.appendChild(ftr);
+
+  function openMagicTour() {
+    const pages = [
+      { n:'1 / 6', ic:'🏛️', t:'الرئيسية والسوق الموحد', d:'تصفح العقارات، الأراضي الخام، سبائك الذهب، الأسهم، والسكراب في بورصة تقنية موحدة.' },
+      { n:'2 / 6', ic:'⚡', t:'الإضافة الذكية (واتساب + صور)', d:'اسحب وأفلت أي صورة عرض أو رسالة واتساب لتُحلَّل وتُعبّأ حقولها وتُنشر تلقائياً.' },
+      { n:'3 / 6', ic:'📒', t:'المكتب والدفتر وحفظ السعي', d:'إدارة العقود والصفقات بنظام سعي آلي مرن يحفظ عمولات السعاة وحقوق الملاك قبل كشف البيانات.' },
+      { n:'4 / 6', ic:'🎥', t:'البث الحي وغرف التفاوض', d:'بث مباشر بالكاميرا للمطورين والمستثمرين مع تشفير ومنع تبادل الأرقام خارج المنصة.' },
+      { n:'5 / 6', ic:'🌟', t:'قصص VIP والمتجر الاستثماري', d:'عرض حصري للمشاريع الكبرى والمنتجات الاستثمارية الموثقة للمشتركين.' },
+      { n:'6 / 6', ic:'⚖️', t:'الدعم، اللغات الـ 7، والملكية الفكرية', d:'دعم فوري، ترجمة وقراءة صوتية بـ 7 لغات، وحماية قانونية سعودية ودولية ضد التقليد.' }
+    ];
+    let i = 0, timer = null;
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(5,10,20,.92);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl';
+    ov.innerHTML = `<div style="background:linear-gradient(145deg,#0b1324,#13223f);border:2px solid #d4af37;border-radius:22px;padding:22px;width:100%;max-width:500px;text-align:center;color:#fff;box-shadow:0 20px 50px rgba(0,0,0,.7)">
+      <div id="mt-n" style="color:#d4af37;font-size:12px;font-weight:bold;margin-bottom:6px"></div>
+      <div style="height:5px;background:#1e293b;border-radius:99px;overflow:hidden;margin-bottom:14px"><div id="mt-b" style="height:100%;width:16.6%;background:#d4af37;transition:width .35s"></div></div>
+      <div id="mt-i" style="font-size:48px;margin-bottom:8px"></div>
+      <h3 id="mt-t" style="color:#ffd700;margin:0 0 8px;font-size:20px"></h3>
+      <p id="mt-d" style="color:#e2e8f0;font-size:14px;line-height:1.7;min-height:54px"></p>
+      <div style="background:rgba(212,175,55,.08);border:1px solid rgba(212,175,55,.35);border-radius:10px;padding:8px;font-size:10.5px;color:#fde68a;margin-top:8px">${IP_MSG}</div>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:14px">
+        <button id="mt-v" type="button" style="background:#146c43;color:#fff;border:none;border-radius:10px;padding:8px 14px;font-weight:bold;cursor:pointer">🔊 صوت</button>
+        <button id="mt-x" type="button" style="background:#d4af37;color:#000;border:none;border-radius:10px;padding:8px 18px;font-weight:bold;cursor:pointer">التالي ◀</button>
+        <button id="mt-c" type="button" style="background:#334155;color:#fff;border:none;border-radius:10px;padding:8px 14px;cursor:pointer">إغلاق</button>
+      </div>
+    </div>`;
+    document.body.appendChild(ov);
+    const ss = window.speechSynthesis;
+    function show() {
+      const p = pages[i];
+      ov.querySelector('#mt-n').textContent = 'صفحة ' + p.n;
+      ov.querySelector('#mt-i').textContent = p.ic;
+      ov.querySelector('#mt-t').textContent = p.t;
+      ov.querySelector('#mt-d').textContent = p.d;
+      ov.querySelector('#mt-b').style.width = (((i + 1) / pages.length) * 100) + '%';
+      ov.querySelector('#mt-x').textContent = i === pages.length - 1 ? 'ابدأ الآن 🚀' : 'التالي ◀';
+    }
+    function end() { clearInterval(timer); if (ss) ss.cancel(); ov.remove(); }
+    ov.querySelector('#mt-c').onclick = end;
+    ov.querySelector('#mt-x').onclick = () => { if (i < pages.length - 1) { i++; show(); } else end(); };
+    ov.querySelector('#mt-v').onclick = () => { if (!ss) return; ss.cancel(); const u = new SpeechSynthesisUtterance(pages[i].t + '. ' + pages[i].d); u.lang = 'ar-SA'; ss.speak(u); };
+    show();
+    timer = setInterval(() => { if (i < pages.length - 1) { i++; show(); } else end(); }, 4000);
+  }
+
+  function addBtn() {
+    const tray = document.getElementById('alalami-magic-tray');
+    if (!tray || document.getElementById('alalami-6p-tour')) return;
+    const b = document.createElement('button');
+    b.id = 'alalami-6p-tour'; b.type = 'button'; b.className = 'alalami-pulse-btn';
+    b.style.cssText = 'width:230px;padding:11px 16px;border-radius:50px;border:2px solid #d4af37;color:#fff;font-weight:800;font-size:13px;cursor:pointer';
+    b.textContent = '🎬 جولة سحرية (6 صفحات)';
+    b.onclick = (e) => { e.stopPropagation(); openMagicTour(); };
+    tray.prepend(b);
+  }
+  setTimeout(addBtn, 600);
+  setTimeout(addBtn, 2000);
+})();

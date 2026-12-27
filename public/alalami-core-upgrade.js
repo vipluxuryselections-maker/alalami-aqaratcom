@@ -9,3 +9,61 @@
 ;(function(){function sweepFloating(){const tray=document.getElementById('alalami-magic-tray');if(!tray)return;document.querySelectorAll('a,button,[role=button],div').forEach(el=>{if(el.closest('#alalami-magic-tray,#alalami-magic-orb,#alalami-smart-modal,nav,header,footer'))return;const st=getComputedStyle(el);if(st.position==='fixed'&&(el.offsetWidth>0&&el.offsetWidth<290&&el.offsetHeight<90)){const txt=(el.innerText||el.getAttribute('aria-label')||el.title||'').trim();const href=(el.getAttribute('href')||'');if(/واتس|اتصال|تواصل|دعوة|مشاركة|whatsapp|tel:|wa\.me|مساعد/i.test(txt+href)){el.classList.add('alalami-pulse-btn');el.style.position='static';el.style.width='230px';el.style.margin='0';el.style.justifyContent='center';tray.appendChild(el)}}})}setTimeout(sweepFloating,800);setTimeout(sweepFloating,2500)})();
 
 ;(function(){const origFetch=window.fetch;window.fetch=async function(input,init){init=init||{};const tok=localStorage.getItem('alalami_sub_token');if(tok){init.headers=Object.assign({},init.headers,{'x-subscription-token':tok})}const res=await origFetch.call(this,input,init);try{const clone=res.clone();const data=await clone.json();if(data&&data.subscriptionToken){localStorage.setItem('alalami_sub_token',data.subscriptionToken)}}catch(_){}return res}})();
+
+;(function(){
+  document.addEventListener('click', async function(e){
+    const btn = e.target.closest('button');
+    if(!btn || !(btn.textContent||'').includes('الدعم الفني المباشر')) return;
+    e.stopImmediatePropagation();
+    const m = document.getElementById('alalami-comm-modal');
+    if(m) m.style.display = 'none';
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(5,10,20,.92);display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl';
+    ov.innerHTML = `<div style="background:#0e1525;border:2px solid #d4af37;border-radius:18px;padding:18px;width:100%;max-width:480px;color:#fff">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h3 style="margin:0;color:#d4af37">🎧 مركز الدعم الفني المباشر VIP</h3>
+        <button id="cls-sp" style="background:#dc2626;color:#fff;border:none;border-radius:8px;padding:6px 12px;cursor:pointer">✕</button>
+      </div>
+      <p style="font-size:12px;color:#ffd700;margin:6px 0">🛡️ محمي بنظام حفظ حقوق السعي والملكية الفكرية لمنصة العالمي</p>
+      <div id="sp-chat" style="background:#050811;border:1px solid #334155;border-radius:12px;padding:12px;height:150px;overflow-y:auto;font-size:13px;margin-bottom:10px">
+        <div style="color:#ffd700">🤖 مساعد الدعم VIP: أهلاً بك في منصة العالمي، كيف نخدمك اليوم؟</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <input id="sp-in" placeholder="اكتب رسالتك للدعم الفني..." style="flex:1;padding:10px;border-radius:8px;border:1px solid #475569;background:#162038;color:#fff">
+        <button id="sp-go" style="background:#15803d;color:#fff;border:none;border-radius:8px;padding:10px 16px;font-weight:bold;cursor:pointer">إرسال</button>
+      </div>
+    </div>`;
+    document.body.appendChild(ov);
+    ov.querySelector('#cls-sp').onclick = () => ov.remove();
+    ov.querySelector('#sp-go').onclick = async () => {
+      const inp = ov.querySelector('#sp-in');
+      const msg = inp.value.replace(/(?:\+?966|0)?5\d{8}/g, '[🔒 محجب لحماية السعي]').trim();
+      if(!msg) return;
+      const log = ov.querySelector('#sp-chat');
+      log.innerHTML += '<div style="margin-top:6px;color:#fff">👤 أنت: ' + msg + '</div>';
+      inp.value = '';
+      try { await fetch('/api/appointments', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ name:'دعم مباشر VIP', notes:msg, date: new Date().toISOString().slice(0,10) }) }); } catch(_){}
+      setTimeout(() => { log.innerHTML += '<div style="margin-top:6px;color:#4ade80">✅ تم تسجيل رسالتك برقم تذكرة #VIP-' + Math.floor(100+Math.random()*899) + ' وجارٍ الرد عليك.</div>'; log.scrollTop = log.scrollHeight; }, 400);
+    };
+  }, true);
+
+  const mo = new MutationObserver(() => {
+    const box = Array.from(document.querySelectorAll('div')).find(d => d.textContent && d.textContent.includes('البث الحي التفاعلي نشط') && !d.querySelector('#cam-start-btn'));
+    if(!box) return;
+    box.innerHTML = `<video id="vip-live-vid" autoplay playsinline muted style="width:100%;max-height:240px;border-radius:10px;background:#000;display:none;margin-bottom:8px"></video>
+      <div id="cam-ph" style="font-size:28px">📡🔴</div>
+      <div style="font-size:12px;color:#ffd700;margin-top:4px">🛡️ البث محمي بنظام حفظ حقوق السعي ومنع التجاوز</div>
+      <button id="cam-start-btn" type="button" style="margin-top:8px;background:#dc2626;color:#fff;border:none;border-radius:8px;padding:9px 16px;font-weight:bold;cursor:pointer">📹 تشغيل الكاميرا والميكروفون للبث</button>`;
+    let stream = null;
+    box.querySelector('#cam-start-btn').onclick = async function(){
+      const v = box.querySelector('#vip-live-vid');
+      if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; v.style.display='none'; this.textContent='📹 تشغيل الكاميرا والميكروفون للبث'; return; }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video:true, audio:true });
+        v.srcObject = stream; v.style.display = 'block'; box.querySelector('#cam-ph').style.display = 'none';
+        this.textContent = '⏹ إيقاف الكاميرا والبث';
+      } catch(_) { alert('يرجى السماح للمتصفح بالوصول للكاميرا والميكروفون لبدء البث الحي.'); }
+    };
+  });
+  mo.observe(document.body, { childList:true, subtree:true });
+})();

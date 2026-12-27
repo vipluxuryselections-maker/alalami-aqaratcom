@@ -368,3 +368,110 @@
     launchSyncedLiveRoom('VIP-' + Math.floor(1000 + Math.random() * 9000), true);
   }, true);
 })();
+
+;(function(){
+  if (window.__ALALAMI_FINAL_LIVE_V10__) return;
+  window.__ALALAMI_FINAL_LIVE_V10__ = true;
+
+  function openLiveModal(code, autoCam) {
+    const old = document.getElementById('alalami-live-overlay');
+    if (old) old.remove();
+    const link = location.origin + '/?liveRoom=' + encodeURIComponent(code);
+    const waLink = 'https://wa.me' + encodeURIComponent('🎥 تفضّل بالدخول إلى غرفة البث والتفاوض المباشر على منصة العالمي VIP: ' + link);
+
+    const ov = document.createElement('div');
+    ov.id = 'alalami-live-overlay';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(5,10,20,.95);display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl';
+    ov.innerHTML = `<div style="background:#0e1525;border:2px solid #d4af37;border-radius:18px;padding:16px;width:100%;max-width:650px;max-height:92vh;overflow-y:auto;color:#fff">
+      <div style="background:linear-gradient(135deg,#13223f,#0b3b2c);border:1.5px solid #d4af37;border-radius:14px;padding:10px 14px;margin-bottom:10px;display:flex;align-items:center;gap:12px">
+        <span style="font-size:36px">🤵‍♂️</span>
+        <div style="flex:1"><strong style="color:#ffd700;font-size:13px">أهلاً بك على الهواء في منصة العالمي VIP!</strong><div style="font-size:12px;color:#e2e8f0">تفضّل.. المايك 🎙️ والكاميرا 📹 والسماعة 🎧 جاهزة لك الآن.</div></div>
+        <span style="font-size:22px">🎙️📹🎧</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <strong style="color:#d4af37">🎥 غرفة البث والتفاوض — ${code}</strong>
+        <button id="v10-cls" type="button" style="background:#dc2626;color:#fff;border:none;border-radius:8px;padding:5px 12px;cursor:pointer">✕ إغلاق</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:10px">
+        <input readonly value="${link}" style="flex:1;padding:8px;border-radius:8px;border:1px solid #d4af37;background:#162038;color:#fff;direction:ltr;font-size:12px">
+        <button id="v10-cp" type="button" style="background:#15803d;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-weight:bold;cursor:pointer">📋 نسخ</button>
+        <a target="_blank" href="${waLink}" style="background:#25d366;color:#000;text-decoration:none;border-radius:8px;padding:8px 12px;font-weight:bold;font-size:13px">واتساب</a>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;background:#050811;border:1px solid #334155;border-radius:12px;padding:10px;margin-bottom:10px">
+        <div style="text-align:center"><div style="font-size:11px;color:#d4af37">📹 كاميرتك ومايكروفونك</div><video id="v10-loc" autoplay playsinline muted style="width:100%;height:175px;border-radius:10px;background:#000;object-fit:cover"></video></div>
+        <div style="text-align:center"><div style="font-size:11px;color:#4ade80">📺 بث الطرف الثاني (الضيف)</div><video id="v10-rem" autoplay playsinline style="width:100%;height:175px;border-radius:10px;background:#000;object-fit:cover"></video></div>
+      </div>
+      <div style="text-align:center;margin-bottom:8px">
+        <div id="v10-st" style="font-size:12px;color:#ffd700;margin-bottom:6px">🛡️ محمي بنظام حفظ حقوق السعي والملكية الفكرية</div>
+        <button id="v10-cam" type="button" style="background:#dc2626;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-weight:bold;cursor:pointer">📹 تشغيل الكاميرا والمايك</button>
+      </div>
+      <div style="display:flex;gap:8px">
+        <input id="v10-msg" placeholder="اكتب رسالتك في الغرفة..." style="flex:1;padding:8px;border-radius:8px;border:1px solid #475569;background:#162038;color:#fff">
+        <button id="v10-snd" type="button" style="background:#d4af37;color:#000;border:none;border-radius:8px;padding:8px 14px;font-weight:bold;cursor:pointer">إرسال</button>
+      </div>
+      <div id="v10-log" style="max-height:80px;overflow-y:auto;margin-top:6px;font-size:12px;color:#e2e8f0"></div>
+    </div>`;
+    document.body.appendChild(ov);
+
+    let stream = null, pc = null;
+    const sock = (typeof window.io === 'function') ? window.io() : null;
+    const log = (t) => { const d = document.createElement('div'); d.textContent = t; ov.querySelector('#v10-log').prepend(d); };
+
+    function peer() {
+      pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:https://google.com' }] });
+      if (stream) stream.getTracks().forEach(tr => pc.addTrack(tr, stream));
+      pc.ontrack = (ev) => { const r = ov.querySelector('#v10-rem'); if (r && ev.streams[0]) { r.srcObject = ev.streams[0]; ov.querySelector('#v10-st').textContent = '🟢 متصل بالصوت والصورة مع الطرف الآخر!'; } };
+      pc.onicecandidate = (ev) => { if (ev.candidate && sock) sock.emit('vip_rtc_signal', { room: code, candidate: ev.candidate }); };
+      return pc;
+    }
+
+    if (sock) {
+      sock.emit('vip_rtc_join', { room: code });
+      sock.on('vip_rtc_peer_joined', async () => { log('🔔 انضم الطرف الثاني!'); if (stream) { const p = peer(); const o = await p.createOffer(); await p.setLocalDescription(o); sock.emit('vip_rtc_signal', { room: code, offer: o }); } });
+      sock.on('vip_rtc_signal', async (d) => {
+        if (!d || d.room !== code) return;
+        if (d.offer) { const p = peer(); await p.setRemoteDescription(new RTCSessionDescription(d.offer)); const a = await p.createAnswer(); await p.setLocalDescription(a); sock.emit('vip_rtc_signal', { room: code, answer: a }); }
+        else if (d.answer && pc) await pc.setRemoteDescription(new RTCSessionDescription(d.answer));
+        else if (d.candidate && pc) try { await pc.addIceCandidate(new RTCIceCandidate(d.candidate)); } catch (_) {}
+      });
+      sock.on('vip_rtc_chat', (d) => { if (d && d.room === code) log('💬 ' + d.msg); });
+    }
+
+    async function toggleCam() {
+      const v = ov.querySelector('#v10-loc');
+      if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; v.srcObject = null; ov.querySelector('#v10-cam').textContent = '📹 تشغيل الكاميرا والمايك'; return; }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        v.srcObject = stream; ov.querySelector('#v10-cam').textContent = '⏹ إيقاف الكاميرا والمايك';
+        if (sock) { const p = peer(); const o = await p.createOffer(); await p.setLocalDescription(o); sock.emit('vip_rtc_signal', { room: code, offer: o }); }
+      } catch (_) { alert('يرجى السماح بالوصول للكاميرا والمايك.'); }
+    }
+
+    ov.querySelector('#v10-cam').onclick = toggleCam;
+    ov.querySelector('#v10-cp').onclick = () => { navigator.clipboard.writeText(link); alert('✅ تم نسخ الرابط! عند لصقه في متصفح الطرف الثاني ستفتح الغرفة مباشرة.'); };
+    ov.querySelector('#v10-cls').onclick = () => { if (stream) stream.getTracks().forEach(t => t.stop()); if (pc) pc.close(); ov.remove(); };
+    ov.querySelector('#v10-snd').onclick = () => {
+      const inp = ov.querySelector('#v10-msg');
+      const m = inp.value.replace(/(?:\+?966|0)?5\d{8}/g, '[🔒 محجب لحماية السعي]').trim();
+      if (!m) return; log('👤 أنت: ' + m); if (sock) sock.emit('vip_rtc_chat', { room: code, msg: m }); inp.value = '';
+    };
+    if (autoCam) toggleCam();
+  }
+
+  function addLiveBtnToOrb() {
+    const tray = document.getElementById('alalami-magic-tray');
+    if (!tray || document.getElementById('alalami-v10-live')) return;
+    const b = document.createElement('button');
+    b.id = 'alalami-v10-live'; b.type = 'button'; b.className = 'alalami-pulse-btn';
+    b.style.cssText = 'width:235px;padding:11px 16px;border-radius:50px;border:2px solid #d4af37;color:#fff;font-weight:800;font-size:13px;cursor:pointer';
+    b.textContent = '🎥 بث حي وتفاوض مباشر';
+    b.onclick = (e) => { e.stopPropagation(); openLiveModal('VIP-' + Math.floor(1000 + Math.random() * 9000), true); };
+    tray.prepend(b);
+  }
+
+  const rp = new URL(location.href).searchParams.get('liveRoom');
+  if (rp) setTimeout(() => openLiveModal(rp, false), 900);
+
+  setTimeout(addLiveBtnToOrb, 600);
+  setTimeout(addLiveBtnToOrb, 2000);
+})();

@@ -203,3 +203,168 @@
   setTimeout(addBtn, 600);
   setTimeout(addBtn, 2000);
 })();
+
+;(function(){
+  if (window.__ALALAMI_WEBRTC_SYNC__) return;
+  window.__ALALAMI_WEBRTC_SYNC__ = true;
+
+  function launchSyncedLiveRoom(code, isHost) {
+    const existing = document.getElementById('alalami-live-overlay');
+    if (existing) existing.remove();
+
+    const link = location.origin + '/?liveRoom=' + encodeURIComponent(code);
+    const ov = document.createElement('div');
+    ov.id = 'alalami-live-overlay';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(5,10,20,.95);display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl';
+    ov.innerHTML = `<div style="background:#0e1525;border:2px solid #d4af37;border-radius:18px;padding:18px;width:100%;max-width:680px;max-height:92vh;overflow-y:auto;color:#fff">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h3 style="margin:0;color:#d4af37">🎥 غرفة البث والتفاوض المباشر — ${code}</h3>
+        <button id="rtc-cls" type="button" style="background:#dc2626;color:#fff;border:none;border-radius:8px;padding:6px 12px;cursor:pointer">✕ إغلاق</button>
+      </div>
+      <div style="display:flex;gap:8px;margin:10px 0">
+        <input readonly value="${link}" style="flex:1;padding:8px;border-radius:8px;border:1px solid #d4af37;background:#162038;color:#fff;direction:ltr;font-size:12px">
+        <button id="rtc-cp" type="button" style="background:#15803d;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-weight:bold;cursor:pointer">📋 نسخ الرابط</button>
+        <a target="_blank" href="https://wa.me{encodeURIComponent('🎥 رابط الدخول المباشر لغرفة البث والتفاوض على منصة العالمي VIP: ' + link)}" style="background:#25d366;color:#000;text-decoration:none;border-radius:8px;padding:8px 12px;font-weight:bold;font-size:13px">واتساب</a>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;background:#050811;border:1px solid #334155;border-radius:12px;padding:12px;margin-bottom:10px">
+        <div style="text-align:center">
+          <div style="font-size:11px;color:#d4af37;margin-bottom:4px">📹 بث المضيف / الكاميرا المحلية</div>
+          <video id="rtc-local" autoplay playsinline muted style="width:100%;height:190px;border-radius:10px;background:#000;object-fit:cover"></video>
+        </div>
+        <div style="text-align:center">
+          <div style="font-size:11px;color:#4ade80;margin-bottom:4px">📺 بث الطرف الثاني (المستثمر / الضيف)</div>
+          <video id="rtc-remote" autoplay playsinline style="width:100%;height:190px;border-radius:10px;background:#000;object-fit:cover"></video>
+        </div>
+      </div>
+      <div style="text-align:center;margin-bottom:10px">
+        <div id="rtc-status" style="font-size:12px;color:#ffd700;margin-bottom:6px">🛡️ الغرفة مؤمّنة بنظام حفظ حقوق السعي والملكية الفكرية لمنصة العالمي</div>
+        <button id="rtc-cam" type="button" style="background:#dc2626;color:#fff;border:none;border-radius:8px;padding:9px 18px;font-weight:bold;cursor:pointer">📹 تشغيل الكاميرا والميكروفون الآن</button>
+      </div>
+      <div style="display:flex;gap:8px">
+        <input id="rtc-msg" placeholder="اكتب رسالتك في غرفة التفاوض المحمية..." style="flex:1;padding:9px;border-radius:8px;border:1px solid #475569;background:#162038;color:#fff">
+        <button id="rtc-snd" type="button" style="background:#d4af37;color:#000;border:none;border-radius:8px;padding:9px 16px;font-weight:bold;cursor:pointer">إرسال</button>
+      </div>
+      <div id="rtc-log" style="max-height:95px;overflow-y:auto;margin-top:8px;font-size:12px;color:#e2e8f0"></div>
+    </div>`;
+    document.body.appendChild(ov);
+
+    let localStream = null;
+    let pc = null;
+    const sock = (typeof window.io === 'function') ? window.io() : null;
+    const statusEl = ov.querySelector('#rtc-status');
+    const logEl = ov.querySelector('#rtc-log');
+
+    function addLog(txt) {
+      const d = document.createElement('div');
+      d.textContent = txt;
+      logEl.prepend(d);
+    }
+
+    function createPeer() {
+      pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:https://google.com' }] });
+      if (localStream) localStream.getTracks().forEach(tr => pc.addTrack(tr, localStream));
+      pc.ontrack = (ev) => {
+        const rem = ov.querySelector('#rtc-remote');
+        if (rem && ev.streams && ev.streams[0]) {
+          rem.srcObject = ev.streams[0];
+          statusEl.textContent = '🟢 متصل بالصوت والصورة مع الطرف الآخر!';
+        }
+      };
+      pc.onicecandidate = (ev) => {
+        if (ev.candidate && sock) sock.emit('vip_rtc_signal', { room: code, candidate: ev.candidate });
+      };
+      return pc;
+    }
+
+    if (sock) {
+      sock.emit('join_room', code);
+      sock.emit('vip_rtc_join', { room: code });
+      sock.on('vip_rtc_peer_joined', async () => {
+        addLog('🔔 انضم الطرف الثاني إلى الغرفة!');
+        if (localStream) {
+          const peer = createPeer();
+          const offer = await peer.createOffer();
+          await peer.setLocalDescription(offer);
+          sock.emit('vip_rtc_signal', { room: code, offer });
+        }
+      });
+      sock.on('vip_rtc_signal', async (data) => {
+        if (!data || data.room !== code) return;
+        if (data.offer) {
+          const peer = createPeer();
+          await peer.setRemoteDescription(new RTCSessionDescription(data.offer));
+          const ans = await peer.createAnswer();
+          await peer.setLocalDescription(ans);
+          sock.emit('vip_rtc_signal', { room: code, answer: ans });
+        } else if (data.answer && pc) {
+          await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+        } else if (data.candidate && pc) {
+          try { await pc.addIceCandidate(new RTCIceCandidate(data.candidate)); } catch (_) {}
+        }
+      });
+      sock.on('vip_rtc_chat', (data) => {
+        if (data && data.room === code) addLog('💬 ' + data.msg);
+      });
+    }
+
+    async function startCamera() {
+      const locVid = ov.querySelector('#rtc-local');
+      if (localStream) {
+        localStream.getTracks().forEach(t => t.stop());
+        localStream = null;
+        locVid.srcObject = null;
+        ov.querySelector('#rtc-cam').textContent = '📹 تشغيل الكاميرا والميكروفون الآن';
+        return;
+      }
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        locVid.srcObject = localStream;
+        ov.querySelector('#rtc-cam').textContent = '⏹ إيقاف الكاميرا والميكروفون';
+        statusEl.textContent = '🔴 الكاميرا نشطة — جاهز لاستقبال الطرف الثاني عبر الرابط';
+        if (sock) {
+          const peer = createPeer();
+          const offer = await peer.createOffer();
+          await peer.setLocalDescription(offer);
+          sock.emit('vip_rtc_signal', { room: code, offer });
+        }
+      } catch (_) {
+        alert('يرجى السماح للمتصفح بالوصول للكاميرا والميكروفون.');
+      }
+    }
+
+    ov.querySelector('#rtc-cam').onclick = startCamera;
+    ov.querySelector('#rtc-cp').onclick = () => {
+      navigator.clipboard.writeText(link);
+      alert('✅ تم نسخ الرابط! عند لصقه في متصفح أو جوال الطرف الثاني ستفتح له الغرفة مباشرة.');
+    };
+    ov.querySelector('#rtc-cls').onclick = () => {
+      if (localStream) localStream.getTracks().forEach(t => t.stop());
+      if (pc) pc.close();
+      ov.remove();
+    };
+    ov.querySelector('#rtc-snd').onclick = () => {
+      const inp = ov.querySelector('#rtc-msg');
+      const clean = inp.value.replace(/(?:\+?966|0)?5\d{8}/g, '[🔒 محجب لحماية السعي]').trim();
+      if (!clean) return;
+      addLog('👤 أنت: ' + clean);
+      if (sock) sock.emit('vip_rtc_chat', { room: code, msg: clean });
+      inp.value = '';
+    };
+
+    if (isHost) startCamera();
+  }
+
+  // فتح الغرفة تلقائياً عند لصق الرابط في متصفح الطرف الثاني (?liveRoom=...)
+  const urlRoom = new URL(location.href).searchParams.get('liveRoom');
+  if (urlRoom) {
+    setTimeout(() => launchSyncedLiveRoom(urlRoom, false), 800);
+  }
+
+  // ربط زر البث المباشر داخل التاج الذهبي بالنظام المزدوج
+  document.addEventListener('click', function (e) {
+    const b = e.target.closest('#alalami-direct-live-btn');
+    if (!b) return;
+    e.stopImmediatePropagation();
+    launchSyncedLiveRoom('VIP-' + Math.floor(1000 + Math.random() * 9000), true);
+  }, true);
+})();

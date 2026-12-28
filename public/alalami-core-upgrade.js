@@ -674,3 +674,44 @@
     }
   }, true);
 })();
+
+;(function(){
+  if (window.__ALALAMI_ORB_DISCOVERY_V12__) return;
+  window.__ALALAMI_ORB_DISCOVERY_V12__ = true;
+
+  function setupOrbDiscovery() {
+    const orb = document.getElementById('alalami-magic-orb');
+    const tray = document.getElementById('alalami-magic-tray');
+    if (!orb || !tray || document.getElementById('alalami-orb-hint')) return;
+
+    // إضافة بطاقة تلميح ذهبية واضحة بجانب التاج
+    const hint = document.createElement('div');
+    hint.id = 'alalami-orb-hint';
+    hint.style.cssText = 'position:fixed;bottom:32px;left:82px;z-index:2147483646;background:linear-gradient(135deg,#0b3b2c,#146c43);color:#ffd700;border:1.5px solid #d4af37;border-radius:999px;padding:7px 14px;font-size:12px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.45);cursor:pointer;white-space:nowrap;animation:alalamiBounce .5s ease';
+    hint.textContent = '◀ ✨ اضغط التاج للأدوات الذكية والبث';
+    hint.onclick = () => orb.click();
+    document.body.appendChild(hint);
+
+    // إخفاء التلميح عند أول نقرة على التاج
+    orb.addEventListener('click', () => {
+      if (hint) hint.style.display = 'none';
+      localStorage.setItem('alalami_orb_discovered', '1');
+    }, { once: true });
+
+    // فتح القائمة تلقائياً لمدة 3.5 ثوانٍ في الزيارة الأولى ليتعرف عليها المستخدم ثم طيّها بلطف
+    if (!localStorage.getItem('alalami_orb_peeked')) {
+      localStorage.setItem('alalami_orb_peeked', '1');
+      setTimeout(() => {
+        if (!tray.classList.contains('is-open')) {
+          orb.click();
+          setTimeout(() => {
+            if (tray.classList.contains('is-open')) orb.click();
+          }, 3500);
+        }
+      }, 1200);
+    }
+  }
+
+  setTimeout(setupOrbDiscovery, 1000);
+  setTimeout(setupOrbDiscovery, 2600);
+})();

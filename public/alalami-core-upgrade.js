@@ -715,3 +715,104 @@
   setTimeout(setupOrbDiscovery, 1000);
   setTimeout(setupOrbDiscovery, 2600);
 })();
+
+;(function(){
+  if (window.__ALALAMI_3D_ORB_V15__) return;
+  window.__ALALAMI_3D_ORB_V15__ = true;
+
+  const style = document.createElement('style');
+  style.textContent = `
+    @keyframes alalamiGoldSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    @keyframes alalamiGlassFloat {
+      0%, 100% { transform: translateY(0px) scale(1); box-shadow: 0 10px 28px rgba(0,0,0,.55), 0 0 18px rgba(212,175,55,.45); }
+      50% { transform: translateY(-4px) scale(1.04); box-shadow: 0 16px 34px rgba(0,0,0,.65), 0 0 28px rgba(255,215,0,.75); }
+    }
+    #alalami-magic-orb {
+      width: 62px !important;
+      height: 62px !important;
+      padding: 0 !important;
+      border-radius: 50% !important;
+      background: radial-gradient(circle at 30% 25%, #1e6b4b 0%, #09261b 65%, #04120d 100%) !important;
+      border: 2px solid #ffd700 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      overflow: visible !important;
+      animation: alalamiGlassFloat 3.8s ease-in-out infinite !important;
+    }
+    #alalami-magic-orb::before {
+      content: '';
+      position: absolute;
+      inset: -5px;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(255, 215, 0, 0.75);
+      animation: alalamiGoldSpin 14s linear infinite;
+      pointer-events: none;
+    }
+    #alalami-magic-orb::after {
+      content: '';
+      position: absolute;
+      top: 4px;
+      left: 10px;
+      width: 24px;
+      height: 11px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0));
+      transform: rotate(-22deg);
+      pointer-events: none;
+    }
+    .alalami-svg-stage {
+      width: 32px;
+      height: 32px;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+  `;
+  document.head.appendChild(style);
+
+  const SVGS = [
+    // 1. المستشار الذكي ثلاثي الأبعاد
+    `<svg class="alalami-svg-stage" viewBox="0 0 64 64" fill="none">
+      <defs><linearGradient id="g1" x1="0" y1="0" x2="64" y2="64"><stop offset="0%" stop-color="#FFF3A8"/><stop offset="50%" stop-color="#D4AF37"/><stop offset="100%" stop-color="#8A6214"/></linearGradient></defs>
+      <circle cx="32" cy="21" r="11" fill="url(#g1)"/>
+      <path d="M14 52C14 41.5 22 35 32 35C42 35 50 41.5 50 52" fill="url(#g1)"/>
+      <path d="M28 35L32 45L36 35" fill="#09261b"/>
+      <circle cx="48" cy="20" r="6" fill="#38BDF8" stroke="#fff" stroke-width="1.5"/>
+    </svg>`,
+    // 2. الماسة الملكية للأصول والعقارات
+    `<svg class="alalami-svg-stage" viewBox="0 0 64 64" fill="none">
+      <defs><linearGradient id="g2" x1="8" y1="8" x2="56" y2="56"><stop offset="0%" stop-color="#FFF7C2"/><stop offset="45%" stop-color="#FFD700"/><stop offset="100%" stop-color="#9A6B11"/></linearGradient></defs>
+      <polygon points="18,12 46,12 58,26 32,54 6,26" fill="url(#g2)" stroke="#FFF9DB" stroke-width="1.5"/>
+      <polyline points="6,26 58,26" stroke="#09261b" stroke-width="1.5" opacity=".45"/>
+      <polyline points="18,12 24,26 32,54 40,26 46,12" stroke="#09261b" stroke-width="1.5" opacity=".45"/>
+    </svg>`,
+    // 3. التاج الملكي للعالمي VIP
+    `<svg class="alalami-svg-stage" viewBox="0 0 64 64" fill="none">
+      <defs><linearGradient id="g3" x1="6" y1="12" x2="58" y2="52"><stop offset="0%" stop-color="#FFF5B8"/><stop offset="50%" stop-color="#D4AF37"/><stop offset="100%" stop-color="#8C6212"/></linearGradient></defs>
+      <path d="M10 46L6 20L21 31L32 14L43 31L58 20L54 46H10Z" fill="url(#g3)" stroke="#FFF8D6" stroke-width="1.5" stroke-linejoin="round"/>
+      <rect x="10" y="48" width="44" height="5" rx="2.5" fill="url(#g3)"/>
+      <circle cx="32" cy="11" r="3" fill="#FFF3A8"/>
+    </svg>`
+  ];
+
+  function upgradeOrbTo3D() {
+    const orb = document.getElementById('alalami-magic-orb');
+    if (!orb || orb.dataset.v15 === '1') return;
+    orb.dataset.v15 = '1';
+    let idx = 0;
+    orb.innerHTML = SVGS[0];
+    setInterval(() => {
+      const svg = orb.querySelector('.alalami-svg-stage');
+      if (svg) { svg.style.opacity = '0'; svg.style.transform = 'scale(0.75)'; }
+      setTimeout(() => {
+        idx = (idx + 1) % SVGS.length;
+        orb.innerHTML = SVGS[idx];
+      }, 320);
+    }, 3800);
+  }
+
+  setTimeout(upgradeOrbTo3D, 900);
+  setTimeout(upgradeOrbTo3D, 2500);
+})();

@@ -816,3 +816,78 @@
   setTimeout(upgradeOrbTo3D, 900);
   setTimeout(upgradeOrbTo3D, 2500);
 })();
+
+;(function(){
+  if(window.__V18_MINI__)return; window.__V18_MINI__=true;
+  const bar=document.createElement('div');
+  bar.style.cssText='background:linear-gradient(90deg,#08101e,#0b3b2c,#08101e);border-bottom:1.5px solid #d4af37;color:#fff;padding:6px;text-align:center;font-size:12px;direction:rtl';
+  document.body.prepend(bar);
+  setInterval(()=>{
+    const d=new Date();
+    const h=new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric'}).format(d);
+    const g=d.toLocaleDateString('ar-SA',{day:'numeric',month:'short',year:'numeric'});
+    bar.innerHTML='🕰️ <b style="color:#ffd700">'+d.toLocaleTimeString('ar-SA')+'</b> | 📅 <b style="color:#ffd700">'+h+'</b> | 🗓️ <b style="color:#4ade80">'+g+'</b>';
+  },1000);
+
+  function tafqeet(n){
+    n=Math.floor(Number(n)||0); if(!n)return 'صفر ريال';
+    const o=['','واحد','اثنان','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة','عشرة','أحد عشر','اثنا عشر','ثلاثة عشر','أربعة عشر','خمسة عشر','ستة عشر','سبعة عشر','ثمانية عشر','تسعة عشر'];
+    const t=['','','عشرون','ثلاثون','أربعون','خمسون','ستون','سبعون','ثمانون','تسعون'];
+    const h=['','مائة','مائتان','ثلاثمائة','أربعمائة','خمسمائة','ستمائة','سبعمائة','ثمانمائة','تسعمائة'];
+    const s=x=>{let r=[];if(x>=100){r.push(h[Math.floor(x/100)]);x%=100}if(x>=20){const u=x%10,d=Math.floor(x/10);r.push(u?o[u]+' و'+t[d]:t[d])}else if(x>0)r.push(o[x]);return r.join(' و')};
+    let p=[],m=Math.floor(n/1e6);n%=1e6;let k=Math.floor(n/1e3);n%=1e3;
+    if(m)p.push(m===1?'مليون':m===2?'مليونان':s(m)+' مليون');
+    if(k)p.push(k===1?'ألف':k===2?'ألفان':k<=10?s(k)+' آلاف':s(k)+' ألف');
+    if(n)p.push(s(n));
+    return p.join(' و')+' ريال سعودي فقط لا غير';
+  }
+
+  function openCalc(){
+    const ov=document.createElement('div');
+    ov.style.cssText='position:fixed;inset:0;z-index:2147483647;background:rgba(5,10,20,.93);display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl';
+    ov.innerHTML='<div style="background:#0e1525;border:2px solid #d4af37;border-radius:18px;padding:16px;width:100%;max-width:460px;color:#fff"><div style="display:flex;justify-content:space-between"><b style="color:#d4af37">🧮 حاسبة السعي والتفقيط VIP</b><button id="c-x" style="background:#dc2626;color:#fff;border:none;border-radius:6px;padding:4px 10px">✕</button></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0"><input id="c-p" type="number" value="2000000" placeholder="سعر الصفقة" style="padding:8px;border-radius:8px;background:#162038;color:#fff;border:1px solid #d4af37"><input id="c-a" type="number" value="0" placeholder="أو المساحة م²" style="padding:8px;border-radius:8px;background:#162038;color:#fff;border:1px solid #475569"><input id="c-m" type="number" value="0" placeholder="سعر المتر" style="padding:8px;border-radius:8px;background:#162038;color:#fff;border:1px solid #475569"><input id="c-b" type="number" value="2" placeholder="عدد السعاة" style="padding:8px;border-radius:8px;background:#162038;color:#fff;border:1px solid #475569"></div><div id="c-r" style="background:#050811;border:1px solid #d4af37;border-radius:10px;padding:10px;font-size:13px;line-height:1.7"></div></div>';
+    document.body.appendChild(ov);
+    const go=()=>{
+      const ar=Number(ov.querySelector('#c-a').value), pm=Number(ov.querySelector('#c-m').value);
+      const tot=(ar>0&&pm>0)?ar*pm:Number(ov.querySelector('#c-p').value||0);
+      const br=Math.max(1,Number(ov.querySelector('#c-b').value||1));
+      const saei=Math.round(tot*0.025), plat=Math.round(saei*0.2), each=Math.round((saei-plat)/br);
+      ov.querySelector('#c-r').innerHTML='💰 الصفقة: <b>'+tot.toLocaleString('ar-SA')+'</b> | 💎 السعي (2.5%): <b style="color:#ffd700">'+saei.toLocaleString('ar-SA')+' ريال</b><br>✍️ <span style="color:#fde68a">'+tafqeet(saei)+'</span><br>🏛️ المنصة (20%): <b>'+plat.toLocaleString('ar-SA')+'</b> | 🤝 لكل ساعٍ ('+br+'): <b style="color:#38bdf8">'+each.toLocaleString('ar-SA')+' ريال</b>';
+    };
+    ov.querySelector('#c-x').onclick=()=>ov.remove();
+    ov.querySelectorAll('input').forEach(i=>i.oninput=go); go();
+  }
+
+  function openShare(){
+    const clk=Number(localStorage.getItem('alalami_ref_clicks')||0);
+    const ov=document.createElement('div');
+    ov.style.cssText='position:fixed;inset:0;z-index:2147483647;background:rgba(5,10,20,.93);display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl';
+    ov.innerHTML='<div style="background:#0e1525;border:2px solid #d4af37;border-radius:18px;padding:16px;width:100%;max-width:460px;color:#fff"><div style="display:flex;justify-content:space-between"><b style="color:#d4af37">🚀 النشر الموحد وتحديث الحالة ('+clk+' زيارة)</b><button id="s-x" style="background:#dc2626;color:#fff;border:none;border-radius:6px;padding:4px 10px">✕</button></div><select id="s-st" style="width:100%;padding:8px;margin:8px 0;border-radius:8px;background:#162038;color:#ffd700;border:1px solid #d4af37"><option>🟢 متاح الآن</option><option>🟡 محجوز مبدئياً</option><option>🔴 تم البيع / الإغلاق</option></select><textarea id="s-tx" rows="3" placeholder="اكتب العرض أو الطلب هنا..." style="width:100%;padding:8px;border-radius:8px;background:#162038;color:#fff;border:1px solid #475569"></textarea><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button data-n="wa" style="background:#25d366;color:#000;border:none;border-radius:8px;padding:9px;font-weight:bold">واتساب</button><button data-n="x" style="background:#000;color:#fff;border:1px solid #fff;border-radius:8px;padding:9px;font-weight:bold">𝕏 منصة X</button><button data-n="tg" style="background:#0284c7;color:#fff;border:none;border-radius:8px;padding:9px;font-weight:bold">تليجرام</button><button data-n="cp" style="background:#d4af37;color:#000;border:none;border-radius:8px;padding:9px;font-weight:bold">📋 نسخ لإنستقرام وسناب</button></div></div>';
+    document.body.appendChild(ov);
+    ov.querySelector('#s-x').onclick=()=>ov.remove();
+    ov.querySelectorAll('button[data-n]').forEach(b=>b.onclick=()=>{
+      const link=location.origin+'/?ref=vip_'+Date.now().toString(36);
+      const body=(ov.querySelector('#s-tx').value||'فرصة حصرية على منصة العالمي VIP').replace(/(?:+?966|0)?5d{8}/g,'[🔒 محجب]');
+      const post=ov.querySelector('#s-st').value+'
+'+body+'
+🔒 التفاصيل والتفاوض عبر منصة العالمي:
+'+link;
+      if(b.dataset.n==='cp'){navigator.clipboard.writeText(post);alert('✅ تم النسخ مع رابط التتبع!');return;}
+      const u={wa:'https://wa.me'}[b.dataset.n];
+      window.open(b.dataset.n==='tg'?u+encodeURIComponent(body):u+encodeURIComponent(post),'_blank');
+    });
+  }
+
+  if(new URL(location.href).searchParams.get('ref'))localStorage.setItem('alalami_ref_clicks',String(Number(localStorage.getItem('alalami_ref_clicks')||0)+1));
+
+  setTimeout(()=>{
+    document.querySelectorAll('header *,nav *,h1,h2').forEach(el=>{
+      if(el.childNodes.length===1&&el.firstChild.nodeType===3&&el.firstChild.nodeValue.includes('🏠'))el.firstChild.nodeValue=el.firstChild.nodeValue.replace(/🏠/g,'👑 ');
+    });
+    const tray=document.getElementById('alalami-magic-tray');
+    if(!tray||document.getElementById('v18-c'))return;
+    const b1=document.createElement('button');b1.id='v18-c';b1.type='button';b1.className='alalami-pulse-btn';b1.style.cssText='width:235px;padding:11px;border-radius:50px;border:2px solid #d4af37;color:#fff;font-weight:800;font-size:13px';b1.textContent='🧮 حاسبة السعي والتفقيط';b1.onclick=e=>{e.stopPropagation();openCalc()};
+    const b2=document.createElement('button');b2.id='v18-s';b2.type='button';b2.className='alalami-pulse-btn';b2.style.cssText='width:235px;padding:11px;border-radius:50px;border:2px solid #d4af37;color:#fff;font-weight:800;font-size:13px';b2.textContent='🚀 نشر وتحديث الحالة';b2.onclick=e=>{e.stopPropagation();openShare()};
+    tray.prepend(b1);tray.prepend(b2);
+  },1200);
+})();

@@ -389,13 +389,6 @@ class _PlatformWebViewState extends State<PlatformWebView> {
         if (!didPop) unawaited(_handleSystemBack());
       },
       child: Scaffold(
-        floatingActionButton: FloatingActionButton.extended(
-          onPressed: _inviteContact,
-          backgroundColor: const Color(0xFFD4AF37),
-          foregroundColor: const Color(0xFF090D16),
-          icon: const Icon(Icons.person_add_alt_1),
-          label: const Text('دعوة جهة اتصال'),
-        ),
         body: SafeArea(
           top: false,
           bottom: false,

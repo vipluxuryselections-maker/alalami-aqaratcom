@@ -534,3 +534,143 @@
     }
   }, true);
 })();
+
+;(function(){
+  if (window.__ALALAMI_LANG_VOICE_FIX_V11__) return;
+  window.__ALALAMI_LANG_VOICE_FIX_V11__ = true;
+
+  const AR_BTN_TO_CODE = {
+    'العربية': 'ar',
+    'إنجليزي': 'en', 'English': 'en',
+    'فرنسي': 'fr', 'Français': 'fr',
+    'الأسبانية': 'es', 'الإسبانية': 'es', 'Español': 'es',
+    'تركي': 'tr', 'Türkçe': 'tr',
+    'الأردية': 'ur', 'اردو': 'ur',
+    'الصينية': 'zh', '中文': 'zh'
+  };
+
+  const BCP_MAP = {
+    ar: 'ar-SA', en: 'en-US', fr: 'fr-FR', es: 'es-ES', tr: 'tr-TR', ur: 'ur-PK', zh: 'zh-CN'
+  };
+
+  const FULL_DICT = {
+    en: {
+      'بورصة العالمي الدولية للأصول والعقارات': 'Alalami Global Exchange for Assets & Real Estate',
+      'منصة الأصول والعقارات': 'Assets & Real Estate Platform',
+      'متصل بالخادم السحابي': 'Connected to Cloud Server',
+      'الدفتر التفاعلي': 'Interactive Ledger',
+      'دعوة عميل / تاجر للمنصة': 'Invite Client / Merchant',
+      'قراءة الصفحة لذوي الهمم': 'Read Page Aloud',
+      'الرئيسية والترابط الحي': 'Home & Live Connect',
+      'السوق': 'Marketplace', 'إضافة إعلان': 'Add Listing', 'المكتب والدفتر': 'Office & Ledger',
+      'قصص VIP': 'VIP Stories', 'المتجر': 'Store', 'بيع': 'Sell', 'شراء': 'Buy', 'إيجار': 'Rent', 'استثمار': 'Invest'
+    },
+    fr: {
+      'بورصة العالمي الدولية للأصول والعقارات': 'Bourse Internationale Alalami des Actifs et de l’Immobilier',
+      'منصة الأصول والعقارات': 'Plateforme d’Actifs et d’Immobilier',
+      'متصل بالخادم السحابي': 'Connecté au serveur cloud',
+      'الدفتر التفاعلي': 'Registre Interactif',
+      'دعوة عميل / تاجر للمنصة': 'Inviter un client / marchand',
+      'قراءة الصفحة لذوي الهمم': 'Lire la page à haute voix',
+      'الرئيسية والترابط الحي': 'Accueil et Connexion en Direct',
+      'السوق': 'Marché', 'إضافة إعلان': 'Ajouter une annonce'
+    },
+    es: {
+      'بورصة العالمي الدولية للأصول والعقارات': 'Bolsa Internacional Alalami de Activos y Bienes Raíces',
+      'منصة الأصول والعقارات': 'Plataforma de Activos y Bienes Raíces',
+      'متصل بالخادم السحابي': 'Conectado al servidor en la nube',
+      'الدفتر التفاعلي': 'Libro Interactivo',
+      'دعوة عميل / تاجر للمنصة': 'Invitar cliente / comerciante',
+      'قراءة الصفحة لذوي الهمم': 'Leer página en voz alta',
+      'الرئيسية والترابط الحي': 'Inicio y Conexión en Vivo',
+      'السوق': 'Mercado', 'إضافة إعلان': 'Publicar anuncio'
+    },
+    tr: {
+      'بورصة العالمي الدولية للأصول والعقارات': 'Alalami Uluslararası Varlık ve Gayrimenkul Borsası',
+      'منصة الأصول والعقارات': 'Varlık ve Gayrimenkul Platformu',
+      'متصل بالخادم السحابي': 'Bulut Sunucusuna Bağlı',
+      'الدفتر التفاعلي': 'Etkileşimli Defter',
+      'دعوة عميل / تاجر للمنصة': 'Müşteri / Tüccar Davet Et',
+      'قراءة الصفحة لذوي الهمم': 'Sayfayı Sesli Oku',
+      'الرئيسية والترابط الحي': 'Ana Sayfa ve Canlı Bağlantı',
+      'السوق': 'Pazar', 'إضافة إعلان': 'İlan Ekle'
+    },
+    ur: {
+      'بورصة العالمي الدولية للأصول والعقارات': 'العالمی انٹرنیشنل ایکسچینج برائے اثاثہ جات و رئیل اسٹیٹ',
+      'منصة الأصول والعقارات': 'اثاثہ جات اور رئیل اسٹیٹ پلیٹ فارم',
+      'متصل بالخادم السحابي': 'کلاؤڈ سرور سے منسلک',
+      'الدفتر التفاعلي': 'انٹرایکٹو لیجر',
+      'دعوة عميل / تاجر للمنصة': 'کلائنٹ / تاجر کو مدعو کریں',
+      'قراءة الصفحة لذوي الهمم': 'صفحہ بلند آواز میں پڑھیں',
+      'الرئيسية والترابط الحي': 'ہوم اور براہ راست رابطہ'
+    },
+    zh: {
+      'بورصة العالمي الدولية للأصول والعقارات': '全球资产与房地产国际交易所',
+      'منصة الأصول والعقارات': '资产与房地产平台',
+      'متصل بالخادم السحابي': '已连接云服务器',
+      'الدفتر التفاعلي': '互动账本',
+      'دعوة عميل / تاجر للمنصة': '邀请客户/商家',
+      'قراءة الصفحة لذوي الهمم': '朗读页面',
+      'الرئيسية والترابط الحي': '首页与实时连接'
+    }
+  };
+
+  function applyInstantTranslation(code) {
+    localStorage.setItem('alalami_lang', code);
+    document.documentElement.lang = code;
+    if (code === 'ar') { location.reload(); return; }
+    const dict = FULL_DICT[code] || {};
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+    let n;
+    while ((n = walker.nextNode())) {
+      const raw = (n.nodeValue || '').trim();
+      if (dict[raw]) {
+        n.nodeValue = n.nodeValue.replace(raw, dict[raw]);
+      }
+    }
+  }
+
+  function speakTextInSelectedLang(text) {
+    const clean = (text || '').replace(/\s+/g, ' ').trim().slice(0, 2500);
+    if (!clean) return;
+    const code = localStorage.getItem('alalami_lang') || 'ar';
+    const bcp = BCP_MAP[code] || 'ar-SA';
+
+    // إرسال مباشر لمحرك النطق الأصلي في تطبيق الأندرويد
+    if (window.AlalamiVoice && typeof window.AlalamiVoice.postMessage === 'function') {
+      window.AlalamiVoice.postMessage(bcp + '|||' + clean);
+      return;
+    }
+    // أو تشغيل النطق في متصفح الويب
+    if (window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(clean);
+      u.lang = bcp;
+      window.speechSynthesis.speak(u);
+    }
+  }
+
+  // اعتراض النقر على أزرار اللغات العربية + زر "قراءة الصفحة لذوي الهمم"
+  document.addEventListener('click', function (e) {
+    const el = e.target.closest('button, a, [role=button], span, div');
+    if (!el) return;
+    const label = (el.innerText || el.textContent || '').trim();
+
+    if (AR_BTN_TO_CODE[label]) {
+      const code = AR_BTN_TO_CODE[label];
+      applyInstantTranslation(code);
+      setTimeout(() => {
+        const sample = (document.querySelector('main') || document.body).innerText;
+        speakTextInSelectedLang(sample);
+      }, 250);
+      return;
+    }
+
+    if (/قراءة الصفحة لذوي الهمم|Read Page Aloud|Lire la page|Leer página|Sayfayı Sesli|صفحہ بلند|朗读页面/i.test(label)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const mainTxt = (document.querySelector('main') || document.body).innerText;
+      speakTextInSelectedLang(mainTxt);
+    }
+  }, true);
+})();

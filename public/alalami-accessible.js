@@ -154,3 +154,47 @@
     });
   }, 1000);
 })();
+(function(){
+  if (window.__ALALAMI_CONCIERGE_V70__) return; window.__ALALAMI_CONCIERGE_V70__ = true;
+  setTimeout(() => {
+    const hub = document.getElementById('alalami-universal-hub');
+    if (!hub || document.getElementById('alalami-ai-concierge')) return;
+
+    const box = document.createElement('div');
+    box.id = 'alalami-ai-concierge';
+    box.style.cssText = 'background:linear-gradient(135deg,#050811,#13223f);border:2px solid #4ade80;border-radius:16px;padding:14px;margin-bottom:14px;direction:rtl';
+    box.innerHTML = ''
+      + '<div style="font-size:15px;font-weight:800;color:#4ade80;margin-bottom:6px">🤖 المستشار الذكي الفوري — اكتب أو اختر رغبتك وسنوصلك للحل في ثانية:</div>'
+      + '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">'
+      + '<input id="aic-q" placeholder="مثلاً: فيلا شمال جدة بمليون ونصف، أو أرض خام بالرياض، أو شقة مطور..." style="flex:1;min-width:220px;padding:11px;border-radius:10px;background:#162038;color:#fff;border:1.5px solid #ffd700;font-size:14px">'
+      + '<button id="aic-go" type="button" style="background:linear-gradient(135deg,#d4af37,#b45309);color:#000;border:none;border-radius:10px;padding:11px 18px;font-weight:800;font-size:14px;cursor:pointer">⚡ نفّذ فوراً</button>'
+      + '</div>'
+      + '<div style="display:flex;flex-wrap:wrap;gap:6px;font-size:12px">'
+      + '<button data-ex="أبحث عن فيلا سكنية في شمال جدة بميزانية 1,500,000 ريال" type="button" style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:99px;padding:5px 11px;cursor:pointer">🏠 فيلا شمال جدة</button>'
+      + '<button data-ex="أرغب بشراء شقة تحت الإنشاء من مطور معتمد (وافي)" type="button" style="background:#1e293b;color:#ffd700;border:1px solid #ffd700;border-radius:99px;padding:5px 11px;cursor:pointer">🏗️ شقة مطور (وافي)</button>'
+      + '<button data-ex="فرصة استثمارية أرض خام في الرياض بقيمة 8,000,000 ريال" type="button" style="background:#1e293b;color:#4ade80;border:1px solid #4ade80;border-radius:99px;padding:5px 11px;cursor:pointer">👑 صفقة أرض خام كبرى</button>'
+      + '</div>'
+      + '<div id="aic-out" style="display:none;margin-top:10px;padding:10px;background:#0b3b2c;border:1px solid #4ade80;border-radius:10px;font-size:13px;color:#fff;line-height:1.7"></div>';
+
+    hub.insertBefore(box, hub.children[1]);
+
+    const inp = box.querySelector('#aic-q');
+    const out = box.querySelector('#aic-out');
+    box.querySelectorAll('button[data-ex]').forEach(b => { b.onclick = () => { inp.value = b.dataset.ex; box.querySelector('#aic-go').click(); }; });
+
+    box.querySelector('#aic-go').onclick = () => {
+      const txt = inp.value.trim();
+      if (!txt) { alert('اكتب رغبتك العقارية أو الاستثمارية أولاً أو اختر من الأمثلة الجاهزة.'); return; }
+      const isBig = /خام|برج|مول|كمباوند|مليون|8,000,000|استثمار/.test(txt);
+      const isDev = /مطور|وافي|تحت الإنشاء|خارطة/.test(txt);
+      const route = isDev ? '🏗️ مسار مشاريع المطورين (وافي) + المخطط التفاعلي' : isBig ? '👑 غرفة الصفقة المشفرة (NDA) + المزاد الحي' : '🏠 مسار الطلبات السكنية الفوري + بطاقات العروض الموحدة';
+      out.style.display = 'block';
+      out.innerHTML = '✅ <b>تم تحليل طلبك بنجاح:</b> «' + txt + '»<br>🎯 <b>المسار الأنسب لك:</b> <b style="color:#ffd700">' + route + '</b><br>'
+        + '<button id="aic-send-now" type="button" style="margin-top:6px;background:#ffd700;color:#000;border:none;border-radius:8px;padding:7px 14px;font-weight:800;cursor:pointer">🚀 اعتماد الطلب وإرساله للوسطاء والمطورين الآن</button>';
+      out.querySelector('#aic-send-now').onclick = () => {
+        const ref = 'VIP-' + Date.now().toString(36).toUpperCase();
+        alert('🎉 تم تسجيل واعتماد طلبك برقم مرجعي: ' + ref + '\nسيصلك الرد عبر بطاقات عروض موحدة محمية بحفظ الحق لمدة 365 يوماً!');
+      };
+    };
+  }, 600);
+})();

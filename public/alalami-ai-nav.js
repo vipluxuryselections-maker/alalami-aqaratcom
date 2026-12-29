@@ -82,3 +82,33 @@
     });
   }, 500);
 })();
+(function(){
+  if (window.__ALALAMI_SMART_JUMP_V52__) return; window.__ALALAMI_SMART_JUMP_V52__ = true;
+
+  // إخفاء شريط صفحات الدفتر القديم بصرياً مع إبقائه قابلاً للنقر البرمجي في الخلفية
+  setTimeout(() => {
+    const nextBtn = Array.from(document.querySelectorAll('button')).find(b => (b.textContent || '').trim() === 'التالي');
+    if (nextBtn && nextBtn.parentElement) {
+      const bar = nextBtn.closest('div');
+      if (bar) { bar.style.height = '0'; bar.style.overflow = 'hidden'; bar.style.opacity = '0'; bar.style.pointerEvents = 'none'; }
+    }
+  }, 800);
+
+  // ربط أزرار المسارات الأربعة في لوحة الذكاء الاصطناعي بالنقر الفعلي على أزرار صفحات الدفتر
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('#ai-magic-dock button[data-go]');
+    if (!btn) return;
+    const go = btn.dataset.go;
+    const targetPage = go === '1' ? '2' : go === '2' ? '3' : go === '3' ? '1' : '5';
+    const kw = go === '1' ? 'بورصة تجارة الأصول' : go === '2' ? 'إضافة عقار أو أصل' : go === '3' ? 'مركز الترابط' : 'التسويق بالعمولة';
+
+    // النقر على زر رقم الصفحة في الدفتر (1..6)
+    const numBtn = Array.from(document.querySelectorAll('button')).find(b => (b.textContent || '').trim() === targetPage);
+    if (numBtn) numBtn.click();
+
+    setTimeout(() => {
+      const sec = Array.from(document.querySelectorAll('h1,h2,h3')).find(h => (h.textContent || '').includes(kw) && h.offsetParent !== null);
+      if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 250);
+  }, true);
+})();

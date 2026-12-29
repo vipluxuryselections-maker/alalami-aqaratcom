@@ -55,3 +55,38 @@
   setTimeout(fixAffiliates, 600);
   setTimeout(fixAffiliates, 2000);
 })();
+(function(){
+  function addAffiliateNetworks(){
+    const headings = Array.from(document.querySelectorAll('h2, h3'));
+    const targetH = headings.find(h => (h.textContent || '').includes('التسويق بالعمولة والمنتجات التجارية'));
+    if (!targetH || document.getElementById('alalami-aff-networks')) return;
+
+    const netBox = document.createElement('div');
+    netBox.id = 'alalami-aff-networks';
+    netBox.setAttribute('translate', 'no');
+    netBox.className = 'notranslate';
+    netBox.style.cssText = 'background:#0b1324;border:1.5px solid #d4af37;border-radius:16px;padding:14px;margin:12px 0;color:#fff;direction:rtl';
+    netBox.innerHTML = '<h4 style="margin:0 0 10px;color:#ffd700">🌐 بوابات ومنصات التسويق بالعمولة المعتمدة (السعودية والعالمية)</h4>'
+      + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px">'
+      + '<a href="https://arabyads.com" target="_blank" rel="noopener noreferrer" style="background:#162038;border:1px solid #d4af37;border-radius:10px;padding:10px;color:#fff;text-decoration:none;font-weight:bold;text-align:center">🚀 عربي أدز ArabyAds</a>'
+      + '<a href="https://admitad.com" target="_blank" rel="noopener noreferrer" style="background:#162038;border:1px solid #d4af37;border-radius:10px;padding:10px;color:#fff;text-decoration:none;font-weight:bold;text-align:center">💎 ادميتاد Admitad</a>'
+      + '<a href="https://linkaraby.com" target="_blank" rel="noopener noreferrer" style="background:#162038;border:1px solid #d4af37;border-radius:10px;padding:10px;color:#fff;text-decoration:none;font-weight:bold;text-align:center">🔗 لينك عربي LinkAraby</a>'
+      + '<a href="https://namshi.com" target="_blank" rel="noopener noreferrer" style="background:#162038;border:1px solid #475569;border-radius:10px;padding:10px;color:#ffd700;text-decoration:none;font-weight:bold;text-align:center">👗 نمشي Namshi</a>'
+      + '<a href="https://niceonesa.com" target="_blank" rel="noopener noreferrer" style="background:#162038;border:1px solid #475569;border-radius:10px;padding:10px;color:#ffd700;text-decoration:none;font-weight:bold;text-align:center">💄 نايس ون Nice One</a>'
+      + '<a href="https://iherb.com" target="_blank" rel="noopener noreferrer" style="background:#162038;border:1px solid #475569;border-radius:10px;padding:10px;color:#4ade80;text-decoration:none;font-weight:bold;text-align:center">🌿 آي هيرب iHerb</a>'
+      + '<a href="https://aliexpress.com" target="_blank" rel="noopener noreferrer" style="background:#162038;border:1px solid #475569;border-radius:10px;padding:10px;color:#38bdf8;text-decoration:none;font-weight:bold;text-align:center">🛒 علي إكسبريس AliExpress</a>'
+      + '<a href="https://noon.com" target="_blank" rel="noopener noreferrer" style="background:#162038;border:1px solid #d4af37;border-radius:10px;padding:10px;color:#ffd700;text-decoration:none;font-weight:bold;text-align:center">🟡 نون • شي إن • الجمعة البيضاء</a>'
+      + '</div>';
+
+    const proBox = document.getElementById('alalami-aff-pro-box');
+    if (proBox) proBox.parentElement.insertBefore(netBox, proBox);
+    else targetH.parentElement.insertBefore(netBox, targetH.nextSibling);
+
+    const sel = document.getElementById('af-store');
+    if (sel && !sel.querySelector('option[value="arabyads"]')) {
+      sel.innerHTML += '<option value="arabyads">عربي أدز (ArabyAds)</option><option value="admitad">ادमिटاد (Admitad)</option><option value="linkaraby">لينك عربي (LinkAraby)</option><option value="namshi">نمشي (Namshi)</option><option value="niceone">نايس ون (Nice One)</option><option value="iherb">آي هيرب (iHerb)</option><option value="aliexpress">علي إكسبريس (AliExpress)</option>';
+    }
+  }
+  setTimeout(addAffiliateNetworks, 900);
+  setTimeout(addAffiliateNetworks, 2700);
+})();

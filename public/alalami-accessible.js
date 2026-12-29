@@ -466,3 +466,51 @@
     };
   }, 1300);
 })();
+(function(){
+  if (window.__ALALAMI_CONTRACT_GEN_V75__) return; window.__ALALAMI_CONTRACT_GEN_V75__ = true;
+  setTimeout(() => {
+    const row = document.getElementById('uh-extra-row');
+    if (!row || document.getElementById('uh-contract-btn')) return;
+
+    const btn = document.createElement('button');
+    btn.id = 'uh-contract-btn'; btn.type = 'button';
+    btn.style.cssText = 'flex:1;background:linear-gradient(135deg,#581c87,#3b0764);color:#fde047;border:1.5px solid #e879f9;border-radius:10px;padding:10px;font-weight:800;font-size:13px;cursor:pointer';
+    btn.textContent = '📜 مولّد سند العربون وحفظ السعي الفوري (PDF)';
+    row.appendChild(btn);
+
+    btn.onclick = () => {
+      const seller = prompt('اسم المالك / المطور / البائع:', 'شركة التطوير العقاري المعتمد');
+      if (!seller) return;
+      const buyer = prompt('اسم المشتري / المستثمر:', 'المستثمر المعتمد');
+      if (!buyer) return;
+      const broker = prompt('اسم الوسيط المرخص (رخصة فال):', 'وسيط فال معتمد — العالمي VIP') || 'العالمي VIP';
+      const asset = prompt('وصف العقار / الأصل وموقعه (المدينة / الحي / رقم الصك أو الوحدة):', 'فيلا سكنية — شمال جدة / الرياض');
+      if (!asset) return;
+      const total = Number(prompt('إجمالي قيمة الصفقة (ريال سعودي):', '2500000') || 0);
+      const earnest = Number(prompt('مبلغ عربون الجدية المدفوع (ريال سعودي):', '50000') || 0);
+      const saei = Math.round(total * 0.025);
+      const ref = 'VIP-CNT-' + Date.now().toString(36).toUpperCase();
+      const dt = new Date().toLocaleDateString('ar-SA');
+
+      const w = window.open('', '_blank');
+      w.document.write('<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>سند عربون واتفاقية حفظ سعي — ' + ref + '</title>'
+        + '<style>body{font-family:Tahoma,Arial,sans-serif;padding:24px;line-height:1.9;color:#0f172a}.box{max-width:820px;margin:auto;border:3px double #b45309;border-radius:16px;padding:26px}.hdr{background:#09261b;color:#ffd700;padding:16px;border-radius:12px;text-align:center;margin-bottom:18px}table{width:100%;border-collapse:collapse;margin:14px 0}td{border:1px solid #cbd5e1;padding:10px}.k{background:#f8fafc;font-weight:bold;width:32%}@media print{button{display:none}}</style></head><body>'
+        + '<div class="box"><div class="hdr"><h2 style="margin:0">👑 منصة العالمي للأصول والعقارات VIP</h2><div>سند استلام عربون جدية واتفاقية حفظ حقوق وساطة (365 يوماً)</div></div>'
+        + '<div style="text-align:left;font-size:13px"><b>الرقم المرجعي:</b> ' + ref + ' &nbsp;|&nbsp; <b>التاريخ:</b> ' + dt + '</div>'
+        + '<table>'
+        + '<tr><td class="k">الطرف الأول (البائع / المطور):</td><td>' + seller + '</td></tr>'
+        + '<tr><td class="k">الطرف الثاني (المشتري / المستثمر):</td><td>' + buyer + '</td></tr>'
+        + '<tr><td class="k">الوسيط المعتمد (رخصة فال):</td><td>' + broker + '</td></tr>'
+        + '<tr><td class="k">بيانات العقار / الأصل:</td><td>' + asset + '</td></tr>'
+        + '<tr><td class="k">إجمالي قيمة الصفقة:</td><td><b>' + total.toLocaleString('ar-SA') + ' ريال سعودي</b></td></tr>'
+        + '<tr><td class="k">مبلغ عربون الجدية:</td><td><b style="color:#0b3b2c">' + earnest.toLocaleString('ar-SA') + ' ريال سعودي</b></td></tr>'
+        + '<tr><td class="k">السعي النظامي الموثق (2.5%):</td><td><b>' + saei.toLocaleString('ar-SA') + ' ريال سعودي</b></td></tr>'
+        + '</table>'
+        + '<p style="background:#fefce8;border:1px solid #eab308;padding:12px;border-radius:10px;font-size:13px"><b>إقرار السرية وحظر التجاوز (Anti-Bypass):</b> يقر جميع الأطراف بسرية بيانات هذا العرض/العقار والتزامهم بحفظ حقوق الوساطة والسعي المسجلة عبر منصة العالمي للأصول والعقارات VIP لمدة <b>365 يوماً ميلادياً</b> وفق نظام الوساطة العقارية ونظام التعاملات الإلكترونية في المملكة العربية السعودية.</p>'
+        + '<div style="display:flex;justify-content:space-between;margin-top:28px;text-align:center"><div><b>توقيع البائع / المطور</b><br><br>........................</div><div><b>توقيع المشتري / المستثمر</b><br><br>........................</div><div><b>اعتماد الوسيط والمنصة</b><br><br>........................</div></div>'
+        + '<div style="text-align:center;margin-top:20px"><button onclick="window.print()" style="background:#09261b;color:#ffd700;border:none;border-radius:8px;padding:10px 22px;font-weight:bold;font-size:14px;cursor:pointer">🖨️ طباعة / حفظ السند كملف PDF</button></div>'
+        + '</div></body></html>');
+      w.document.close();
+    };
+  }, 1400);
+})();

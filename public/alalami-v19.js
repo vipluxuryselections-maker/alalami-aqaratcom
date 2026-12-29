@@ -292,3 +292,64 @@
     }
   }, 1100);
 })();
+(function(){
+  if (window.__ALALAMI_DIRECT_CHAT_V37__) return;
+  window.__ALALAMI_DIRECT_CHAT_V37__ = true;
+
+  function openDirectChatScreen() {
+    if (document.getElementById('alalami-chat-5a')) return;
+    const ov = document.createElement('div');
+    ov.id = 'alalami-chat-5a';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(5,10,20,.95);display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl';
+    ov.innerHTML = '<div style="background:#0e1525;border:2px solid #38bdf8;border-radius:20px;padding:18px;width:100%;max-width:500px;color:#fff;box-shadow:0 20px 50px rgba(0,0,0,.75)">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3 style="margin:0;color:#38bdf8">💬 الشاشة 5أ: المحادثة المباشرة والمعاينة</h3><button id="c5-x" type="button" style="background:#dc2626;color:#fff;border:none;border-radius:8px;padding:4px 10px;cursor:pointer">✕</button></div>'
+      + '<div style="display:flex;gap:8px;margin-bottom:10px">'
+      + '<button id="c5-visit" type="button" style="flex:1;background:#0284c7;color:#fff;border:1px solid #38bdf8;border-radius:9px;padding:8px;font-weight:800;font-size:12px;cursor:pointer">📅 طلب معاينة (ميدانية / حية)</button>'
+      + '<button id="c5-contract" type="button" style="flex:1;background:linear-gradient(135deg,#146c43,#0b3b2c);color:#ffd700;border:1px solid #ffd700;border-radius:9px;padding:8px;font-weight:800;font-size:12px;cursor:pointer">📜 إصدار عقد وساطة / إيجار</button>'
+      + '</div>'
+      + '<div id="c5-log" style="background:#050811;border:1px solid #334155;border-radius:10px;padding:10px;height:150px;overflow-y:auto;font-size:12px;line-height:1.7;margin-bottom:8px">'
+      + '<div style="color:#4ade80">🛡️ النظام: المحادثة محمية بدرع منع التجاوز وتوثق حقوق السعي لمدة 365 يوماً.</div>'
+      + '<div style="color:#cbd5e1">🪪 الوسيط المعتمد (فال): أهلاً بك، العرض جاهز للمعاينة أو التعاقد حسب رغبتك.</div>'
+      + '</div>'
+      + '<div style="display:flex;gap:6px"><input id="c5-inp" placeholder="اكتب رسالتك للوسيط أو العميل هنا..." style="flex:1;padding:8px;border-radius:8px;background:#162038;color:#fff;border:1px solid #475569"><button id="c5-send" type="button" style="background:#d4af37;color:#000;border:none;border-radius:8px;padding:8px 14px;font-weight:800;cursor:pointer">إرسال</button></div>'
+      + '</div>';
+    document.body.appendChild(ov);
+
+    const log = ov.querySelector('#c5-log');
+    ov.querySelector('#c5-x').onclick = () => ov.remove();
+    ov.querySelector('#c5-send').onclick = () => {
+      const val = ov.querySelector('#c5-inp').value.trim();
+      if (!val) return;
+      const safe = val.replace(/(?:\+?966|0)?5\d{8}/g, '[🔒 رقم محجب لحماية السعي]');
+      log.innerHTML += '<div style="color:#ffd700">👤 أنت: ' + safe + '</div>';
+      ov.querySelector('#c5-inp').value = '';
+      log.scrollTop = log.scrollHeight;
+    };
+    ov.querySelector('#c5-visit').onclick = () => {
+      const dt = prompt('حدد التاريخ والوقت المقترح للمعاينة (مثلاً: غداً الساعة 5 مساءً):');
+      if (!dt) return;
+      log.innerHTML += '<div style="color:#38bdf8">📅 تم إرسال طلب معاينة موثق في: <b>' + dt + '</b> (مع حفظ أسبقية الوسيط 365 يوماً).</div>';
+      log.scrollTop = log.scrollHeight;
+    };
+    ov.querySelector('#c5-contract').onclick = () => {
+      const cType = prompt('اختر نوع العقد المطلوب إصداره (اكتب: وساطة أو إيجار أو بيع):', 'وساطة');
+      if (!cType) return;
+      const cId = 'AG-' + Date.now().toString(36).toUpperCase();
+      log.innerHTML += '<div style="color:#4ade80">📜 تم توليد مسودة عقد (' + cType + ') برقم مرجعي: <b>' + cId + '</b> وجاهز للاعتماد والتوقيع الإلكتروني!</div>';
+      log.scrollTop = log.scrollHeight;
+    };
+  }
+
+  setTimeout(() => {
+    const qaBox = document.getElementById('alalami-quick-actions-v34');
+    if (qaBox && !document.getElementById('qa-chat5a-btn')) {
+      const btn = document.createElement('button');
+      btn.id = 'qa-chat5a-btn';
+      btn.type = 'button';
+      btn.style.cssText = 'display:block;width:100%;margin-top:8px;background:rgba(20,108,67,.25);color:#4ade80;border:1.5px solid #4ade80;border-radius:12px;padding:9px;font-weight:800;font-size:12.5px;cursor:pointer';
+      btn.textContent = '💬 الشاشة 5أ: المحادثة المباشرة + [طلب معاينة] + [إصدار عقد وساطة/إيجار]';
+      btn.onclick = openDirectChatScreen;
+      qaBox.appendChild(btn);
+    }
+  }, 1200);
+})();

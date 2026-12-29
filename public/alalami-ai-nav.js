@@ -168,3 +168,21 @@
     if (link) link.click();
   }, true);
 })();
+(function(){
+  if (window.__ALALAMI_HIDE_PREV_SIBLING_V56__) return; window.__ALALAMI_HIDE_PREV_SIBLING_V56__ = true;
+  function cleanBar() {
+    const fp = document.getElementById('flipbook-pages');
+    if (!fp) return;
+    let prev = fp.previousElementSibling;
+    while (prev) {
+      if ((prev.textContent || '').includes('صفحة') && (prev.textContent || '').includes('التالي')) {
+        prev.style.setProperty('display', 'none', 'important');
+        break;
+      }
+      prev = prev.previousElementSibling;
+    }
+  }
+  cleanBar();
+  setTimeout(cleanBar, 600);
+  setTimeout(cleanBar, 1500);
+})();

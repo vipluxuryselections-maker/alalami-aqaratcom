@@ -684,3 +684,23 @@
   setTimeout(mountPostSaleDashboard, 1150);
   setTimeout(mountPostSaleDashboard, 2900);
 })();
+(function(){
+  function appendStage8() {
+    const mapCard = document.getElementById('alalami-roadmap-v23');
+    if (!mapCard || document.getElementById('alalami-stage8-box')) return;
+    const grid = mapCard.querySelector('div[style*="grid-template-columns"]');
+    if (!grid) return;
+    const s8 = document.createElement('div');
+    s8.id = 'alalami-stage8-box';
+    s8.style.cssText = 'grid-column:1/-1;background:linear-gradient(90deg,#1e3a8a,#0f172a);border:1.5px solid #38bdf8;border-radius:12px;padding:12px;color:#fff';
+    s8.innerHTML = '<strong style="color:#38bdf8">8️⃣ مسار إدارة الأملاك والمجتمع (ما بعد التسليم — صيانة الرمز)</strong>'
+      + '<div style="font-size:12px;color:#e2e8f0;margin-top:4px;line-height:1.7">'
+      + '• <b>خدمات الصيانة والتشغيل:</b> رفع طلبات الصيانة والخدمات ومتابعتها بسهولة.<br>'
+      + '• <b>إدارة الإيجارات والممتلكات:</b> تنظيم عقود الإيجار وإدارة الوحدات المملوكة.<br>'
+      + '• <b>التفاعل المجتمعي:</b> حجز المرافق المشتركة، أخبار وفعاليات المجمع، مقترحات التحسين، والعروض الحصرية للسكان.'
+      + '</div>';
+    grid.appendChild(s8);
+  }
+  setTimeout(appendStage8, 900);
+  setTimeout(appendStage8, 2500);
+})();

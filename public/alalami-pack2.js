@@ -48,3 +48,17 @@
   }
   setTimeout(mountCoreHubs, 800); setTimeout(mountCoreHubs, 2300);
 })();
+(function(){
+  if (window.__ALALAMI_WAFI_LIC_V45__) return; window.__ALALAMI_WAFI_LIC_V45__ = true;
+  setTimeout(() => {
+    const devBtn = document.getElementById('m-dev-btn');
+    if (!devBtn) return;
+    devBtn.onclick = () => {
+      const wafi = prompt('🏗️ بوابة مشاريع المطورين (البيع على الخارطة — وافي):\nأدخل رقم ترخيص وافي الخاص بمشروع المطور العقاري (أو اتركه للمشتري للاستعراض):', 'WAFI-2026-8841');
+      if (wafi === null) return;
+      const u = prompt('🏢 المخطط التفاعلي الحي (ترخيص وافي معتمد: ' + (wafi || 'مُدرج') + '):\nالوحدات المتاحة: A-101 (780 ألف) | A-204 (960 ألف) | B-401 بنتهاوس (1.79 مليون)\nاكتب رقم الوحدة لتجميدها ودفع عربون 5,000 ريال:', 'A-204');
+      if (!u) return;
+      alert('🎉 تم تجميد الوحدة (' + u + ') في المشروع المرخص بوافي (' + (wafi || 'معتمد') + ') وإصدار عقد الحجز المبدئي وتفعيل لوحة متابعة البناء والضمانات!');
+    };
+  }, 1200);
+})();

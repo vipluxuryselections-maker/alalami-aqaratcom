@@ -249,3 +249,25 @@
     });
   }, 1200);
 })();
+;(function(){
+  function cleanDuplicateLangBars() {
+    const langContainers = [];
+    document.querySelectorAll('div, nav, section').forEach(el => {
+      if (el.closest('#alalami-magic-tray, #alalami-magic-orb, #alalami-bottom-nav')) return;
+      const txt = (el.textContent || '');
+      if (txt.includes('العربية') && (txt.includes('English') || txt.includes('EN')) && (txt.includes('Français') || txt.includes('FR')) && (txt.includes('中文') || txt.includes('ZH')) && el.children.length >= 6 && el.children.length <= 14) {
+        langContainers.push(el);
+      }
+    });
+    // الإبقاء على أول شريط لغات رئيسي في الأعلى فقط وإخفاء كل ما عداه داخل الدفتر وأسفل الصفحة
+    langContainers.forEach((box, idx) => {
+      if (idx > 0) {
+        box.style.display = 'none';
+        const prev = box.previousElementSibling;
+        if (prev && (prev.textContent || '').trim() === 'لغة الواجهة') prev.style.display = 'none';
+      }
+    });
+  }
+  setTimeout(cleanDuplicateLangBars, 700);
+  setTimeout(cleanDuplicateLangBars, 2200);
+})();

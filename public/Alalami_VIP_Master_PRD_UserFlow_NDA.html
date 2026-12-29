@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>وثيقة المتطلبات التقنية الشاملة (PRD + User Flow + Smart Split + NDA) — منصة العالمي للأصول والعقارات VIP</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; background:#f8fafc; color:#0f172a; margin:0; padding:24px; line-height:1.8; }
+  .sheet { max-width:960px; margin:0 auto; background:#fff; border:2px solid #d4af37; border-radius:18px; padding:32px; box-shadow:0 12px 35px rgba(0,0,0,.08); }
+  .hdr { background:linear-gradient(135deg,#08101e,#0b3b2c); color:#fff; padding:24px; border-radius:14px; border-bottom:4px solid #ffd700; margin-bottom:24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
+  .hdr h1 { margin:0; color:#ffd700; font-size:22px; }
+  .hdr p { margin:4px 0 0; color:#e2e8f0; font-size:13px; }
+  .print-btn { background:#ffd700; color:#000; border:none; border-radius:10px; padding:10px 18px; font-weight:800; font-size:14px; cursor:pointer; }
+  h2 { color:#0b3b2c; border-right:5px solid #d4af37; padding-right:12px; margin-top:28px; font-size:18px; }
+  h3 { color:#1e3a8a; font-size:15px; margin-top:18px; }
+  table { width:100%; border-collapse:collapse; margin:14px 0; font-size:13px; }
+  th { background:#0b3b2c; color:#ffd700; padding:10px; text-align:right; border:1px solid #cbd5e1; }
+  td { padding:10px; border:1px solid #cbd5e1; vertical-align:top; }
+  .box { background:#f1f5f9; border:1px solid #cbd5e1; border-radius:12px; padding:14px; margin:12px 0; font-size:13.5px; }
+  .formula { background:#08101e; color:#ffd700; font-family:Consolas, monospace; padding:12px; border-radius:10px; direction:ltr; text-align:left; font-size:13px; margin:10px 0; }
+  .ftr { margin-top:30px; padding-top:14px; border-top:2px solid #d4af37; text-align:center; font-size:12px; color:#475569; }
+  @media print { .print-btn { display:none; } body { background:#fff; padding:0; } .sheet { border:none; box-shadow:none; } }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="hdr">
+    <div>
+      <h1>👑 الوثيقة المرجعية الشاملة (PRD • User Flow • Smart Split • NDA)</h1>
+      <p>منصة وتطبيق العالمي للأصول والعقارات VIP (com.alalami.aqaratvip) — الإصدار المعتمد v2.5</p>
+      <p>المالك والمشغّل الحصري: منصة العالمي للأصول والعقارات VIP — المملكة العربية السعودية (29 ديسمبر 2026)</p>
+    </div>
+    <button class="print-btn" onclick="window.print()">🖨️ حفظ / طباعة كملف PDF رسمي</button>
+  </div>
+
+  <h2>1. الرؤية والتكامل الشامل للسوق السعودي (4 مسارات موحدة)</h2>
+  <p>تُعد منصة وتطبيق <strong>«العالمي للأصول والعقارات VIP»</strong> منظومة تقنية هجينة متكاملة (B2B2C) تجمع بين الـ PropTech وتداول الأصول المتعددة (العقارات، الأراضي الخام، سبائك الذهب، الأسهم، والسكراب) وتغطي دورة حياة العقار والأصل بالكامل من الاستكشاف والتطوير وحتى التملك وإدارة الأملاك والمجتمع بعد التسليم.</p>
+
+  <table>
+    <tr><th>المسار / القطاع</th><th>الفئة المستهدفة</th><th>أبرز الوظائف التقنية المفعّلة في المنصة</th></tr>
+    <tr><td><strong>1. سوق الطلبات الفوري والسوق الثانوي</strong></td><td>الأفراد، الباحثون عن عقار، والوسطاء العقاريون المرخصون (رخصة فال)</td><td>نموذج طلب في 3 خطوات، خريطة الطلبات الجغرافية للمناطق الإدارية الـ 13 (جدة، الرياض، الدمام...)، بطاقات عروض موحدة، ونظام نقاط فتح التواصل (Pay-per-Lead) مع الباقات (0 / 29 / 99 / 799 ريال).</td></tr>
+    <tr><td><strong>2. بوابة المطورين والمشاريع (ما قبل التسليم - وافي)</strong></td><td>شركات التطوير العقاري، الملاك، والمشترون على الخارطة</td><td>المخططات التفاعلية الحية (Masterplan)، تجميد الوحدة فور دفع العربون عبر Tap Payments وإصدار عقد حجز مبدئي آلياً، ولوحة متابعة ما بعد البيع (نسب الإنجاز، جدول الدفعات، وخزينة الضمانات).</td></tr>
+    <tr><td><strong>3. البورصة وغرف الصفقات والمزادات الحية</strong></td><td>كبار المستثمرين، الملاك، الشركات، والوسطاء المباشرون والفرعيون</td><td>لوحة المؤشرات الحية (Live Market Ticker)، قاعة مزادات حية، غرف صفقات مشفرة (Deal Rooms) بخزينة صكوك وبث حي مزدوج (WebRTC)، محمية باتفاقية NDA ونظام تسلسل الأطراف (Chain of Custody) وتوزيع السعي الذكي (Smart Split).</td></tr>
+    <tr><td><strong>4. منظومة صيانة العالمية VIP والتسويق بالعمولة</strong></td><td>الملاك بعد التسليم، السكان، المسوّقون، والمشاهير</td><td>إدارة الصيانة والتشغيل، عقود الإيجار، المرافق المجتمعية، والسوق الثانوي لإعادة البيع، مع بوابة التسويق بالعمولة (نون، شي إن، أمازون السعودية، سلة، زد، الجمعة البيضاء، عربي أدز، ادميتاد...) وأرباح النقر (CPC).</td></tr>
+  </table>
+
+  <h2>2. تدفق الشاشات التفصيلي (End-to-End User Flow — مبدأ التدرج الذكي)</h2>
+  <div class="box">
+    <strong>• المرحلة 1 — بوابة الدخول والتوجيه الذكي (Onboarding & Unified Home):</strong> تحديد الصفة (باحث/مستثمر، وسيط مرخص، مطور عقاري) + التحقق عبر النفاذ الوطني الموحد (نفاذ) أو رقم الجوال + طلب رقم رخصة فال تلقائياً للوسطاء والمطورين ➔ الشاشة الرئيسية الموحدة (Live Market Ticker + 3 أزرار إجراء سريع).<br>
+    <strong>• المرحلة 2 — المسار السكني السريع وبوابة التطوير:</strong> معالج الطلب في 3 خطوات ➔ صندوق العروض المطابقة (Offers Inbox) ببطاقات عروض موحدة + التقاطع الذكي مع مشاريع المطورين ➔ المحادثة المباشرة مع أزرار [طلب معاينة] و[إصدار عقد وساطة/إيجار].<br>
+    <strong>• المرحلة 3 — نقطة التحول (The Bridge):</strong> التحويل التلقائي (Auto-Escalation) عند اختيار عقار تجاري/استثماري (أرض خام، برج، كمباوند، مول) أو تجاوز الميزانية 5,000,000 ريال، أو التحويل اليدوي عبر زر [تحويل إلى غرفة صفقة مغلقة].<br>
+    <strong>• المرحلة 4 — غرفة الصفقة والمزادات والإغلاق:</strong> توقيع اتفاقية NDA وتسلسل الأطراف ➔ فتح خزينة الصكوك والمخططات ➔ المزاد الحي ومؤشر الحالة (5 مراحل من التفاوض حتى الإفراغ) ➔ الانتقال إلى منظومة صيانة العالمية VIP.
+  </div>
+
+  <h2>3. المعادلات البرمجية وحالات توزيع السعي (Smart Split Engine)</h2>
+  <div class="formula">
+    Total_Saei (S_total) = Deal_Value (P_deal) * Saei_Rate (1% | 2.5% | 5%)<br>
+    Platform_Share (S_platform) = S_total * Platform_Percent (10% - 20%)<br>
+    Brokers_Pool (S_pool) = S_total - S_platform<br>
+    --- Scenarios ---<br>
+    [A] Equal Split (50% / 50%): Owner_Side = 0.50 * S_pool | Buyer_Side = 0.50 * S_pool<br>
+    [B] Tiered Chain Split: Direct_Owner = 50% * S_pool | Direct_Buyer = 30% * S_pool | Sub_Brokers = 20% * S_pool<br>
+    [C] Custom Weighted Split: Party_i = S_pool * (Weight_i / 100), where Sum(Weight_i) == 100%
+  </div>
+
+  <h2>4. شروط الاستخدام واتفاقية عدم الإفشاء وحماية حقوق الوساطة (NDA)</h2>
+  <div class="box">
+    <strong>المادة (1) الأهلية والامتثال:</strong> يقر المستخدم بصحة بياناته النظامية (نفاذ، رخصة فال العقارية، السجل التجاري) والالتزام بأنظمة الهيئة العامة للعقار وأنظمة البيع على الخارطة (وافي) في المملكة العربية السعودية.<br>
+    <strong>المادة (2) السرية التامة (NDA):</strong> تُعد جميع الصكوك والمخططات والكروكيات وهويات الأطراف داخل غرف الصفقات وخزينة الملفات معلومات سرية محظور نسخها أو إفشاؤها لأي طرف خارج الغرفة.<br>
+    <strong>المادة (3) حظر التجاوز وحفظ الحق (365 يوماً):</strong> يتعهد كافة الأطراف بعدم تجاوز منصة العالمي للأصول والعقارات VIP أو حرمان الوسطاء المسجلين في سلسلة الأطراف (Chain of Custody) من السعي المستحق لمدة 365 يوماً ميلادياً، وتُعد الموافقة الإلكترونية داخل التطبيق توقيعاً ملزماً.<br>
+    <strong>المادة (4) الملكية الفكرية وإخلاء المسؤولية:</strong> كافة البرمجيات والواجهات والمسميات (بما فيها منظومة صيانة العالمية VIP) مملوكة حصرياً لمنصة العالمي للأصول والعقارات VIP ومحمية بموجب أنظمة الملكية الفكرية السعودية والاتفاقيات الدولية.
+  </div>
+
+  <div class="ftr">
+    جميع الحقوق الفكرية والبرمجية محفوظة © 2026 منصة وتطبيق العالمي للأصول والعقارات VIP — المملكة العربية السعودية
+  </div>
+</div>
+</body>
+</html>

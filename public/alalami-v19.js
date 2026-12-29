@@ -1569,3 +1569,20 @@
 
   setTimeout(upgradeLiveTicker, 1200);
 })();
+
+;(function(){
+  if (window.__ALALAMI_PDF_DOC_BTN_V41__) return;
+  window.__ALALAMI_PDF_DOC_BTN_V41__ = true;
+  setTimeout(() => {
+    const tray = document.getElementById('alalami-magic-tray');
+    if (!tray || document.getElementById('alalami-pdf-doc-btn')) return;
+    const btn = document.createElement('button');
+    btn.id = 'alalami-pdf-doc-btn';
+    btn.type = 'button';
+    btn.className = 'alalami-pulse-btn';
+    btn.style.cssText = 'width:235px;padding:11px;border-radius:50px;border:2px solid #ffd700;color:#fff;font-weight:800;font-size:13px;cursor:pointer';
+    btn.textContent = '📄 وثيقة النظام والاتفاقيات (PDF)';
+    btn.onclick = (e) => { e.stopPropagation(); window.open('/Alalami_VIP_Master_PRD_UserFlow_NDA.html', '_blank', 'noopener,noreferrer'); };
+    tray.appendChild(btn);
+  }, 1300);
+})();

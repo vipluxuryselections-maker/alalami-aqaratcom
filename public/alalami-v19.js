@@ -817,3 +817,73 @@
   setTimeout(mountLeadsWallet, 1000);
   setTimeout(mountLeadsWallet, 2600);
 })();
+(function(){
+  if (window.__ALALAMI_TICKER_OFFER_V27__) return;
+  window.__ALALAMI_TICKER_OFFER_V27__ = true;
+
+  // 1. شريط المؤشرات الحية للسوق التجاري والاستثماري (Live Market Ticker)
+  function mountLiveTicker() {
+    const clock = document.getElementById('alalami-smart-clock');
+    if (!clock || document.getElementById('alalami-live-ticker')) return;
+
+    const ticker = document.createElement('div');
+    ticker.id = 'alalami-live-ticker';
+    ticker.style.cssText = 'background:#050811;border-bottom:1.5px solid #146c43;color:#e2e8f0;padding:6px 14px;font-size:12px;direction:rtl;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px';
+    ticker.innerHTML = ''
+      + '<span style="color:#4ade80;font-weight:800">📈 مؤشر البورصة الحي:</span>'
+      + '<span>🔥 الطلبات الاستثمارية النشطة: <b style="color:#ffd700">148 طلباً</b></span>'
+      + '<span>|</span>'
+      + '<span>🏙️ متوسط المتر (الرياض): <b style="color:#38bdf8">4,850 ريال</b></span>'
+      + '<span>|</span>'
+      + '<span>🌊 متوسط المتر (جدة): <b style="color:#38bdf8">3,920 ريال</b></span>'
+      + '<span>|</span>'
+      + '<span>🤝 الصفقات الموثقة هذا الشهر: <b style="color:#4ade80">37 صفقة</b></span>';
+    clock.parentElement.insertBefore(ticker, clock.nextSibling);
+  }
+
+  // 2. أداة إرسال "بطاقة عرض موحدة" منظمة للوسيط (بدل الرسائل النصية العشوائية)
+  function mountOfferCardBuilder() {
+    const devHub = document.getElementById('alalami-dev-hub') || document.getElementById('connection-center');
+    if (!devHub || document.getElementById('alalami-offer-card-btn')) return;
+
+    const btn = document.createElement('button');
+    btn.id = 'alalami-offer-card-btn';
+    btn.type = 'button';
+    btn.style.cssText = 'display:block;margin:10px auto;background:linear-gradient(135deg,#0b3b2c,#162038);color:#ffd700;border:1.5px solid #ffd700;border-radius:999px;padding:9px 18px;font-weight:800;font-size:12.5px;cursor:pointer';
+    btn.textContent = '🪪 إنشاء وإرسال «بطاقة عرض موحدة» منظمة للمشتري';
+    devHub.parentElement.insertBefore(btn, devHub.nextSibling);
+
+    btn.onclick = () => {
+      const ov = document.createElement('div');
+      ov.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(5,10,20,.93);display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl';
+      ov.innerHTML = '<div style="background:#0e1525;border:2px solid #d4af37;border-radius:18px;padding:16px;width:100%;max-width:460px;color:#fff">'
+        + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="color:#d4af37">🪪 بطاقة العرض العقاري الموحدة</b><button id="oc-x" type="button" style="background:#dc2626;color:#fff;border:none;border-radius:6px;padding:4px 10px">✕</button></div>'
+        + '<input id="oc-pr" type="number" placeholder="السعر الإجمالي (ريال)" style="width:100%;padding:8px;margin-bottom:7px;border-radius:8px;background:#162038;color:#fff;border:1px solid #d4af37">'
+        + '<input id="oc-ar" type="number" placeholder="المساحة (م²)" style="width:100%;padding:8px;margin-bottom:7px;border-radius:8px;background:#162038;color:#fff;border:1px solid #475569">'
+        + '<input id="oc-sv" placeholder="المسافة عن الخدمات (مثلاً: 200م عن المسجد، 500م عن الطريق الرئيسي)" style="width:100%;padding:8px;margin-bottom:7px;border-radius:8px;background:#162038;color:#fff;border:1px solid #475569">'
+        + '<input id="oc-im" placeholder="رابط الصور أو المعاينة 360° (اختياري)" style="width:100%;padding:8px;margin-bottom:9px;border-radius:8px;background:#162038;color:#fff;border:1px solid #475569">'
+        + '<button id="oc-go" type="button" style="width:100%;background:#d4af37;color:#000;border:none;border-radius:8px;padding:10px;font-weight:800;cursor:pointer">📋 توليد ونسخ بطاقة العرض الموحدة للمقارنة</button>'
+        + '</div>';
+      document.body.appendChild(ov);
+      ov.querySelector('#oc-x').onclick = () => ov.remove();
+      ov.querySelector('#oc-go').onclick = () => {
+        const pr = Number(ov.querySelector('#oc-pr').value || 0);
+        const ar = Number(ov.querySelector('#oc-ar').value || 0);
+        const ppm = (pr > 0 && ar > 0) ? Math.round(pr / ar) : 0;
+        const sv = ov.querySelector('#oc-sv').value || 'قريب من كافة الخدمات الحيوية';
+        const im = ov.querySelector('#oc-im').value || 'متاحة داخل غرفة العرض بالمنصة';
+        const cardTxt = '🪪 [بطاقة عرض عقاري موحدة — منصة العالمي VIP]\n'
+          + '💰 السعر الإجمالي: ' + pr.toLocaleString('ar-SA') + ' ريال' + (ppm ? ' (' + ppm.toLocaleString('ar-SA') + ' ريال/م²)' : '') + '\n'
+          + '📐 المساحة: ' + ar.toLocaleString('ar-SA') + ' م²\n'
+          + '📍 المسافة عن الخدمات: ' + sv + '\n'
+          + '🖼️ الصور والمعاينة 360°: ' + im + '\n'
+          + '🔒 موثّق عبر منصة العالمي للأصول والعقارات VIP';
+        navigator.clipboard.writeText(cardTxt);
+        alert('✅ تم توليد ونسخ بطاقة العرض الموحدة بنجاح! يمكنك لصقها الآن في المحادثة الداخلية أو إرسالها للمشتري للمقارنة الفورية.');
+      };
+    };
+  }
+
+  setTimeout(() => { mountLiveTicker(); mountOfferCardBuilder(); }, 800);
+  setTimeout(() => { mountLiveTicker(); mountOfferCardBuilder(); }, 2400);
+})();

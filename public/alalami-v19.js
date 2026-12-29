@@ -251,3 +251,44 @@
     }, 60);
   }, true);
 })();
+(function(){
+  if (window.__ALALAMI_AUTO_BRIDGE_V38__) return;
+  window.__ALALAMI_AUTO_BRIDGE_V38__ = true;
+
+  function checkAndEscalate(assetText, budgetVal) {
+    const isCommercial = /أرض خام|برج|كمباوند|مول|فندق|مستودع|تجاري|استثماري/.test(assetText || '');
+    const numBudget = Number(String(budgetVal || '').replace(/[^\d.]/g, '')) || 0;
+    if (isCommercial || numBudget >= 5000000) {
+      alert('👑 تنبيه التحويل التلقائي (The Bridge):\n«نظرًا لحجم الصفقة وخصوصيتها، سيتم فتح غرفة صفقة مشفرة لحماية أطراف التفاوض.»');
+      const dealRoom = document.getElementById('alalami-deal-room-box');
+      if (dealRoom) dealRoom.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return true;
+    }
+    return false;
+  }
+
+  // مراقبة مدخلات الطلبات والميزانية في الصفحة للتحويل التلقائي الفوري
+  document.addEventListener('change', (e) => {
+    const el = e.target;
+    if (!el || el.closest('#alalami-deal-room-box')) return;
+    const val = (el.value || '').trim();
+    if (!val) return;
+    if (el.tagName === 'SELECT' && /أرض خام|برج|كمباوند|مول|تجاري|استثماري/.test(val)) {
+      checkAndEscalate(val, 0);
+    } else if (/price|budget|سعر|ميزانية|قيمة/i.test((el.id || '') + (el.name || '') + (el.placeholder || ''))) {
+      checkAndEscalate('', val);
+    }
+  }, true);
+
+  // إضافة أداة اختبار التحويل التلقائي داخل جسر الانتقال
+  setTimeout(() => {
+    const dealRoom = document.getElementById('alalami-deal-room-box');
+    if (dealRoom && !document.getElementById('alalami-bridge-badge')) {
+      const badge = document.createElement('div');
+      badge.id = 'alalami-bridge-badge';
+      badge.style.cssText = 'background:rgba(212,175,55,.15);border:1px solid #ffd700;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:12px;color:#fde68a';
+      badge.innerHTML = '🌉 <b>جسر التحويل التلقائي (The Bridge) نشط:</b> أي طلب لعقار تجاري/استثماري (أرض خام، برج، كمباوند، مول) أو تتجاوز ميزانيته <b>5,000,000 ريال</b> يُحوّل تلقائياً إلى هذه الغرفة المشفرة.';
+      dealRoom.prepend(badge);
+    }
+  }, 1100);
+})();

@@ -768,3 +768,19 @@
   setTimeout(mountHowItWorks, 750);
   setTimeout(mountHowItWorks, 2200);
 })();
+(function(){
+  function appendCorePillars() {
+    const howBox = document.getElementById('alalami-how-box');
+    if (!howBox || document.getElementById('alalami-pillars-row')) return;
+    const row = document.createElement('div');
+    row.id = 'alalami-pillars-row';
+    row.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:10px;padding-top:10px;border-top:1px dashed rgba(212,175,55,.45)';
+    row.innerHTML = ''
+      + '<div style="background:rgba(5,8,17,.8);border:1px solid #38bdf8;border-radius:10px;padding:10px"><strong style="color:#38bdf8">🗺️ خريطة الطلبات الجغرافية</strong><div style="font-size:11.5px;color:#cbd5e1;margin-top:3px">تجميع الطلبات جغرافياً لتسهيل وصول الوسيط لعملاء جادين في أحياء محددة (الرياض، جدة، الدمام، ومختلف المدن).</div></div>'
+      + '<div style="background:rgba(5,8,17,.8);border:1px solid #ffd700;border-radius:10px;padding:10px"><strong style="color:#ffd700">📒 الطلب الجاد والدفتر الذكي</strong><div style="font-size:11.5px;color:#cbd5e1;margin-top:3px">أدوات تنظيم للوسطاء لفرز الطلبات الجادة، متابعة الفرص، وتدوين الملاحظات بدل فوضى المتابعة اليدوية.</div></div>'
+      + '<div style="background:rgba(5,8,17,.8);border:1px solid #4ade80;border-radius:10px;padding:10px"><strong style="color:#4ade80">🇸🇦 نطاق تغطية شامل للمملكة</strong><div style="font-size:11.5px;color:#cbd5e1;margin-top:3px">يخدم الطلبات والعروض في جميع المناطق الإدارية الـ 13 ومدن ومحافظات ومراكز المملكة العربية السعودية.</div></div>';
+    howBox.appendChild(row);
+  }
+  setTimeout(appendCorePillars, 900);
+  setTimeout(appendCorePillars, 2500);
+})();

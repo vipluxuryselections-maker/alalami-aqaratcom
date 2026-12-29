@@ -73,3 +73,73 @@
     });
   }, 1500);
 })();
+(function(){
+  if (window.__ALALAMI_ADSENSE_PUBLISHER_V42__) return;
+  window.__ALALAMI_ADSENSE_PUBLISHER_V42__ = true;
+
+  // 1. حقن شفرة Google AdSense تلقائياً عند حفظ معرّف الناشر (ca-pub-...)
+  const savedPubId = localStorage.getItem('alalami_adsense_pub_id');
+  if (savedPubId && /^ca-pub-\d+$/.test(savedPubId)) {
+    const s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://googlesyndication.com' + savedPubId;
+    s.crossOrigin = 'anonymous';
+    document.head.appendChild(s);
+  }
+
+  // 2. إضافة أزرار [إعدادات أرباح AdSense ومعرّفات الناشر] و[وثيقة النظام PDF] في الكرة الزجاجية السحرية
+  setTimeout(() => {
+    const tray = document.getElementById('alalami-magic-tray');
+    if (!tray || document.getElementById('alalami-ads-mgr-btn')) return;
+
+    const btnAds = document.createElement('button');
+    btnAds.id = 'alalami-ads-mgr-btn';
+    btnAds.type = 'button';
+    btnAds.className = 'alalami-pulse-btn';
+    btnAds.style.cssText = 'width:235px;padding:11px;border-radius:50px;border:2px solid #4ade80;color:#fff;font-weight:800;font-size:13px;cursor:pointer';
+    btnAds.textContent = '💰 ربط AdSense ومعرّفات الناشر';
+    btnAds.onclick = (e) => {
+      e.stopPropagation();
+      const curAd = localStorage.getItem('alalami_adsense_pub_id') || '';
+      const newAd = prompt('أدخل معرّف ناشر Google AdSense الخاص بك (مثال: ca-pub-1234567890123456):', curAd);
+      if (newAd !== null) {
+        localStorage.setItem('alalami_adsense_pub_id', newAd.trim());
+        alert('✅ تم حفظ معرّف Google AdSense بنجاح! سيبدأ احتساب أرباح النقرات والظهور فور تفعيل حسابك في AdSense.');
+      }
+      const curAff = localStorage.getItem('alalami_custom_aff_tag') || 'alalami_aqarat';
+      const newAff = prompt('أدخل معرّف الإحالة الموحد الخاص بك (أمازون / نون / عربي أدز / ادميتاد):', curAff);
+      if (newAff !== null && newAff.trim()) {
+        localStorage.setItem('alalami_custom_aff_tag', newAff.trim());
+        alert('✅ تم ربط جميع روابط المتاجر في المنصة بمعرّفك الخاص: ' + newAff.trim());
+      }
+    };
+
+    const btnPdf = document.createElement('button');
+    btnPdf.id = 'alalami-pdf-doc-btn';
+    btnPdf.type = 'button';
+    btnPdf.className = 'alalami-pulse-btn';
+    btnPdf.style.cssText = 'width:235px;padding:11px;border-radius:50px;border:2px solid #ffd700;color:#fff;font-weight:800;font-size:13px;cursor:pointer';
+    btnPdf.textContent = '📄 وثيقة النظام والاتفاقيات (PDF)';
+    btnPdf.onclick = (e) => {
+      e.stopPropagation();
+      window.open('/Alalami_VIP_Master_PRD_UserFlow_NDA.html', '_blank', 'noopener,noreferrer');
+    };
+
+    tray.appendChild(btnAds);
+    tray.appendChild(btnPdf);
+  }, 1300);
+
+  // تحديث الروابط بمعرّف الناشر المخصص إن وُجد
+  setTimeout(() => {
+    const tag = localStorage.getItem('alalami_custom_aff_tag');
+    if (!tag) return;
+    document.querySelectorAll('#aff-all-box a').forEach(a => {
+      try {
+        const u = new URL(a.href);
+        u.searchParams.set('ref', tag);
+        u.searchParams.set('tag', tag);
+        a.href = u.toString();
+      } catch(_) {}
+    });
+  }, 1800);
+})();

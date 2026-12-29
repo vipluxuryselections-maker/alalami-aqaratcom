@@ -746,3 +746,25 @@
   setTimeout(mountPreHandoverHub, 2400);
 })();
 
+(function(){
+  if (window.__ALALAMI_HOW_IT_WORKS_V25__) return;
+  window.__ALALAMI_HOW_IT_WORKS_V25__ = true;
+
+  function mountHowItWorks() {
+    const target = document.getElementById('alalami-roadmap-v23') || document.getElementById('connection-center');
+    if (!target || document.getElementById('alalami-how-box')) return;
+
+    const box = document.createElement('section');
+    box.id = 'alalami-how-box';
+    box.style.cssText = 'background:linear-gradient(135deg,#0b1324,#09261b);border:2px solid #ffd700;border-radius:18px;padding:16px;margin:12px auto;max-width:1100px;color:#fff;direction:rtl;box-shadow:0 10px 26px rgba(0,0,0,.4)';
+    box.innerHTML = '<h2 style="margin:0 0 10px;color:#ffd700;font-size:17px">💡 كيف تعمل منصة العالمي VIP في 3 خطوات بسيطة؟</h2>'
+      + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px">'
+      + '<div style="background:rgba(15,23,42,.85);border:1px solid #d4af37;border-radius:12px;padding:11px"><strong style="color:#ffd700">1️⃣ رفع الطلب بمواصفات واضحة</strong><div style="font-size:12px;color:#e2e8f0;margin-top:4px">يحدد المستخدم نوع الطلب (شراء، بيع، إيجار، استثمار)، نوع العقار (أرض، فيلا، شقة، عمارة)، المدينة، والمساحة والميزانية.</div></div>'
+      + '<div style="background:rgba(15,23,42,.85);border:1px solid #4ade80;border-radius:12px;padding:11px"><strong style="color:#4ade80">2️⃣ مطابقة ذكية مع الوسطاء المرخصين</strong><div style="font-size:12px;color:#e2e8f0;margin-top:4px">يظهر الطلب للوسطاء العقاريين المرخصين (فال) المهتمين بنفس النطاق والمواصفات لتقليل عشوائية البحث.</div></div>'
+      + '<div style="background:rgba(15,23,42,.85);border:1px solid #38bdf8;border-radius:12px;padding:11px"><strong style="color:#38bdf8">3️⃣ تواصل مباشر وموثق</strong><div style="font-size:12px;color:#e2e8f0;margin-top:4px">يتواصل الوسيط مع مقدم الطلب عبر المحادثة الداخلية أو البث الحي أو الاتصال وواتساب (بعد توثيق السعي) لتقديم العروض المناسبة.</div></div>'
+      + '</div>';
+    target.parentElement.insertBefore(box, target);
+  }
+  setTimeout(mountHowItWorks, 750);
+  setTimeout(mountHowItWorks, 2200);
+})();

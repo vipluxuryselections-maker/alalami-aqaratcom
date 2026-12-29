@@ -33,3 +33,25 @@
     topBox.innerHTML = '<svg width="22" height="22" viewBox="0 0 64 64" fill="none"><path d="M10 46L6 20L21 31L32 14L43 31L58 20L54 46H10Z" fill="#FFD700"/><rect x="10" y="48" width="44" height="5" rx="2.5" fill="#FFD700"/></svg>';
   }
 })();
+(function(){
+  const fixAffiliates = () => {
+    document.querySelectorAll('h3, h4, article, .card, div').forEach(card => {
+      if (card.children.length > 5) return;
+      const txt = (card.innerText || '').trim();
+      if (txt.includes('مخازن') && txt.length < 180) {
+        card.setAttribute('translate', 'no');
+        card.classList.add('notranslate');
+        card.innerHTML = '<h3>نون • شي إن • الجمعة البيضاء</h3><p>بوابات التسويق بالعمولة والعروض الكبرى (Noon, SHEIN, White Friday) — روّج واربح عمولتك.</p><a href="https://noon.com" target="_blank" rel="noopener noreferrer">زيارة نون</a> &nbsp;|&nbsp; <a href="https://shein.com" target="_blank" rel="noopener noreferrer">زيارة شي إن</a> &nbsp;|&nbsp; <a href="https://amazon.sa" target="_blank" rel="noopener noreferrer">الجمعة البيضاء</a>';
+      }
+    });
+    document.querySelectorAll('h3, h4, a, button, strong').forEach(el => {
+      const t = (el.textContent || '').trim();
+      if (/^(زد|سلة|نون|شي إن|الجمعة البيضاء|أمازون السعودية|زيارة زد|زيارة سلة|زيارة نون|زيارة شي إن)$/.test(t)) {
+        el.setAttribute('translate', 'no');
+        el.classList.add('notranslate');
+      }
+    });
+  };
+  setTimeout(fixAffiliates, 600);
+  setTimeout(fixAffiliates, 2000);
+})();

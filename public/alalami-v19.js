@@ -120,3 +120,66 @@
   setTimeout(mountClickProfitTracker, 1300);
   setTimeout(mountClickProfitTracker, 3100);
 })();
+
+;(function(){
+  if (window.__ALALAMI_COMPACT_NAV__) return;
+  window.__ALALAMI_COMPACT_NAV__ = true;
+
+  // 1. شريط تنقل سفلي ثابت من 5 أزرار رئيسية فقط لتسهيل الوصول السريع
+  const nav = document.createElement('div');
+  nav.id = 'alalami-bottom-nav';
+  nav.style.cssText = 'position:fixed;bottom:0;right:0;left:76px;z-index:2147483640;background:rgba(9,13,22,.96);backdrop-filter:blur(10px);border-top:1.5px solid #d4af37;display:flex;justify-content:space-around;align-items:center;padding:6px 4px;direction:rtl';
+  const tabs = [
+    { ic:'🏛️', lb:'السوق', q:'بورصة تجارة الأصول' },
+    { ic:'➕', lb:'أضف', q:'إضافة عقار أو أصل' },
+    { ic:'📒', lb:'الدفتر', q:'إدارة المكتب والدفتر' },
+    { ic:'🛍️', lb:'العمولة', q:'التسويق بالعمولة' },
+    { ic:'👤', lb:'حسابي', q:'حسابي | My account' }
+  ];
+  tabs.forEach(t => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.style.cssText = 'background:transparent;border:none;color:#e2e8f0;display:flex;flex-direction:column;align-items:center;font-size:11px;font-weight:700;cursor:pointer;padding:2px 6px';
+    b.innerHTML = '<span style="font-size:16px">' + t.ic + '</span><span>' + t.lb + '</span>';
+    b.onclick = () => {
+      const target = Array.from(document.querySelectorAll('h1,h2,h3')).find(el => (el.textContent || '').includes(t.q));
+      if (target) {
+        const sec = target.closest('section, .card, div[id]') || target;
+        if (sec.dataset.collapsed === '1') target.click();
+        target.scrollIntoView({ behavior:'smooth', block:'start' });
+      }
+    };
+    nav.appendChild(b);
+  });
+  document.body.appendChild(nav);
+  document.body.style.paddingBottom = '64px';
+
+  // 2. طيّ ذكي للأقسام الثانوية الطويلة لتقليل التمرير بنسبة 70%
+  setTimeout(() => {
+    document.querySelectorAll('section').forEach((sec, idx) => {
+      if (idx < 2 || sec.offsetHeight < 420) return;
+      const heading = sec.querySelector('h2, h3');
+      if (!heading || heading.dataset.foldReady) return;
+      heading.dataset.foldReady = '1';
+      heading.style.cursor = 'pointer';
+      heading.style.display = 'flex';
+      heading.style.justifyContent = 'space-between';
+      heading.style.alignItems = 'center';
+      const badge = document.createElement('span');
+      badge.style.cssText = 'font-size:11px;background:#162038;color:#ffd700;border:1px solid #d4af37;border-radius:999px;padding:3px 10px';
+      badge.textContent = '▼ اضغط للفتح';
+      heading.appendChild(badge);
+
+      const children = Array.from(sec.children).filter(c => c !== heading);
+      children.forEach(c => { c.style.display = 'none'; });
+      sec.dataset.collapsed = '1';
+
+      heading.onclick = () => {
+        const isClosed = sec.dataset.collapsed === '1';
+        children.forEach(c => { c.style.display = isClosed ? '' : 'none'; });
+        sec.dataset.collapsed = isClosed ? '0' : '1';
+        badge.textContent = isClosed ? '▲ طيّ القسم' : '▼ اضغط للفتح';
+      };
+    });
+  }, 1500);
+})();

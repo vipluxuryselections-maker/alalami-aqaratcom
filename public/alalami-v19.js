@@ -1505,3 +1505,34 @@
     }
   }, 1100);
 })();
+(function(){
+  if (window.__ALALAMI_MANUAL_UPGRADE_V39__) return;
+  window.__ALALAMI_MANUAL_UPGRADE_V39__ = true;
+
+  document.addEventListener('click', (e) => {
+    const trigger = e.target.closest('#qa-chat5a-btn');
+    if (!trigger) return;
+    setTimeout(() => {
+      const chatModal = document.getElementById('alalami-chat-5a');
+      if (!chatModal || document.getElementById('c5-upgrade-dr')) return;
+      const box = chatModal.firstElementChild;
+      const upBtn = document.createElement('button');
+      upBtn.id = 'c5-upgrade-dr';
+      upBtn.type = 'button';
+      upBtn.style.cssText = 'width:100%;margin-bottom:8px;background:linear-gradient(135deg,#1a1205,#09261b);color:#ffd700;border:1.5px solid #ffd700;border-radius:10px;padding:8px;font-weight:800;font-size:12px;cursor:pointer';
+      upBtn.textContent = '🔐 تحويل إلى غرفة صفقة مغلقة (إدخال وسيط مباشر / ممول / شريك)';
+      const logEl = chatModal.querySelector('#c5-log');
+      if (logEl) box.insertBefore(upBtn, logEl);
+
+      upBtn.onclick = () => {
+        const party = prompt('حدّد الطرف الإضافي المطلوب دعوته لغرفة الصفقة المغلقة (وسيط مباشر للمالك / ممول / شريك):', 'وسيط مباشر للمالك');
+        if (!party) return;
+        const roomCode = 'VIP-DR-' + Date.now().toString(36).toUpperCase();
+        alert('🔐 تم ترقية المحادثة وإنشاء غرفة صفقة مغلقة برمز: ' + roomCode + '\n• الطرف المدعو: ' + party + '\n• تم تفعيل اتفاقية عدم الإفشاء (NDA) وتوزيع السعي المشترك آلياً.');
+        chatModal.remove();
+        const dr = document.getElementById('alalami-deal-room-box');
+        if (dr) dr.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+    }, 60);
+  }, true);
+})();

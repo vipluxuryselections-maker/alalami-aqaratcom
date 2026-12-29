@@ -15,3 +15,21 @@
     tick(); setInterval(tick, 1000);
   } catch(_) {}
 })();
+(function(){
+  // 1. حماية كلمة "زد" وأسماء المتاجر من الترجمة الخاطئة
+  document.querySelectorAll('h3, h4, a, button, strong').forEach(el => {
+    const t = (el.textContent || '').trim();
+    if (/^(زد|سلة|مخازن|أمازون السعودية|زيارة زد|زيارة سلة)$/.test(t)) {
+      el.setAttribute('translate', 'no');
+      el.classList.add('notranslate');
+    }
+  });
+
+  // 2. استبدال أيقونة المنزل الصغيرة في الهيدر بشعار التاج الذهبي VIP
+  const topBox = Array.from(document.querySelectorAll('header div, .brand-icon, .logo-box, div')).find(d => d.textContent && d.textContent.trim() === '🏠');
+  if (topBox) {
+    topBox.style.background = 'radial-gradient(circle,#1e6b4b,#09261b)';
+    topBox.style.border = '2px solid #ffd700';
+    topBox.innerHTML = '<svg width="22" height="22" viewBox="0 0 64 64" fill="none"><path d="M10 46L6 20L21 31L32 14L43 31L58 20L54 46H10Z" fill="#FFD700"/><rect x="10" y="48" width="44" height="5" rx="2.5" fill="#FFD700"/></svg>';
+  }
+})();

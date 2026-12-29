@@ -1044,3 +1044,64 @@
   setTimeout(mountNdaAndSmartSplit, 1100);
   setTimeout(mountNdaAndSmartSplit, 2800);
 })();
+(function(){
+  if (window.__ALALAMI_FLOORPLAN_BOOKING_V30__) return;
+  window.__ALALAMI_FLOORPLAN_BOOKING_V30__ = true;
+
+  function mountInteractiveFloorplan() {
+    const devHub = document.getElementById('alalami-dev-hub');
+    if (!devHub || document.getElementById('alalami-floorplan-box')) return;
+
+    const units = [
+      { id: 'A-101', bld: 'مبنى A', flr: 'الدور 1', area: 145, face: 'شمالية شرقية', price: 780000, status: 'available' },
+      { id: 'A-204', bld: 'مبنى A', flr: 'الدور 2', area: 180, face: 'واجهة بحرية / حديقة', price: 960000, status: 'available' },
+      { id: 'B-302', bld: 'مبنى B', flr: 'الدور 3', area: 210, face: 'جنوبية غربية', price: 1150000, status: 'reserved' },
+      { id: 'B-401', bld: 'مبنى B', flr: 'الدور 4 (بنتهاوس)', area: 310, face: 'بانوراما 360°', price: 1790000, status: 'available' },
+      { id: 'C-102', bld: 'مبنى C', flr: 'الدور 1', area: 160, face: 'شرقية', price: 850000, status: 'sold' },
+      { id: 'C-205', bld: 'مبنى C', flr: 'الدور 2', area: 195, face: 'شمالية', price: 1040000, status: 'available' }
+    ];
+
+    const box = document.createElement('div');
+    box.id = 'alalami-floorplan-box';
+    box.style.cssText = 'margin-top:12px;padding-top:12px;border-top:1px solid rgba(212,175,55,.4)';
+    box.innerHTML = '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><strong style="color:#ffd700;font-size:13.5px">🏢 المخطط التفاعلي الحي للمشروع (Masterplan — اختر المبنى والطابق والوحدة):</strong><div style="font-size:11.5px;display:flex;gap:10px"><span style="color:#4ade80">🟢 متاحة</span><span style="color:#ffd700">🟡 محجوزة</span><span style="color:#f87171">🔴 مباعة</span></div></div><div id="fp-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px"></div>';
+    devHub.appendChild(box);
+
+    const grid = box.querySelector('#fp-grid');
+    function renderUnits() {
+      grid.innerHTML = '';
+      units.forEach(u => {
+        const isAv = u.status === 'available';
+        const isRs = u.status === 'reserved';
+        const badge = isAv ? '🟢 متاحة للحجز' : isRs ? '🟡 محجوزة ومجمدة' : '🔴 مباعة';
+        const border = isAv ? '#4ade80' : isRs ? '#ffd700' : '#ef4444';
+        const card = document.createElement('div');
+        card.style.cssText = 'background:#050811;border:1.5px solid ' + border + ';border-radius:12px;padding:10px;font-size:12px;opacity:' + (u.status === 'sold' ? '0.65' : '1');
+        card.innerHTML = '<div style="display:flex;justify-content:space-between;font-weight:800"><span style="color:#fff">وحدة ' + u.id + '</span><span>' + badge + '</span></div>'
+          + '<div style="color:#cbd5e1;margin:4px 0">' + u.bld + ' • ' + u.flr + ' • ' + u.area + ' م²</div>'
+          + '<div style="color:#94a3b8;font-size:11px">الواجهة: ' + u.face + '</div>'
+          + '<div style="color:#ffd700;font-weight:800;margin:5px 0">السعر: ' + u.price.toLocaleString('ar-SA') + ' ريال</div>';
+        if (isAv) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.style.cssText = 'width:100%;background:linear-gradient(135deg,#146c43,#0b3b2c);color:#ffd700;border:1px solid #ffd700;border-radius:8px;padding:6px;font-weight:800;font-size:11.5px;cursor:pointer';
+          b.textContent = '💳 حجز وتجميد الوحدة (عربون 5,000 ريال)';
+          b.onclick = () => {
+            const client = prompt('أدخل الاسم الكامل للمشتري لإصدار عقد الحجز المبدئي وتجميد الوحدة ' + u.id + ':');
+            if (!client) return;
+            u.status = 'reserved';
+            renderUnits();
+            const contractId = 'CNT-' + Date.now().toString(36).toUpperCase();
+            alert('🎉 تم تجميد الوحدة (' + u.id + ') لصالح (' + client + ') وإصدار عقد الحجز المبدئي رقم: ' + contractId + '\n• قيمة عربون الجدية: 5,000 ريال (عبر Tap Payments / التحويل البنكي)\n• تم حفظ أسبقية الحق لمدة 365 يوماً.');
+          };
+          card.appendChild(b);
+        }
+        grid.appendChild(card);
+      });
+    }
+    renderUnits();
+  }
+
+  setTimeout(mountInteractiveFloorplan, 1000);
+  setTimeout(mountInteractiveFloorplan, 2700);
+})();

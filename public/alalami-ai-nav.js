@@ -133,3 +133,17 @@
     if (tab) tab.click();
   }, true);
 })();
+(function(){
+  if (window.__ALALAMI_FIX_PAGER_V54__) return; window.__ALALAMI_FIX_PAGER_V54__ = true;
+  setTimeout(() => {
+    const sp = Array.from(document.querySelectorAll('span')).find(s => (s.textContent || '').includes('صفحة 1 من 6'));
+    if (sp && sp.parentElement) sp.parentElement.style.display = 'none';
+  }, 500);
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('#ai-magic-dock button[data-go]');
+    if (!b) return;
+    const map = { '1': 'السوق', '2': 'إضافة إعلان', '3': 'الرئيسية', '4': 'التسويق بالعمولة' };
+    const t = Array.from(document.querySelectorAll('button,a')).find(el => !el.closest('#ai-magic-dock') && (el.textContent||'').trim() === map[b.dataset.go]);
+    if (t) t.click();
+  }, true);
+})();

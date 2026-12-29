@@ -344,3 +344,64 @@
     };
   }, 1200);
 })();
+(function(){
+  if (window.__ALALAMI_MORTGAGE_COMP_V74__) return; window.__ALALAMI_MORTGAGE_COMP_V74__ = true;
+  setTimeout(() => {
+    const row = document.getElementById('uh-extra-row');
+    if (!row || document.getElementById('uh-mort-btn')) return;
+
+    const btn = document.createElement('button');
+    btn.id = 'uh-mort-btn'; btn.type = 'button';
+    btn.style.cssText = 'flex:1;background:linear-gradient(135deg,#065f46,#047857);color:#fff;border:1.5px solid #6ee7b7;border-radius:10px;padding:10px;font-weight:800;font-size:13px;cursor:pointer';
+    btn.textContent = '🏦 حاسبة التمويل العقاري السعودي ومقارنة العروض';
+    row.appendChild(btn);
+
+    btn.onclick = () => {
+      if (document.getElementById('alalami-mort-modal')) return;
+      const ov = document.createElement('div');
+      ov.id = 'alalami-mort-modal';
+      ov.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(5,10,20,.95);display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl';
+      ov.innerHTML = '<div style="background:linear-gradient(145deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:20px;padding:18px;width:100%;max-width:520px;color:#fff;box-shadow:0 20px 50px rgba(0,0,0,.8)">'
+        + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h3 style="margin:0;color:#ffd700">🏦 حاسبة التمويل العقاري السعودي (المسكن الأول / الاستثماري)</h3><button id="mt-x" type="button" style="background:#dc2626;color:#fff;border:none;border-radius:8px;padding:4px 10px;cursor:pointer">✕</button></div>'
+        + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">'
+        + '<div><label style="font-size:12px;color:#cbd5e1">سعر العقار (ريال):</label><input id="mt-p" type="number" value="1400000" style="width:100%;padding:8px;margin-top:4px;border-radius:8px;background:#162038;color:#fff;border:1px solid #ffd700"></div>'
+        + '<div><label style="font-size:12px;color:#cbd5e1">نوع التملك:</label><select id="mt-t" style="width:100%;padding:8px;margin-top:4px;border-radius:8px;background:#162038;color:#fff;border:1px solid #4ade80"><option value="10">المسكن الأول (دفعة 10%)</option><option value="30">مسكن ثانٍ / استثماري (دفعة 30%)</option></select></div>'
+        + '<div><label style="font-size:12px;color:#cbd5e1">مدة التمويل (سنوات):</label><input id="mt-y" type="number" value="20" style="width:100%;padding:8px;margin-top:4px;border-radius:8px;background:#162038;color:#fff;border:1px solid #38bdf8"></div>'
+        + '<div><label style="font-size:12px;color:#cbd5e1">نسبة الهامش السنوي (%):</label><input id="mt-r" type="number" step="0.1" value="3.9" style="width:100%;padding:8px;margin-top:4px;border-radius:8px;background:#162038;color:#fff;border:1px solid #38bdf8"></div>'
+        + '</div>'
+        + '<div id="mt-res" style="background:#050811;border:1.5px solid #4ade80;border-radius:12px;padding:12px;font-size:13px;line-height:1.8;margin-bottom:10px"></div>'
+        + '<button id="mt-cmp" type="button" style="width:100%;background:#0284c7;color:#fff;border:none;border-radius:10px;padding:10px;font-weight:800;cursor:pointer">⚖️ مقارنة سريعة بين عقارين (سعر المتر والقيمة)</button>'
+        + '</div>';
+      document.body.appendChild(ov);
+
+      const calc = () => {
+        const p = Number(ov.querySelector('#mt-p').value || 0);
+        const dpPct = Number(ov.querySelector('#mt-t').value || 10);
+        const yrs = Math.max(1, Number(ov.querySelector('#mt-y').value || 20));
+        const rate = Number(ov.querySelector('#mt-r').value || 3.9) / 100;
+        const down = Math.round(p * (dpPct / 100));
+        const loan = Math.max(0, p - down);
+        const monthly = Math.round((loan * (1 + rate * yrs)) / (yrs * 12));
+        const minSalary = Math.round(monthly / 0.55);
+        ov.querySelector('#mt-res').innerHTML = ''
+          + '<div>💰 <b>الدفعة الأولى (' + dpPct + '%):</b> <b style="color:#ffd700">' + down.toLocaleString('ar-SA') + ' ريال</b></div>'
+          + '<div>🏛️ <b>مبلغ التمويل البنكي:</b> <b>' + loan.toLocaleString('ar-SA') + ' ريال</b></div>'
+          + '<div>📅 <b>القسط الشهري التقديري:</b> <b style="color:#4ade80">' + monthly.toLocaleString('ar-SA') + ' ريال</b> &nbsp;|&nbsp; 👔 <b>الراتب المناسب التقديري:</b> <b style="color:#38bdf8">' + minSalary.toLocaleString('ar-SA') + ' ريال</b></div>';
+      };
+
+      ov.querySelector('#mt-x').onclick = () => ov.remove();
+      ov.querySelectorAll('input, select').forEach(el => { el.oninput = calc; el.onchange = calc; });
+      calc();
+      ov.querySelector('#mt-cmp').onclick = () => {
+        const p1 = Number(prompt('سعر العقار الأول (ريال):', '1400000') || 0);
+        const a1 = Number(prompt('مساحة العقار الأول (م²):', '320') || 1);
+        const p2 = Number(prompt('سعر العقار الثاني (ريال):', '1650000') || 0);
+        const a2 = Number(prompt('مساحة العقار الثاني (م²):', '410') || 1);
+        const m1 = Math.round(p1 / Math.max(1, a1));
+        const m2 = Math.round(p2 / Math.max(1, a2));
+        const best = m1 < m2 ? 'العقار الأول أقل سعراً للمتر المربع!' : 'العقار الثاني أفضل قيمة للمتر المربع!';
+        alert('⚖️ نتيجة المقارنة الذكية:\n• العقار الأول: ' + m1.toLocaleString('ar-SA') + ' ريال/م²\n• العقار الثاني: ' + m2.toLocaleString('ar-SA') + ' ريال/م²\n🏆 الخلاصة: ' + best);
+      };
+    };
+  }, 1300);
+})();

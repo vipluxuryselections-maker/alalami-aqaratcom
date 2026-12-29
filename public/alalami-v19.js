@@ -704,3 +704,44 @@
   setTimeout(appendStage8, 900);
   setTimeout(appendStage8, 2500);
 })();
+(function(){
+  if (window.__ALALAMI_PREHANDOVER_V24__) return;
+  window.__ALALAMI_PREHANDOVER_V24__ = true;
+
+  function mountPreHandoverHub() {
+    const roadmap = document.getElementById('alalami-roadmap-v23') || document.getElementById('connection-center');
+    if (!roadmap || document.getElementById('alalami-dev-hub')) return;
+
+    const hub = document.createElement('section');
+    hub.id = 'alalami-dev-hub';
+    hub.style.cssText = 'background:linear-gradient(135deg,#08101e,#112240);border:2px solid #d4af37;border-radius:20px;padding:18px;margin:14px auto;max-width:1100px;color:#fff;direction:rtl;box-shadow:0 12px 30px rgba(0,0,0,.45)';
+    hub.innerHTML = ''
+      + '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid rgba(212,175,55,.35);padding-bottom:10px;margin-bottom:12px">'
+      + '<div><h2 style="margin:0;color:#ffd700;font-size:17.5px">🏗️ مسار الشراء والتطوير (ما قبل التسليم) ولوحة متابعة البناء والدفعات</h2><p style="margin:4px 0 0;color:#cbd5e1;font-size:12px">استكشاف المشاريع والمخططات • الحجز الرقمي المباشر • مراقبة نسبة الإنجاز والدفعات والعقود في مكان واحد</p></div>'
+      + '<button id="dev-book-btn" type="button" style="background:linear-gradient(135deg,#146c43,#0b3b2c);color:#ffd700;border:1.5px solid #ffd700;border-radius:999px;padding:9px 16px;font-weight:800;font-size:12.5px;cursor:pointer">📝 حجز وحدة رقمياً الآن</button>'
+      + '</div>'
+      + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:12px">'
+      + '<div style="background:rgba(15,23,42,.85);border:1px solid #38bdf8;border-radius:12px;padding:12px"><strong style="color:#38bdf8">📐 1. استكشاف المشاريع والمخططات</strong><div style="font-size:12px;color:#e2e8f0;margin-top:4px">استعراض المشاريع السكنية والتجارية، المخططات الهندسية، المساحات، الأسعار، والمزايا التنافسية لكل وحدة.</div></div>'
+      + '<div style="background:rgba(15,23,42,.85);border:1px solid #ffd700;border-radius:12px;padding:12px"><strong style="color:#ffd700">⚡ 2. الحجز الرقمي المباشر</strong><div style="font-size:12px;color:#e2e8f0;margin-top:4px">تسجيل الاهتمام وحجز الوحدة إلكترونياً بخطوات مبسطة دون الحاجة لزيارة مكاتب المبيعات مع حفظ الحق 365 يوماً.</div></div>'
+      + '<div style="background:rgba(15,23,42,.85);border:1px solid #4ade80;border-radius:12px;padding:12px"><strong style="color:#4ade80">📊 3. متابعة البناء والدفعات والعقود</strong><div style="font-size:12px;color:#e2e8f0;margin-top:4px">مراقبة نسبة إنجاز المشروع الميدانية، جدول الدفعات المالية وحالة السداد، وحفظ جميع العقود والمستندات.</div></div>'
+      + '</div>'
+      + '<div style="background:#050811;border:1px solid #334155;border-radius:12px;padding:12px;font-size:12.5px">'
+      + '<div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>🏗️ مؤشر إنجاز المشروع النموذجي (وافي / البيع على الخارطة):</span><strong style="color:#4ade80">78% مكتمل</strong></div>'
+      + '<div style="background:#1e293b;border-radius:999px;height:10px;overflow:hidden;margin-bottom:8px"><div style="background:linear-gradient(90deg,#146c43,#4ade80);width:78%;height:100%"></div></div>'
+      + '<div style="display:flex;flex-wrap:wrap;gap:12px;color:#cbd5e1;font-size:12px"><span>✅ الدفعة 1 (العربون): <b style="color:#4ade80">مسددة</b></span><span>✅ الدفعة 2 (العظم): <b style="color:#4ade80">مسددة</b></span><span>⏳ الدفعة 3 (التشطيبات): <b style="color:#ffd700">قادمة</b></span><span>📁 خزنة العقود والصكوك: <b style="color:#38bdf8">موثقة رقمياً</b></span></div>'
+      + '</div>';
+
+    roadmap.parentElement.insertBefore(hub, roadmap.nextSibling);
+
+    hub.querySelector('#dev-book-btn').onclick = () => {
+      const unit = prompt('أدخل اسم المشروع أو رقم الوحدة المطلوب حجزها رقمياً:');
+      if (!unit) return;
+      const buyer = prompt('أدخل اسم المشتري أو المستثمر (سيتم حجب رقم الجوال تلقائياً حتى التوثيق):') || 'عميل VIP';
+      const refId = 'BK-' + Date.now().toString(36).toUpperCase();
+      alert('✅ تم تسجيل طلب الحجز الرقمي بنجاح!\n• رقم الحجز المرجعي: ' + refId + '\n• الوحدة/المشروع: ' + unit + '\n• العميل: ' + buyer + '\n• حالة الحجز: محجوز مبدئياً مع حفظ الأسبقية 365 يوماً.');
+    };
+  }
+
+  setTimeout(mountPreHandoverHub, 850);
+  setTimeout(mountPreHandoverHub, 2400);
+})();

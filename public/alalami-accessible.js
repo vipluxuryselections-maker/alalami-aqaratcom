@@ -640,3 +640,36 @@
     };
   }, 1800);
 })();
+(function(){
+  if (window.__ALALAMI_RIGHTS_VAULT_V79__) return; window.__ALALAMI_RIGHTS_VAULT_V79__ = true;
+  setTimeout(() => {
+    const row = document.getElementById('uh-extra-row');
+    if (!row || document.getElementById('uh-rights-btn')) return;
+
+    const btn = document.createElement('button');
+    btn.id = 'uh-rights-btn'; btn.type = 'button';
+    btn.style.cssText = 'background:linear-gradient(135deg,#14532d,#064e3b);color:#ffd700;border:2px solid #ffd700;border-radius:10px;padding:10px;font-weight:800;font-size:13px;cursor:pointer';
+    btn.textContent = '🛡️ حاسبة حفظ حق المنصة وتوزيع السعي VIP';
+    row.appendChild(btn);
+
+    btn.onclick = () => {
+      const val = Number(prompt('أدخل قيمة الصفقة أو الأصل (ريال سعودي):', '4000000') || 0);
+      if (!val) return;
+      const rate = Number(prompt('نسبة السعي الإجمالية (1% إطلاق | 2.5% نظامي | 5% بيع آجل):', '2.5') || 2.5);
+      const platPct = Number(prompt('نسبة حق المنصة المحفوظة من السعي (%):', '20') || 20);
+      const totalSaei = Math.round(val * (rate / 100));
+      const platShare = Math.round(totalSaei * (platPct / 100));
+      const brokersNet = totalSaei - platShare;
+      const ref = 'VIP-RIGHT-' + Date.now().toString(36).toUpperCase();
+      const report = '🛡️ [وثيقة حفظ حق المنصة وتوزيع السعي — منصة العالمي VIP]\n'
+        + '• رقم التوثيق: ' + ref + '\n'
+        + '• قيمة الصفقة: ' + val.toLocaleString('ar-SA') + ' ريال سعودي\n'
+        + '• إجمالي السعي (' + rate + '%): ' + totalSaei.toLocaleString('ar-SA') + ' ريال\n'
+        + '• 🏛️ حق المنصة المحفوظ أولاً (' + platPct + '%): ' + platShare.toLocaleString('ar-SA') + ' ريال\n'
+        + '• 🤝 صافي الوعاء الموزع على الوسطاء: ' + brokersNet.toLocaleString('ar-SA') + ' ريال\n'
+        + '⚖️ محمي بقاعدة عدم التجاوز وحفظ الأسبقية لمدة 365 يوماً.';
+      navigator.clipboard.writeText(report);
+      alert(report + '\n\n✅ تم نسخ وثيقة حفظ الحق إلى الحافظة لمشاركتها واعتمادها!');
+    };
+  }, 2000);
+})();

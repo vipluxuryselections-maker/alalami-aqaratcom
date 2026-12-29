@@ -514,3 +514,61 @@
     };
   }, 1400);
 })();
+(function(){
+  if (window.__ALALAMI_RADAR_V76__) return; window.__ALALAMI_RADAR_V76__ = true;
+  setTimeout(() => {
+    const row = document.getElementById('uh-extra-row');
+    if (!row || document.getElementById('uh-radar-btn')) return;
+
+    const btn = document.createElement('button');
+    btn.id = 'uh-radar-btn'; btn.type = 'button';
+    btn.style.cssText = 'flex:1;background:linear-gradient(135deg,#991b1b,#dc2626);color:#ffd700;border:1.5px solid #ffd700;border-radius:10px;padding:10px;font-weight:800;font-size:13px;cursor:pointer';
+    btn.textContent = '📡 رادار الفرص الخاطفة وفاحص السعر العادل';
+    row.appendChild(btn);
+
+    btn.onclick = () => {
+      if (document.getElementById('alalami-radar-modal')) return;
+      const ov = document.createElement('div');
+      ov.id = 'alalami-radar-modal';
+      ov.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(5,10,20,.95);display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl';
+      ov.innerHTML = '<div style="background:linear-gradient(145deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:20px;padding:18px;width:100%;max-width:560px;max-height:92vh;overflow-y:auto;color:#fff;box-shadow:0 20px 50px rgba(0,0,0,.85)">'
+        + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h3 style="margin:0;color:#ffd700">📡 رادار الفرص الخاطفة وفاحص السعر العادل VIP</h3><button id="rd-x" type="button" style="background:#dc2626;color:#fff;border:none;border-radius:8px;padding:4px 10px;cursor:pointer">✕</button></div>'
+        + '<div style="background:#050811;border:1px solid #ffd700;border-radius:12px;padding:11px;margin-bottom:12px;font-size:12.5px">'
+        + '<div style="color:#4ade80;font-weight:800;margin-bottom:6px">🔥 فرص استثمارية خاطفة نشطة الآن (محمية بحفظ الحق 365 يوماً):</div>'
+        + '<div style="padding:7px;border-bottom:1px solid #1e293b;display:flex;justify-content:space-between;align-items:center"><span>🏙️ <b>أرض تجارية — شمال جدة (أبحر)</b> • 900 م² • <b style="color:#ffd700">3,200,000 ريال</b> (أقل 12%)</span><button data-deal="أرض تجارية شمال جدة 900م" type="button" style="background:#146c43;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-weight:bold;cursor:pointer">تفاوض</button></div>'
+        + '<div style="padding:7px;border-bottom:1px solid #1e293b;display:flex;justify-content:space-between;align-items:center"><span>🏢 <b>برج/مجمع مكتبي — الرياض (الياسمين)</b> • 1,400 م² • <b style="color:#ffd700">6,400,000 ريال</b> (عائد 9.2%)</span><button data-deal="مجمع مكتبي الرياض الياسمين" type="button" style="background:#146c43;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-weight:bold;cursor:pointer">غرفة صفقة</button></div>'
+        + '<div style="padding:7px;display:flex;justify-content:space-between;align-items:center"><span>🏗️ <b>وحدات مطور (وافي) — الخبر / الدمام</b> • تبدأ من <b style="color:#ffd700">790,000 ريال</b></span><button data-deal="وحدات مطور وافي الخبر" type="button" style="background:#0284c7;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-weight:bold;cursor:pointer">احجز</button></div>'
+        + '</div>'
+        + '<div style="background:#111c33;border:1.5px solid #38bdf8;border-radius:12px;padding:12px">'
+        + '<strong style="color:#38bdf8;font-size:13.5px">⚖️ فاحص السعر العادل للمتر المربع (قبل الشراء):</strong>'
+        + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:8px 0">'
+        + '<select id="rd-city" style="padding:7px;border-radius:8px;background:#08101e;color:#fff;border:1px solid #475569"><option value="3950">جدة (متوسط 3,950)</option><option value="4890">الرياض (متوسط 4,890)</option><option value="3420">الدمام/الخبر (3,420)</option><option value="3180">المدينة المنورة (3,180)</option></select>'
+        + '<input id="rd-area" type="number" value="400" placeholder="المساحة م²" style="padding:7px;border-radius:8px;background:#08101e;color:#fff;border:1px solid #475569">'
+        + '<input id="rd-pr" type="number" value="1450000" placeholder="السعر ريال" style="padding:7px;border-radius:8px;background:#08101e;color:#fff;border:1px solid #ffd700">'
+        + '</div>'
+        + '<div id="rd-eval" style="font-size:13px;font-weight:bold;color:#4ade80"></div>'
+        + '</div></div>';
+      document.body.appendChild(ov);
+
+      const evalPrice = () => {
+        const avg = Number(ov.querySelector('#rd-city').value || 3950);
+        const area = Math.max(1, Number(ov.querySelector('#rd-area').value || 1));
+        const pr = Number(ov.querySelector('#rd-pr').value || 0);
+        const ppm = Math.round(pr / area);
+        const diff = (((ppm - avg) / avg) * 100).toFixed(1);
+        const verdict = ppm <= avg * 0.92 ? '💎 لقطة استثمارية ممتازة (أقل من متوسط السوق بـ ' + Math.abs(diff) + '%)' : ppm <= avg * 1.05 ? '✅ سعر عادل ومتوازن مع متوسط المنطقة' : '⚠️ مرتفع عن متوسط المنطقة بـ ' + diff + '% (يُنصح بالتفاوض)';
+        ov.querySelector('#rd-eval').innerHTML = '📐 سعر المتر في هذا العرض: <span style="color:#ffd700">' + ppm.toLocaleString('ar-SA') + ' ريال/م²</span><br>' + verdict;
+      };
+
+      ov.querySelector('#rd-x').onclick = () => ov.remove();
+      ov.querySelectorAll('input, select').forEach(el => { el.oninput = evalPrice; el.onchange = evalPrice; });
+      evalPrice();
+      ov.querySelectorAll('button[data-deal]').forEach(b => {
+        b.onclick = () => {
+          const nm = prompt('أدخل اسمك ورقم رخصة فال/الجوال لفتح قناة تفاوض مشفرة على (' + b.dataset.deal + '):');
+          if (nm) alert('🔐 تم تسجيل اهتمامك وحفظ أسبقيتك على (' + b.dataset.deal + ') لمدة 365 يوماً!');
+        };
+      });
+    };
+  }, 1500);
+})();

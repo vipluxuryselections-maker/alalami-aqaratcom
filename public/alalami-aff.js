@@ -337,3 +337,50 @@
   setTimeout(mountPaymentAndIbanHub, 1000);
   setTimeout(mountPaymentAndIbanHub, 2700);
 })();
+(function(){
+  if (window.__ALALAMI_RECEIPT_SENDER_V44__) return;
+  window.__ALALAMI_RECEIPT_SENDER_V44__ = true;
+
+  setTimeout(async () => {
+    const card = document.getElementById('alalami-pay-iban-card');
+    if (!card) return;
+
+    // 1. جلب بيانات الآيبان الرسمية من الخادم إن كانت مضافة في Render
+    try {
+      const r = await fetch('/api/platform/info');
+      const info = await r.json();
+      if (info && info.iban && /^SA\d{22}$/i.test(info.iban.replace(/\s+/g, ''))) {
+        card.querySelector('#bk-name').textContent = info.bankName || 'البنك المعتمد';
+        card.querySelector('#bk-holder').textContent = info.bankHolder || 'منصة العالمي للأصول والعقارات VIP';
+        card.querySelector('#bk-iban').textContent = info.iban.replace(/\s+/g, '').toUpperCase();
+      }
+    } catch(_) {}
+
+    // 2. إضافة زر "تأكيد التحويل وإرسال الإيصال" للعميل
+    if (!document.getElementById('send-receipt-btn')) {
+      const btn = document.createElement('button');
+      btn.id = 'send-receipt-btn';
+      btn.type = 'button';
+      btn.style.cssText = 'width:100%;margin-top:10px;background:linear-gradient(135deg,#0284c7,#1e3a8a);color:#fff;border:1.5px solid #38bdf8;border-radius:10px;padding:10px;font-weight:800;font-size:12.5px;cursor:pointer';
+      btn.textContent = '📩 تم التحويل؟ اضغط هنا لتأكيد الحوالة وإرسال الإيصال';
+      card.appendChild(btn);
+
+      btn.onclick = () => {
+        const payer = prompt('أدخل اسم المحوّل كما يظهر في الإيصال البنكي:');
+        if (!payer) return;
+        const plan = prompt('اختر الباقة أو الخدمة المحوّل لها (أسبوعية 29 / شهرية 99 / سنوية 799 / عربون وحدة):', 'شهرية 99 ريال');
+        if (!plan) return;
+        const refNum = prompt('أدخل رقم العملية / المرجع البنكي (اختياري):') || ('TRF-' + Date.now().toString(36).toUpperCase());
+        const msg = '✅ طلب تفعيل باقة / تأكيد حوالة بنكية — منصة العالمي VIP\n'
+          + '• اسم المحوّل: ' + payer + '\n'
+          + '• الباقة / الخدمة: ' + plan + '\n'
+          + '• رقم المرجع: ' + refNum + '\n'
+          + '• الآيبان المحوّل إليه: ' + card.querySelector('#bk-iban').textContent.trim();
+        navigator.clipboard.writeText(msg);
+        alert('✅ تم تسجيل طلب التفعيل ونسخ بيانات الحوالة بنجاح!\nيمكنك الآن لصقها وإرسال صورة الإيصال مباشرةً في الدعم الفني أو واتساب الإدارة لتفعيل حسابك فوراً.');
+        const supBtn = document.getElementById('alalami-v8-sup') || document.getElementById('alalami-magic-orb');
+        if (supBtn) supBtn.click();
+      };
+    }
+  }, 1500);
+})();

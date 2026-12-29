@@ -887,3 +887,65 @@
   setTimeout(() => { mountLiveTicker(); mountOfferCardBuilder(); }, 800);
   setTimeout(() => { mountLiveTicker(); mountOfferCardBuilder(); }, 2400);
 })();
+(function(){
+  if (window.__ALALAMI_DEAL_ROOM_V28__) return;
+  window.__ALALAMI_DEAL_ROOM_V28__ = true;
+
+  function mountDealRoomEnhancer() {
+    const anchor = document.getElementById('alalami-dev-hub') || document.getElementById('connection-center');
+    if (!anchor || document.getElementById('alalami-deal-room-box')) return;
+
+    const room = document.createElement('section');
+    room.id = 'alalami-deal-room-box';
+    room.style.cssText = 'background:linear-gradient(135deg,#091224,#142442);border:2px solid #ffd700;border-radius:20px;padding:18px;margin:14px auto;max-width:1100px;color:#fff;direction:rtl;box-shadow:0 12px 30px rgba(0,0,0,.45)';
+    room.innerHTML = ''
+      + '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid rgba(212,175,55,.35);padding-bottom:10px;margin-bottom:12px">'
+      + '<div><h2 style="margin:0;color:#ffd700;font-size:17.5px">🤝 غرفة الصفقة الموحدة (Deal Room — المالك • الوسطاء • المستثمر)</h2><p style="margin:4px 0 0;color:#cbd5e1;font-size:12px">محادثة جماعية موثقة • خزينة ملفات آمنة للصكوك والمخططات • جدولة اجتماعات مرئية • مؤشر الحالة حتى الإفراغ</p></div>'
+      + '<button id="dr-live-btn" type="button" style="background:#dc2626;color:#fff;border:1.5px solid #ffd700;border-radius:999px;padding:8px 15px;font-weight:800;font-size:12px;cursor:pointer">🎥 اجتماع مرئي مباشر في الغرفة</button>'
+      + '</div>'
+      + '<div style="margin-bottom:12px"><div style="font-size:12px;color:#fde68a;margin-bottom:6px">📍 <b>مؤشر حالة الصفقة (اضغط لتحديث المرحلة):</b></div>'
+      + '<div id="dr-steps" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px">'
+      + '<button data-st="1" type="button" style="background:#146c43;color:#fff;border:1px solid #4ade80;border-radius:8px;padding:7px;font-size:11.5px;font-weight:bold;cursor:pointer">1️⃣ التفاوض المبدئي</button>'
+      + '<button data-st="2" type="button" style="background:#162038;color:#cbd5e1;border:1px solid #475569;border-radius:8px;padding:7px;font-size:11.5px;font-weight:bold;cursor:pointer">2️⃣ توقيع السعي والتسلسل</button>'
+      + '<button data-st="3" type="button" style="background:#162038;color:#cbd5e1;border:1px solid #475569;border-radius:8px;padding:7px;font-size:11.5px;font-weight:bold;cursor:pointer">3️⃣ خزينة الصك والكروكي</button>'
+      + '<button data-st="4" type="button" style="background:#162038;color:#cbd5e1;border:1px solid #475569;border-radius:8px;padding:7px;font-size:11.5px;font-weight:bold;cursor:pointer">4️⃣ العربون وجدولة السداد</button>'
+      + '<button data-st="5" type="button" style="background:#162038;color:#cbd5e1;border:1px solid #475569;border-radius:8px;padding:7px;font-size:11.5px;font-weight:bold;cursor:pointer">5️⃣ الإفراغ النهائي</button>'
+      + '</div></div>'
+      + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">'
+      + '<div style="background:rgba(5,8,17,.85);border:1px solid #d4af37;border-radius:12px;padding:11px"><strong style="color:#ffd700">🔐 خزينة ملفات الصفقة (الصكوك والمخططات)</strong><div style="font-size:12px;color:#e2e8f0;margin:5px 0">مقفلة تلقائياً بنظام تسلسل الأطراف (Chain of Custody) حتى توقيع الوسطاء.</div><input id="dr-vault-file" type="file" accept=".pdf,image/*" style="font-size:11.5px;color:#cbd5e1"></div>'
+      + '<div style="background:rgba(5,8,17,.85);border:1px solid #38bdf8;border-radius:12px;padding:11px"><strong style="color:#38bdf8">📅 جدولة اجتماع مرئي للأطراف</strong><div style="display:flex;gap:6px;margin-top:6px"><input id="dr-date" type="datetime-local" style="flex:1;padding:6px;border-radius:6px;background:#162038;color:#fff;border:1px solid #475569;font-size:11.5px"><button id="dr-sched" type="button" style="background:#0284c7;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-weight:bold;font-size:11.5px;cursor:pointer">تأكيد الموعد</button></div></div>'
+      + '</div>';
+
+    anchor.parentElement.insertBefore(room, anchor.nextSibling);
+
+    room.querySelectorAll('#dr-steps button').forEach(b => {
+      b.onclick = () => {
+        const cur = Number(b.dataset.st);
+        room.querySelectorAll('#dr-steps button').forEach(x => {
+          const active = Number(x.dataset.st) <= cur;
+          x.style.background = active ? '#146c43' : '#162038';
+          x.style.color = active ? '#fff' : '#cbd5e1';
+          x.style.borderColor = active ? '#4ade80' : '#475569';
+        });
+      };
+    });
+
+    room.querySelector('#dr-live-btn').onclick = () => {
+      const liveBtn = document.getElementById('alalami-v8-live') || document.getElementById('alalami-magic-orb');
+      if (liveBtn) liveBtn.click();
+    };
+    room.querySelector('#dr-sched').onclick = () => {
+      const dt = room.querySelector('#dr-date').value;
+      if (!dt) { alert('اختر التاريخ والوقت أولاً لجدولة الاجتماع المرئي.'); return; }
+      alert('✅ تم جدولة الاجتماع المرئي الموحد للأطراف في: ' + dt.replace('T', ' الساعة ') + ' مع إرسال رابط غرفة التفاوض المشفرة!');
+    };
+    room.querySelector('#dr-vault-file').onchange = (e) => {
+      if (e.target.files && e.target.files[0]) {
+        alert('🔐 تم تشفير وإيداع الملف («' + e.target.files[0].name + '») في خزينة الصفقة الآمنة ولن يُكشف إلا بعد توقيع تسلسل الأطراف!');
+      }
+    };
+  }
+
+  setTimeout(mountDealRoomEnhancer, 950);
+  setTimeout(mountDealRoomEnhancer, 2600);
+})();

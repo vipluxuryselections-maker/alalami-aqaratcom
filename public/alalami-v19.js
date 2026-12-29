@@ -1105,3 +1105,31 @@
   setTimeout(mountInteractiveFloorplan, 1000);
   setTimeout(mountInteractiveFloorplan, 2700);
 })();
+(function(){
+  if (window.__ALALAMI_POSTSALE_V31__) return;
+  window.__ALALAMI_POSTSALE_V31__ = true;
+
+  function mountPostSaleDashboard() {
+    const devHub = document.getElementById('alalami-dev-hub');
+    if (!devHub || document.getElementById('alalami-postsale-box')) return;
+
+    const ps = document.createElement('div');
+    ps.id = 'alalami-postsale-box';
+    ps.style.cssText = 'margin-top:12px;padding-top:12px;border-top:1.5px solid rgba(56,189,248,.45)';
+    ps.innerHTML = ''
+      + '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><strong style="color:#38bdf8;font-size:14px">🛡️ لوحة متابعة ما بعد البيع والتعاقد (Post-Sale Dashboard — المشتري والمالك):</strong><span style="font-size:11.5px;color:#4ade80">مرتبطة بالجدول الزمني وبوابة Tap Payments</span></div>'
+      + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">'
+      + '<div style="background:#050811;border:1px solid #4ade80;border-radius:12px;padding:11px;font-size:12px"><strong style="color:#4ade80">📸 نسب الإنجاز وتقارير الموقع الحية</strong><div style="color:#cbd5e1;margin:5px 0">تقارير دورية وصور حية من موقع البناء مرتبطة بالجدول الزمني للمشروع (78% منجز).</div><button id="ps-rep-btn" type="button" style="background:#146c43;color:#fff;border:none;border-radius:6px;padding:5px 10px;font-size:11px;font-weight:bold;cursor:pointer">🖼️ عرض تقرير الموقع والصور الحية</button></div>'
+      + '<div style="background:#050811;border:1px solid #ffd700;border-radius:12px;padding:11px;font-size:12px"><strong style="color:#ffd700">💳 جدول الدفعات وسجل الفواتير</strong><div style="color:#cbd5e1;margin:5px 0">تذكير آلي بالدفعات المستحقة حسب مراحل الإنجاز مع سجل الفواتير المسددة.</div><button id="ps-pay-btn" type="button" style="background:#d4af37;color:#000;border:none;border-radius:6px;padding:5px 10px;font-size:11px;font-weight:bold;cursor:pointer">📄 استعراض جدول الدفعات والفواتير</button></div>'
+      + '<div style="background:#050811;border:1px solid #38bdf8;border-radius:12px;padding:11px;font-size:12px"><strong style="color:#38bdf8">🗂️ خزينة المستندات والضمانات الشاملة</strong><div style="color:#cbd5e1;margin:5px 0">العقد الموحد • الصكوك • ضمانات (الهيكل الإنشائي 10 سنوات، العزل، السباكة والكهرباء) • مخططات البناء.</div><button id="ps-doc-btn" type="button" style="background:#0284c7;color:#fff;border:none;border-radius:6px;padding:5px 10px;font-size:11px;font-weight:bold;cursor:pointer">🔐 فتح خزينة العقود والضمانات</button></div>'
+      + '</div>';
+    devHub.appendChild(ps);
+
+    ps.querySelector('#ps-rep-btn').onclick = () => alert('📸 تقرير الإنجاز الميداني المعتمد:\n• الأعمال الإنشائية والعظم: 100%\n• العزل المائي والحراري: 90%\n• التمديدات الكهربائية والسباكة: 75%\n• التشطيبات والواجهات: 50%\n• الصور الحية من الموقع محدّثة وموثقة بالتاريخ الهجري والميلادي.');
+    ps.querySelector('#ps-pay-btn').onclick = () => alert('💳 جدول الدفعات والفواتير:\n1. الدفعة الأولى (عربون وتعاقد 20%): مسددة ✅ — فاتورة #INV-101\n2. الدفعة الثانية (إتمام العظم 30%): مسددة ✅ — فاتورة #INV-102\n3. الدفعة الثالثة (التشطيبات 30%): مستحقة عند 85% إنجاز ⏳\n4. الدفعة الرابعة (الإفراغ والتسليم 20%): عند التسليم النهائي.');
+    ps.querySelector('#ps-doc-btn').onclick = () => alert('🗂️ خزينة المستندات والضمانات المعتمدة:\n• العقد الموحد للبيع على الخارطة (وافي) ✅\n• صورة الصك الإلكتروني والمخطط الهندسي المعتمد ✅\n• شهادة ضمان الهيكل الإنشائي (10 سنوات) ✅\n• شهادة ضمان العزل المائي والحراري (10 سنوات) ✅\n• شهادة ضمان تأسيسات السباكة والكهرباء (5 سنوات) ✅');
+  }
+
+  setTimeout(mountPostSaleDashboard, 1150);
+  setTimeout(mountPostSaleDashboard, 2900);
+})();

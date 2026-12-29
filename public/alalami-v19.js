@@ -1931,3 +1931,4 @@
   setTimeout(appendCorePillars, 900);
   setTimeout(appendCorePillars, 2500);
 })();
+

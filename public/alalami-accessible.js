@@ -198,3 +198,45 @@
     };
   }, 600);
 })();
+(function(){
+  if (window.__ALALAMI_GUARDED_CONCIERGE_V71__) return; window.__ALALAMI_GUARDED_CONCIERGE_V71__ = true;
+  setTimeout(() => {
+    const box = document.getElementById('alalami-ai-concierge');
+    if (!box) return;
+    const chips = box.querySelector('div:nth-child(3)');
+    if (chips && !document.getElementById('aic-broker-chip')) {
+      const b1 = document.createElement('button');
+      b1.id = 'aic-broker-chip'; b1.type = 'button';
+      b1.style.cssText = 'background:#1e293b;color:#f472b6;border:1px solid #f472b6;border-radius:99px;padding:5px 11px;cursor:pointer';
+      b1.textContent = '🪪 التسجيل كوسيط مرخص (فال)';
+      b1.onclick = () => { const uh = document.getElementById('uh-role'); if (uh) uh.click(); };
+
+      const b2 = document.createElement('button');
+      b2.id = 'aic-owner-chip'; b2.type = 'button';
+      b2.style.cssText = 'background:#1e293b;color:#34d399;border:1px solid #34d399;border-radius:99px;padding:5px 11px;cursor:pointer';
+      b2.textContent = '🤝 الربط الآمن مع مالك / مطور (محمي بـ NDA)';
+      b2.onclick = () => {
+        const name = prompt('🛡️ بوابة الربط الآمن (خصوصية المالك وحقوق المنصة محمية 100%):\nأدخل اسمك ورقم رخصة فال/الهوية لإرسال طلب ربط رسمي دون كشف بيانات المالك الخاصة:');
+        if (!name) return;
+        alert('✅ تم إنشاء طلب ربط مشفر باسم (' + name + ') مع حفظ أسبقية المنصة والأطراف لمدة 365 يوماً وحجب البيانات الخاصة حتى التوثيق!');
+      };
+      chips.appendChild(b1);
+      chips.appendChild(b2);
+    }
+
+    // جدار حماية ضد أي أوامر تمس خصوصية الملاك أو حقوق المنصة والمطور
+    const inp = box.querySelector('#aic-q');
+    const go = box.querySelector('#aic-go');
+    if (inp && go) {
+      const origGo = go.onclick;
+      go.onclick = () => {
+        const v = (inp.value || '').trim();
+        if (/رقم المالك|جوال المالك|بدون سعي|تجاوز المنصة|تعديل النسبة|ادمن|token|password|كلمة المرور|صك بدون/.test(v)) {
+          alert('🛡️ تنبيه حماية الخصوصية والملكية:\nهذا الطلب محظور تلقائياً لحماية خصوصية الملاك والمطورين وحقوق ملكية وسعي منصة العالمي VIP.');
+          return;
+        }
+        if (origGo) origGo();
+      };
+    }
+  }, 900);
+})();

@@ -183,3 +183,69 @@
     });
   }, 1500);
 })();
+;(function(){
+  if (window.__ALALAMI_PAGE_SWITCHER_V20__) return;
+  window.__ALALAMI_PAGE_SWITCHER_V20__ = true;
+
+  // 1. دالة ذكية لفتح أي صفحة من صفحات الدفتر الست والانتقال للقسم المطلوب فوراً
+  function jumpToSection(keyword, targetPageNum) {
+    const pageInput = Array.from(document.querySelectorAll('input[type=number], input[type=text]')).find(i => i.value && /^[1-6]$/.test(i.value.trim()));
+    if (pageInput && targetPageNum) {
+      pageInput.value = String(targetPageNum);
+      pageInput.dispatchEvent(new Event('input', { bubbles: true }));
+      pageInput.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    setTimeout(() => {
+      const target = Array.from(document.querySelectorAll('h1,h2,h3,h4')).find(el => (el.textContent || '').includes(keyword) && el.offsetParent !== null);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+      // إذا لم تظهر الصفحة بعد، نضغط زر "التالي" تلقائياً حتى نصل للقسم
+      let tries = 0;
+      const stepTimer = setInterval(() => {
+        const found = Array.from(document.querySelectorAll('h1,h2,h3,h4')).find(el => (el.textContent || '').includes(keyword) && el.offsetParent !== null);
+        if (found || tries > 7) {
+          clearInterval(stepTimer);
+          if (found) found.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
+        const nextBtn = Array.from(document.querySelectorAll('button')).find(b => (b.textContent || '').trim() === 'التالي');
+        if (nextBtn) nextBtn.click();
+        tries++;
+      }, 180);
+    }, 120);
+  }
+
+  // ربط أزرار الشريط السفلي الخمسة بالدالة الذكية لفتح صفحات الدفتر فوراً
+  setTimeout(() => {
+    const nav = document.getElementById('alalami-bottom-nav');
+    if (nav) {
+      const map = [
+        { q: 'بورصة تجارة الأصول', p: 2 },
+        { q: 'إضافة عقار أو أصل', p: 3 },
+        { q: 'إدارة المكتب والدفتر', p: 4 },
+        { q: 'التسويق بالعمولة', p: 5 },
+        { q: 'حسابي | My account', p: 6 }
+      ];
+      Array.from(nav.querySelectorAll('button')).forEach((btn, idx) => {
+        if (!map[idx]) return;
+        btn.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          jumpToSection(map[idx].q, map[idx].p);
+        };
+      });
+    }
+
+    // تنظيف الأزرار المكررة من واجهة الصفحة (واتساب، اتصال، دعوة عميل العائمة) لأنها مدمجة داخل الكرة الزجاجية
+    document.querySelectorAll('a, button').forEach(el => {
+      if (el.closest('#alalami-magic-tray, #alalami-magic-orb, #alalami-bottom-nav, #alalami-live-overlay')) return;
+      const t = (el.textContent || '').trim();
+      const st = getComputedStyle(el);
+      if ((st.position === 'fixed' && /^(واتساب|اتصال|تاجر للمنصة)/.test(t)) || t === 'دعوة عميل / تاجر للمنصة') {
+        el.style.display = 'none';
+      }
+    });
+  }, 1200);
+})();

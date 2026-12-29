@@ -104,3 +104,86 @@
     }
   }, 900);
 })();
+(function(){
+  if (window.__ALALAMI_JOURNEY_V23__) return;
+  window.__ALALAMI_JOURNEY_V23__ = true;
+
+  // 1. حذف اللغات المكررة داخل الدفتر التفاعلي وحسابي والإبقاء على الشريط الرئيسي العلوي فقط
+  function removeNotebookLangs() {
+    document.querySelectorAll('#flipbook-pages [data-language-selector], #language-select-account, .flipbook-pages select[aria-label="لغة الواجهة"]').forEach(sel => {
+      const wrap = sel.closest('div, label') || sel;
+      wrap.style.display = 'none';
+      if (wrap.previousElementSibling && (wrap.previousElementSibling.textContent || '').includes('لغة الواجهة')) {
+        wrap.previousElementSibling.style.display = 'none';
+      }
+    });
+  }
+
+  // 2. بطاقة خارطة الرحلة الكاملة (من البداية والاشتراك حتى إتمام الصفقة وخدمة العملاء وما بعد البيع) + الباقات
+  function mountRoadmapCard() {
+    const anchor = document.getElementById('connection-center') || document.querySelector('main');
+    if (!anchor || document.getElementById('alalami-roadmap-v23')) return;
+
+    const card = document.createElement('section');
+    card.id = 'alalami-roadmap-v23';
+    card.style.cssText = 'background:linear-gradient(135deg,#091224,#0b3b2c 55%,#091224);border:2px solid #d4af37;border-radius:20px;padding:18px;margin:14px auto;max-width:1100px;color:#fff;direction:rtl;box-shadow:0 12px 32px rgba(0,0,0,.45)';
+    card.innerHTML = ''
+      + '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid rgba(212,175,55,.35);padding-bottom:10px;margin-bottom:12px">'
+      + '<div><h2 style="margin:0;color:#ffd700;font-size:18px">🧭 من أين تبدأ؟ خارطة رحلة العميل والصفقة من البداية وحتى ما بعد البيع</h2><p style="margin:4px 0 0;color:#cbd5e1;font-size:12.5px">خطوات مرتبة وواضحة للوسيط والمالك والمشتري والمطور — اضغط على أي مرحلة للانتقال إليها فوراً:</p></div>'
+      + '<div style="background:rgba(212,175,55,.15);border:1px solid #ffd700;border-radius:12px;padding:6px 12px;font-size:12px;color:#ffd700">💎 الباقات: <b>مجانية (0)</b> • <b>أسبوعية (29)</b> • <b>شهرية (99)</b> • <b>سنوية (799 ريال)</b></div>'
+      + '</div>'
+      + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">'
+      + '<div data-jump="حسابي" style="background:rgba(15,23,42,.85);border:1px solid #d4af37;border-radius:12px;padding:11px;cursor:pointer"><strong style="color:#ffd700">1️⃣ اختيار الصفة والاشتراك</strong><div style="font-size:12px;color:#e2e8f0;margin-top:4px">حدّد صفتك (وسيط فال / مالك / مستثمر / مطور) واختر باقتك لتفعيل النشر وكشف التواصل.</div></div>'
+      + '<div data-jump="إضافة عقار" style="background:rgba(15,23,42,.85);border:1px solid #475569;border-radius:12px;padding:11px;cursor:pointer"><strong style="color:#4ade80">2️⃣ إدراج العرض أو الطلب</strong><div style="font-size:12px;color:#e2e8f0;margin-top:4px">أضف عقارك أو طلبك بالـ GPS وصور 360° أو عبر الاستيراد الذكي (أو اربح من متاجر العمولة).</div></div>'
+      + '<div data-jump="مركز الترابط" style="background:rgba(15,23,42,.85);border:1px solid #475569;border-radius:12px;padding:11px;cursor:pointer"><strong style="color:#38bdf8">3️⃣ المطابقة والتفاوض المحمي</strong><div style="font-size:12px;color:#e2e8f0;margin-top:4px">تفاوض في الغرفة المشفرة أو البث الحي المباشر مع حجب الأرقام لحماية حقوق السعاة.</div></div>'
+      + '<div data-jump="غرفة الصفقة" style="background:rgba(15,23,42,.85);border:1px solid #475569;border-radius:12px;padding:11px;cursor:pointer"><strong style="color:#fde68a">4️⃣ توثيق السعي والامتثال</strong><div style="font-size:12px;color:#e2e8f0;margin-top:4px">احسب السعي بالتفقيط، وزّع الحصص بين المنصة والسعاة، واعتمد إقرار الالتزام قبل كشف البيانات.</div></div>'
+      + '<div data-jump="مبروك" style="background:rgba(15,23,42,.85);border:1px solid #475569;border-radius:12px;padding:11px;cursor:pointer"><strong style="color:#f472b6">5️⃣ إتمام الصفقة والتوثيق</strong><div style="font-size:12px;color:#e2e8f0;margin-top:4px">إغلاق الصفقة وتوثيق الحصص وإصدار بوستر «مبروك إتمام الصفقة» للمشاركة الرسمية.</div></div>'
+      + '<div data-jump="إدارة المكتب" style="background:rgba(15,23,42,.85);border:1px solid #475569;border-radius:12px;padding:11px;cursor:pointer"><strong style="color:#a78bfa">6️⃣ حفظ الحق 365 يوماً</strong><div style="font-size:12px;color:#e2e8f0;margin-top:4px">متابعة العميل في الدفتر لمدة 365 يوماً مع الأجندة الهجرية/الميلادية وحاسبات التمويل.</div></div>'
+      + '<div data-jump="الدعم" style="grid-column:1/-1;background:linear-gradient(90deg,#14532d,#0f172a);border:1.5px solid #4ade80;border-radius:12px;padding:11px;cursor:pointer"><strong style="color:#4ade80">7️⃣ خدمة العملاء وما بعد البيع والضمان (24/7)</strong><div style="font-size:12px;color:#e2e8f0;margin-top:3px">متابعة ما بعد التسليم والإفراغ، طلبات الصيانة والضمان، التقييم العقاري، والدعم الفني المباشر لضمان رضا المشتري والبائع والمستثمر.</div></div>'
+      + '</div>';
+
+    anchor.parentElement.insertBefore(card, anchor);
+
+    card.querySelectorAll('[data-jump]').forEach(stepBox => {
+      stepBox.onclick = () => {
+        const kw = stepBox.dataset.jump;
+        if (kw === 'الدعم') {
+          const sup = document.getElementById('alalami-v8-sup') || document.getElementById('alalami-magic-orb');
+          if (sup) sup.click();
+          return;
+        }
+        const target = Array.from(document.querySelectorAll('h1,h2,h3,h4')).find(h => (h.textContent || '').includes(kw));
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+    });
+  }
+
+  // 3. دمج الصفحات الست بصرياً في 4 مسارات واضحة (الرئيسية والسوق | الإضافة والصفقة | المكتب والعمولة | حسابي والدعم)
+  function applySmart4Tabs() {
+    const bookNav = document.querySelector('.flipbook-controls, [aria-label*="صفحة"]');
+    if (!bookNav || document.getElementById('alalami-4tabs-bar')) return;
+    const bar = document.createElement('div');
+    bar.id = 'alalami-4tabs-bar';
+    bar.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px auto;max-width:900px;direction:rtl';
+    [
+      { label: '1️⃣ الرئيسية والسوق والترابط', q: 'بورصة تجارة الأصول' },
+      { label: '2️⃣ إضافة فرصة وتوثيق صفقة', q: 'إضافة عقار أو أصل' },
+      { label: '3️⃣ المكتب والعمولة والمتجر', q: 'إدارة المكتب والدفتر' },
+      { label: '4️⃣ حسابي والباقات وخدمة العملاء', q: 'حسابي | My account' }
+    ].forEach(t => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.style.cssText = 'background:linear-gradient(135deg,#0b3b2c,#146c43);color:#ffd700;border:1.5px solid #d4af37;border-radius:999px;padding:8px 15px;font-weight:800;font-size:12.5px;cursor:pointer';
+      b.textContent = t.label;
+      b.onclick = () => {
+        const el = Array.from(document.querySelectorAll('h1,h2,h3')).find(h => (h.textContent || '').includes(t.q));
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+      bar.appendChild(b);
+    });
+    bookNav.parentElement.insertBefore(bar, bookNav);
+  }
+
+  setTimeout(() => { removeNotebookLangs(); mountRoadmapCard(); applySmart4Tabs(); }, 700);
+  setTimeout(() => { removeNotebookLangs(); mountRoadmapCard(); applySmart4Tabs(); }, 2200);
+})();

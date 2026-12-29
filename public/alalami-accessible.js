@@ -298,3 +298,49 @@
     };
   }, 1100);
 })();
+(function(){
+  if (window.__ALALAMI_POSTER_STUDIO_V73__) return; window.__ALALAMI_POSTER_STUDIO_V73__ = true;
+  setTimeout(() => {
+    const row = document.getElementById('uh-extra-row');
+    if (!row || document.getElementById('uh-poster-btn')) return;
+
+    const btn = document.createElement('button');
+    btn.id = 'uh-poster-btn'; btn.type = 'button';
+    btn.style.cssText = 'flex:1;background:linear-gradient(135deg,#78350f,#b45309);color:#ffd700;border:1.5px solid #ffd700;border-radius:10px;padding:10px;font-weight:800;font-size:13px;cursor:pointer';
+    btn.textContent = '🎨 مولّد بوسترات العروض والصفقات VIP';
+    row.appendChild(btn);
+
+    btn.onclick = () => {
+      const title = prompt('عنوان العرض أو البوستر (مثلاً: فيلا فاخرة أبحر الشمالية جدة / تم إغلاق صفقة استثمارية):', 'فرصة استثمارية حصرية — حي الشاطئ جدة');
+      if (!title) return;
+      const price = prompt('السعر أو قيمة الصفقة (ريال سعودي):', '2,850,000 ريال');
+      if (!price) return;
+      const broker = prompt('اسم الوسيط / المطور المعتمد (رخصة فال):', 'وسيط معتمد — العالمي VIP') || 'العالمي VIP';
+
+      const cv = document.createElement('canvas');
+      cv.width = 900; cv.height = 520;
+      const ctx = cv.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 900, 520);
+      g.addColorStop(0, '#070d19'); g.addColorStop(0.5, '#0b3b2c'); g.addColorStop(1, '#070d19');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 900, 520);
+      ctx.strokeStyle = '#ffd700'; ctx.lineWidth = 8; ctx.strokeRect(18, 18, 864, 484);
+
+      ctx.fillStyle = '#ffd700'; ctx.font = 'bold 30px Tahoma, Arial'; ctx.textAlign = 'center';
+      ctx.fillText('👑 منصة العالمي للأصول والعقارات VIP', 450, 85);
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 34px Tahoma, Arial';
+      ctx.fillText(title.slice(0, 42), 450, 185);
+      ctx.fillStyle = '#4ade80'; ctx.font = 'bold 40px Tahoma, Arial';
+      ctx.fillText(price, 450, 265);
+      ctx.fillStyle = '#e2e8f0'; ctx.font = '22px Tahoma, Arial';
+      ctx.fillText('المعلن المعتمد: ' + broker + '  •  حفظ الحق 365 يوماً', 450, 345);
+      ctx.fillStyle = '#ffd700'; ctx.font = 'bold 20px Tahoma, Arial';
+      ctx.fillText('تصفح وتفاوض بأمان عبر: https://onrender.com', 450, 435);
+
+      const link = document.createElement('a');
+      link.download = 'Alalami_VIP_Offer_Poster.png';
+      link.href = cv.toDataURL('image/png');
+      link.click();
+      alert('🎉 تم تصميم وتحميل بوستر العرض الاحترافي بصيغة صورة (PNG) جاهز للنشر في واتساب و X وسناب شات!');
+    };
+  }, 1200);
+})();

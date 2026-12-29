@@ -240,3 +240,61 @@
     }
   }, 900);
 })();
+(function(){
+  if (window.__ALALAMI_ROI_STUDIO_V72__) return; window.__ALALAMI_ROI_STUDIO_V72__ = true;
+  setTimeout(() => {
+    const row = document.getElementById('uh-extra-row');
+    if (!row || document.getElementById('uh-roi-btn')) return;
+
+    const btn = document.createElement('button');
+    btn.id = 'uh-roi-btn'; btn.type = 'button';
+    btn.style.cssText = 'flex:1;background:linear-gradient(135deg,#0284c7,#1e3a8a);color:#fff;border:1.5px solid #38bdf8;border-radius:10px;padding:10px;font-weight:800;font-size:13px;cursor:pointer';
+    btn.textContent = '📊 استوديو جدوى الاستثمار والعائد العقاري للمستثمرين';
+    row.appendChild(btn);
+
+    btn.onclick = () => {
+      if (document.getElementById('alalami-roi-modal')) return;
+      const ov = document.createElement('div');
+      ov.id = 'alalami-roi-modal';
+      ov.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(5,10,20,.95);display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl';
+      ov.innerHTML = '<div style="background:linear-gradient(145deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:20px;padding:18px;width:100%;max-width:520px;color:#fff;box-shadow:0 20px 50px rgba(0,0,0,.8)">'
+        + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h3 style="margin:0;color:#ffd700">📊 استوديو جدوى الاستثمار وتقييم الأصول VIP</h3><button id="roi-x" type="button" style="background:#dc2626;color:#fff;border:none;border-radius:8px;padding:4px 10px;cursor:pointer">✕</button></div>'
+        + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">'
+        + '<div><label style="font-size:12px;color:#cbd5e1">قيمة العقار / المشروع (ريال):</label><input id="roi-price" type="number" value="2500000" style="width:100%;padding:8px;margin-top:4px;border-radius:8px;background:#162038;color:#fff;border:1px solid #ffd700"></div>'
+        + '<div><label style="font-size:12px;color:#cbd5e1">الدخل السنوي المتوقع (ريال):</label><input id="roi-rent" type="number" value="225000" style="width:100%;padding:8px;margin-top:4px;border-radius:8px;background:#162038;color:#fff;border:1px solid #4ade80"></div>'
+        + '<div><label style="font-size:12px;color:#cbd5e1">الدفعة الأولى (%):</label><input id="roi-down" type="number" value="20" style="width:100%;padding:8px;margin-top:4px;border-radius:8px;background:#162038;color:#fff;border:1px solid #38bdf8"></div>'
+        + '<div><label style="font-size:12px;color:#cbd5e1">مدة التمويل (سنوات):</label><input id="roi-yrs" type="number" value="15" style="width:100%;padding:8px;margin-top:4px;border-radius:8px;background:#162038;color:#fff;border:1px solid #38bdf8"></div>'
+        + '</div>'
+        + '<div id="roi-res" style="background:#050811;border:1.5px solid #4ade80;border-radius:12px;padding:12px;font-size:13px;line-height:1.8;margin-bottom:10px"></div>'
+        + '<button id="roi-copy" type="button" style="width:100%;background:linear-gradient(135deg,#d4af37,#b45309);color:#000;border:none;border-radius:10px;padding:10px;font-weight:800;cursor:pointer">📋 نسخ بطاقة الجدوى الاستثمارية لغرفة الصفقة</button>'
+        + '</div>';
+      document.body.appendChild(ov);
+
+      const calc = () => {
+        const p = Number(ov.querySelector('#roi-price').value || 0);
+        const r = Number(ov.querySelector('#roi-rent').value || 0);
+        const dn = Number(ov.querySelector('#roi-down').value || 20);
+        const yrs = Math.max(1, Number(ov.querySelector('#roi-yrs').value || 15));
+        const yld = p > 0 ? ((r / p) * 100) : 0;
+        const payback = r > 0 ? (p / r).toFixed(1) : '—';
+        const downAmt = Math.round(p * (dn / 100));
+        const loan = Math.max(0, p - downAmt);
+        const monthly = Math.round((loan * (1 + 0.045 * yrs)) / (yrs * 12));
+        const badge = yld >= 8.5 ? '💎 فرصة استثمارية ذهبية (عائد مرتفع)' : yld >= 6 ? '✅ استثمار متوازن ومستقر' : '⚠️ عائد منخفض — يُنصح بالتفاوض السعري';
+        ov.querySelector('#roi-res').innerHTML = ''
+          + '<div>🏆 <b>تقييم الفرصة:</b> <span style="color:#ffd700">' + badge + '</span></div>'
+          + '<div>📈 <b>العائد الإيجاري السنوي:</b> <b style="color:#4ade80">' + yld.toFixed(2) + '%</b> &nbsp;|&nbsp; ⏳ <b>استرداد رأس المال:</b> <b>' + payback + ' سنة</b></div>'
+          + '<div>💰 <b>الدفعة الأولى (' + dn + '%):</b> ' + downAmt.toLocaleString('ar-SA') + ' ريال &nbsp;|&nbsp; 🏦 <b>القسط الشهري التقديري:</b> <b style="color:#38bdf8">' + monthly.toLocaleString('ar-SA') + ' ريال</b></div>';
+      };
+
+      ov.querySelector('#roi-x').onclick = () => ov.remove();
+      ov.querySelectorAll('input').forEach(i => { i.oninput = calc; });
+      calc();
+      ov.querySelector('#roi-copy').onclick = () => {
+        const txt = '📊 [بطاقة جدوى استثمارية — منصة العالمي للأصول والعقارات VIP]\n' + ov.querySelector('#roi-res').innerText + '\n🔒 محمي بنظام السعي وحفظ الحقوق 365 يوماً';
+        navigator.clipboard.writeText(txt);
+        alert('✅ تم نسخ بطاقة الجدوى الاستثمارية بنجاح! يمكنك لصقها الآن في غرفة الصفقة أو مشاركتها مع المستثمرين.');
+      };
+    };
+  }, 1100);
+})();

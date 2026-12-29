@@ -59,3 +59,17 @@
   }
   setTimeout(mountAffAll, 900); setTimeout(mountAffAll, 2600);
 })();
+(function(){
+  const p = new URLSearchParams(location.search);
+  if (p.get('aff') || p.get('ref')) {
+    localStorage.setItem('alalami_aff_clicks', String(Number(localStorage.getItem('alalami_aff_clicks') || 0) + 1));
+  }
+  setTimeout(() => {
+    document.querySelectorAll('#aff-all-box a').forEach(a => {
+      const u = new URL(a.href);
+      u.searchParams.set('utm_source', 'alalami_vip');
+      u.searchParams.set('ref', 'alalami_aqarat');
+      a.href = u.toString();
+    });
+  }, 1500);
+})();

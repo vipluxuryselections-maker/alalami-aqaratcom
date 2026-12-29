@@ -90,3 +90,33 @@
   setTimeout(addAffiliateNetworks, 900);
   setTimeout(addAffiliateNetworks, 2700);
 })();
+(function(){
+  function mountClickProfitTracker(){
+    const anchor = document.getElementById('alalami-vip-promos') || document.getElementById('alalami-aff-pro-box');
+    if (!anchor || document.getElementById('alalami-cpc-ledger')) return;
+
+    const cpcBar = document.createElement('div');
+    cpcBar.id = 'alalami-cpc-ledger';
+    cpcBar.setAttribute('translate', 'no');
+    cpcBar.className = 'notranslate';
+    cpcBar.style.cssText = 'background:linear-gradient(135deg,#09261b,#0e1525);border:1.5px solid #ffd700;border-radius:14px;padding:12px 14px;margin:10px 0;color:#fff;font-size:12.5px;direction:rtl;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px';
+    anchor.parentElement.insertBefore(cpcBar, anchor.nextSibling);
+
+    function refreshStats(){
+      const clicks = Number(localStorage.getItem('alalami_aff_clicks') || 0);
+      const cpcRate = 0.50; // متوسط عائد النقرة التقديري بالريال
+      const clickRevenue = (clicks * cpcRate).toFixed(2);
+      cpcBar.innerHTML = '<div>📊 <strong style="color:#ffd700">سجل أرباح النقر ونصيب المنصة VIP:</strong><div style="color:#e2e8f0;margin-top:3px">إجمالي النقرات على الروابط والأكواد: <b style="color:#38bdf8">' + clicks + ' نقرة</b> &nbsp;|&nbsp; أرباح النقر للمنصة: <b style="color:#4ade80">' + clickRevenue + ' ريال</b> &nbsp;|&nbsp; حصة المنصة من المبيعات: <b style="color:#ffd700">30% محفوظة آلياً</b></div></div>';
+    }
+    refreshStats();
+
+    document.addEventListener('click', (e) => {
+      const hit = e.target.closest('#alalami-aff-networks a, #alalami-vip-promos button, #af-gen');
+      if (!hit) return;
+      localStorage.setItem('alalami_aff_clicks', String(Number(localStorage.getItem('alalami_aff_clicks') || 0) + 1));
+      refreshStats();
+    }, true);
+  }
+  setTimeout(mountClickProfitTracker, 1300);
+  setTimeout(mountClickProfitTracker, 3100);
+})();

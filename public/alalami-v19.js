@@ -693,7 +693,7 @@
     const s8 = document.createElement('div');
     s8.id = 'alalami-stage8-box';
     s8.style.cssText = 'grid-column:1/-1;background:linear-gradient(90deg,#1e3a8a,#0f172a);border:1.5px solid #38bdf8;border-radius:12px;padding:12px;color:#fff';
-    s8.innerHTML = '<strong style="color:#38bdf8">8️⃣ مسار إدارة الأملاك والمجتمع (ما بعد التسليم — صيانة الرمز)</strong>'
+    s8.innerHTML = '<strong style="color:#38bdf8">8️⃣ مسار إدارة الأملاك والمجتمع (ما بعد التسليم — منظومة صيانة العالمية VIP)</strong>'
       + '<div style="font-size:12px;color:#e2e8f0;margin-top:4px;line-height:1.7">'
       + '• <b>خدمات الصيانة والتشغيل:</b> رفع طلبات الصيانة والخدمات ومتابعتها بسهولة.<br>'
       + '• <b>إدارة الإيجارات والممتلكات:</b> تنظيم عقود الإيجار وإدارة الوحدات المملوكة.<br>'
@@ -745,3 +745,4 @@
   setTimeout(mountPreHandoverHub, 850);
   setTimeout(mountPreHandoverHub, 2400);
 })();
+

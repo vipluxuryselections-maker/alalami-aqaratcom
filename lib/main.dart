@@ -1,3 +1,4 @@
+import 'package:flutter_tts/flutter_tts.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -59,6 +60,7 @@ class PlatformWebView extends StatefulWidget {
 
 class _PlatformWebViewState extends State<PlatformWebView> {
   late final WebViewController _controller;
+  final FlutterTts _tts = FlutterTts();
   bool _isLoading = true;
   bool _webViewPageReady = false;
   String? _loadError;
@@ -75,6 +77,18 @@ class _PlatformWebViewState extends State<PlatformWebView> {
       onPermissionRequest: _handleWebPermissionRequest,
     );
     unawaited(_initializeWebView());
+    unawaited(_tts.awaitSpeakCompletion(true));
+    _controller.addJavaScriptChannel('AlalamiVoice', onMessageReceived: (JavaScriptMessage msg) async {
+      try {
+        final parts = msg.message.split('|||');
+        if (parts[0] == 'STOP') { await _tts.stop(); return; }
+        await _tts.stop();
+        await _tts.setLanguage(parts[0].isEmpty ? 'ar-SA' : parts[0]);
+        await _tts.setSpeechRate(0.5);
+        await _tts.setVolume(1.0);
+        await _tts.speak(parts.sublist(1).join(' '));
+      } catch (e) { debugPrint('TTS Error: ' + e.toString()); }
+    });
   }
 
   Future<void> _initializeFirebaseMessaging() async {

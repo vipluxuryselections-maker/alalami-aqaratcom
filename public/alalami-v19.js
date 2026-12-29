@@ -949,3 +949,98 @@
   setTimeout(mountDealRoomEnhancer, 950);
   setTimeout(mountDealRoomEnhancer, 2600);
 })();
+(function(){
+  if (window.__ALALAMI_NDA_SPLIT_V29__) return;
+  window.__ALALAMI_NDA_SPLIT_V29__ = true;
+
+  function mountNdaAndSmartSplit() {
+    const dealRoom = document.getElementById('alalami-deal-room-box');
+    if (!dealRoom || document.getElementById('alalami-nda-split-bar')) return;
+
+    const bar = document.createElement('div');
+    bar.id = 'alalami-nda-split-bar';
+    bar.style.cssText = 'margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,215,0,.35);display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center';
+    bar.innerHTML = ''
+      + '<button id="btn-sign-nda" type="button" style="background:linear-gradient(135deg,#991b1b,#7f1d1d);color:#ffd700;border:1.5px solid #ffd700;border-radius:10px;padding:8px 14px;font-weight:800;font-size:12px;cursor:pointer">📜 توقيع اتفاقية عدم الإفشاء وحماية السعي (NDA)</button>'
+      + '<button id="btn-smart-split" type="button" style="background:linear-gradient(135deg,#0b3b2c,#146c43);color:#fff;border:1.5px solid #4ade80;border-radius:10px;padding:8px 14px;font-weight:800;font-size:12px;cursor:pointer">⚖️ محرك معادلات توزيع السعي المتعدد (Smart Split)</button>';
+    dealRoom.appendChild(bar);
+
+    // 1. نافذة توقيع اتفاقية NDA وحفظ الموافقة الإلكترونية
+    bar.querySelector('#btn-sign-nda').onclick = () => {
+      const ov = document.createElement('div');
+      ov.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(5,10,20,.94);display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl';
+      ov.innerHTML = '<div style="background:#0e1525;border:2px solid #ffd700;border-radius:18px;padding:18px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;color:#fff">'
+        + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3 style="margin:0;color:#ffd700">📜 اتفاقية عدم الإفشاء وحماية السعي (NDA)</h3><button id="nda-x" type="button" style="background:#dc2626;color:#fff;border:none;border-radius:6px;padding:4px 10px">✕</button></div>'
+        + '<div style="background:#050811;border:1px solid #334155;border-radius:10px;padding:12px;font-size:12px;line-height:1.8;color:#e2e8f0;margin-bottom:10px">'
+        + '• أقر بالتزامي الكامل بسرية بيانات العقار/الأصل، الصكوك، الكروكيات، وهويات الأطراف داخل غرفة الصفقة.<br>'
+        + '• أتعهد بعدم تجاوز منصة العالمي للأصول والعقارات VIP أو الوسطاء المسجلين في سلسلة الأطراف (Chain of Custody) لمدة 365 يوماً.<br>'
+        + '• يُعد توقيعي الإلكتروني أدناه ملزماً وفق نظام التعاملات الإلكترونية وأنظمة الهيئة العامة للعقار في المملكة العربية السعودية.'
+        + '</div>'
+        + '<input id="nda-name" placeholder="الاسم الكامل / اسم المنشأة" style="width:100%;padding:8px;margin-bottom:7px;border-radius:8px;background:#162038;color:#fff;border:1px solid #d4af37">'
+        + '<input id="nda-fal" placeholder="رقم رخصة فال أو السجل التجاري / الهوية" style="width:100%;padding:8px;margin-bottom:9px;border-radius:8px;background:#162038;color:#fff;border:1px solid #475569">'
+        + '<button id="nda-ok" type="button" style="width:100%;background:#146c43;color:#fff;border:1.5px solid #ffd700;border-radius:10px;padding:10px;font-weight:800;cursor:pointer">✍️ أوافق وأوقّع إلكترونياً لفتح خزينة الصفقة</button>'
+        + '</div>';
+      document.body.appendChild(ov);
+      ov.querySelector('#nda-x').onclick = () => ov.remove();
+      ov.querySelector('#nda-ok').onclick = () => {
+        const nm = ov.querySelector('#nda-name').value.trim();
+        const fl = ov.querySelector('#nda-fal').value.trim();
+        if (!nm || !fl) { alert('يرجى إدخال الاسم ورقم الترخيص/الهوية لإتمام التوقيع الإلكتروني.'); return; }
+        localStorage.setItem('alalami_nda_signed', JSON.stringify({ name: nm, id: fl, at: new Date().toISOString() }));
+        bar.querySelector('#btn-sign-nda').textContent = '✅ موقّع: ' + nm + ' (NDA نشط)';
+        bar.querySelector('#btn-sign-nda').style.background = '#146c43';
+        alert('✅ تم توثيق توقيعك الإلكتروني على اتفاقية NDA بنجاح وفتح صلاحية الاطلاع على خزينة الصفقة!');
+        ov.remove();
+      };
+    };
+
+    // 2. محرك معادلات توزيع السعي المتعدد (Smart Split)
+    bar.querySelector('#btn-smart-split').onclick = () => {
+      const ov = document.createElement('div');
+      ov.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(5,10,20,.94);display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl';
+      ov.innerHTML = '<div style="background:#0e1525;border:2px solid #4ade80;border-radius:18px;padding:18px;width:100%;max-width:500px;color:#fff">'
+        + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3 style="margin:0;color:#4ade80">⚖️ محرك معادلات توزيع السعي (Smart Split)</h3><button id="sp-x" type="button" style="background:#dc2626;color:#fff;border:none;border-radius:6px;padding:4px 10px">✕</button></div>'
+        + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">'
+        + '<div><label style="font-size:11px">قيمة الصفقة (ريال):</label><input id="sp-val" type="number" value="5000000" style="width:100%;padding:7px;border-radius:8px;background:#162038;color:#fff;border:1px solid #d4af37"></div>'
+        + '<div><label style="font-size:11px">نسبة السعي %:</label><select id="sp-rate" style="width:100%;padding:7px;border-radius:8px;background:#162038;color:#fff;border:1px solid #d4af37"><option value="2.5">2.5% (النظامية)</option><option value="1">1% (نسبة الإطلاق)</option><option value="5">5% (بيع آجل)</option></select></div>'
+        + '<div><label style="font-size:11px">حصة المنصة من السعي %:</label><input id="sp-plat" type="number" value="15" style="width:100%;padding:7px;border-radius:8px;background:#162038;color:#fff;border:1px solid #475569"></div>'
+        + '<div><label style="font-size:11px">نمط التوزيع بين السعاة:</label><select id="sp-mode" style="width:100%;padding:7px;border-radius:8px;background:#162038;color:#fff;border:1px solid #475569"><option value="equal">تساوي (50% مالك / 50% مشتري)</option><option value="tiered">رتب (50% مباشر مالك / 30% مشتري / 20% فرعي)</option></select></div>'
+        + '</div>'
+        + '<div id="sp-res" style="background:#050811;border:1px solid #4ade80;border-radius:10px;padding:11px;font-size:12.5px;line-height:1.8"></div>'
+        + '</div>';
+      document.body.appendChild(ov);
+      const calcSplit = () => {
+        const val = Number(ov.querySelector('#sp-val').value || 0);
+        const rate = Number(ov.querySelector('#sp-rate').value || 2.5);
+        const platPct = Number(ov.querySelector('#sp-plat').value || 15);
+        const mode = ov.querySelector('#sp-mode').value;
+        const totalSaei = Math.round(val * (rate / 100));
+        const platAmt = Math.round(totalSaei * (platPct / 100));
+        const pool = totalSaei - platAmt;
+        let distHtml = '';
+        if (mode === 'equal') {
+          const half = Math.round(pool * 0.5);
+          distHtml = '<div>🤝 صف وسطاء المالك (50%): <b style="color:#38bdf8">' + half.toLocaleString('ar-SA') + ' ريال</b></div>'
+            + '<div>🤝 صف وسطاء المشتري (50%): <b style="color:#38bdf8">' + (pool - half).toLocaleString('ar-SA') + ' ريال</b></div>';
+        } else {
+          const dOwner = Math.round(pool * 0.50);
+          const dBuyer = Math.round(pool * 0.30);
+          const subBrokers = pool - dOwner - dBuyer;
+          distHtml = '<div>👑 الوسيط المباشر مع المالك (50%): <b style="color:#ffd700">' + dOwner.toLocaleString('ar-SA') + ' ريال</b></div>'
+            + '<div>🤝 الوسيط المباشر مع المشتري (30%): <b style="color:#38bdf8">' + dBuyer.toLocaleString('ar-SA') + ' ريال</b></div>'
+            + '<div>🔗 الوسطاء الفرعيون / المسوّقون (20%): <b style="color:#a78bfa">' + subBrokers.toLocaleString('ar-SA') + ' ريال</b></div>';
+        }
+        ov.querySelector('#sp-res').innerHTML = '<div>💎 إجمالي السعي (' + rate + '%): <b style="color:#ffd700">' + totalSaei.toLocaleString('ar-SA') + ' ريال</b></div>'
+          + '<div>🏛️ حصة المنصة المحمية (' + platPct + '%): <b style="color:#4ade80">' + platAmt.toLocaleString('ar-SA') + ' ريال</b></div>'
+          + '<div>💰 صافي الوعاء الموزع على السعاة: <b>' + pool.toLocaleString('ar-SA') + ' ريال</b></div>'
+          + '<hr style="border-color:#1e293b;margin:6px 0">' + distHtml;
+      };
+      ov.querySelector('#sp-x').onclick = () => ov.remove();
+      ov.querySelectorAll('input, select').forEach(el => { el.oninput = calcSplit; el.onchange = calcSplit; });
+      calcSplit();
+    };
+  }
+
+  setTimeout(mountNdaAndSmartSplit, 1100);
+  setTimeout(mountNdaAndSmartSplit, 2800);
+})();

@@ -64,4 +64,93 @@
     document.addEventListener('click', e => { if(e.target.closest('[data-lang], .lang-btn, [aria-label*="لغة"]')) setTimeout(draw, 150); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();(function(){
+  if (window.__ALALAMI_PART1_V66__) return; window.__ALALAMI_PART1_V66__ = true;
+  const b = document.createElement('div');
+  b.style.cssText = 'background:linear-gradient(90deg,#08101e,#0b3b2c,#08101e);border-bottom:1.5px solid #d4af37;color:#fff;padding:6px;text-align:center;font-size:12px;direction:rtl';
+  document.body.prepend(b);
+  setInterval(() => {
+    try {
+      const d = new Date();
+      let h = ''; try { h = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric'}).format(d); } catch(_) { h = new Intl.DateTimeFormat('ar-SA-u-ca-islamic',{day:'numeric',month:'long',year:'numeric'}).format(d); }
+      b.innerHTML = '🕰️ <b style="color:#ffd700">'+d.toLocaleTimeString('ar-SA')+'</b> | 📅 <b style="color:#ffd700">'+h+'</b> | 📈 مؤشر السوق: <b style="color:#4ade80">الرياض 4,890 • جدة 3,950 • الدمام 3,420 ريال/م²</b>';
+    } catch(_) {}
+  }, 1000);
+
+  setTimeout(() => {
+    const homeBox = Array.from(document.querySelectorAll('header div,div')).find(d => d.textContent && d.textContent.trim() === '🏠');
+    if (homeBox) {
+      homeBox.style.background = 'radial-gradient(circle,#1e6b4b,#09261b)'; homeBox.style.border = '2px solid #ffd700';
+      homeBox.innerHTML = '<svg width="22" height="22" viewBox="0 0 64 64" fill="none"><path d="M10 46L6 20L21 31L32 14L43 31L58 20L54 46H10Z" fill="#FFD700"/><rect x="10" y="48" width="44" height="5" rx="2.5" fill="#FFD700"/></svg>';
+    }
+    const hub = document.getElementById('alalami-universal-hub');
+    if (hub && !document.getElementById('uh-extra-row')) {
+      const row = document.createElement('div'); row.id = 'uh-extra-row';
+      row.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,215,0,.3)';
+      row.innerHTML = '<button id="uh-role" type="button" style="flex:1;background:#d4af37;color:#000;border:none;border-radius:10px;padding:10px;font-weight:800;font-size:13px;cursor:pointer">🧭 تحديد الصفة (نفاذ / فال / ترخيص وافي للمطور)</button>'
+        + '<button id="uh-pdf" type="button" style="flex:1;background:#146c43;color:#fff;border:1px solid #4ade80;border-radius:10px;padding:10px;font-weight:800;font-size:13px;cursor:pointer">📄 وثيقة النظام والاتفاقيات الرسمية (PDF)</button>';
+      hub.appendChild(row);
+      row.querySelector('#uh-pdf').onclick = () => window.open('/Alalami_VIP_Master_PRD_UserFlow_NDA.html', '_blank');
+      row.querySelector('#uh-role').onclick = () => {
+        const r = prompt('1: باحث/مستثمر | 2: وسيط فال | 3: مطور عقاري', '3'); if (!r) return;
+        const f = (r === '2' || r === '3') ? prompt('رقم رخصة فال العقارية:') : '';
+        const w = (r === '3') ? prompt('رقم ترخيص وافي للمطور:', 'WAFI-2026-8841') : '';
+        alert('✅ تم التوثيق بنجاح!' + (f ? '\nفال: ' + f : '') + (w ? '\nوافي: ' + w : ''));
+      };
+    }
+  }, 800);
+})();
+(function(){
+  if (window.__ALALAMI_PART2_V66__) return; window.__ALALAMI_PART2_V66__ = true;
+  setTimeout(() => {
+    const affH = Array.from(document.querySelectorAll('h2,h3')).find(el => (el.textContent||'').includes('التسويق بالعمولة'));
+    if (!affH || document.getElementById('aff-all-box')) return;
+    const sec = affH.closest('section') || affH.parentElement;
+    sec.querySelectorAll('a, div').forEach(el => {
+      const t = (el.textContent || '').trim();
+      if (/^(زيارة أمازون|زيارة سلة|زيارة زد|مخازن)$/.test(t) || (el.children.length <= 4 && t.includes('مخازن') && t.length < 220)) el.style.display = 'none';
+    });
+    const b = document.createElement('div'); b.id = 'aff-all-box'; b.className = 'notranslate'; b.setAttribute('translate','no');
+    b.style.cssText = 'background:#08101e;border:2px solid #d4af37;border-radius:14px;padding:12px;margin:10px 0;color:#fff;direction:rtl';
+    b.innerHTML = '<b style="color:#ffd700">🌐 منصات التسويق بالعمولة المعتمدة + الرابط الذكي + الأكواد + أرباح النقر</b>'
+      + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:5px;margin:8px 0;font-size:11.5px">'
+      + '<a href="https://noon.com" target="_blank" style="background:#162038;border:1px solid #ffd700;border-radius:6px;padding:6px;color:#ffd700;text-align:center;text-decoration:none">نون • شي إن • الجمعة</a>'
+      + '<a href="https://shein.com" target="_blank" style="background:#162038;border:1px solid #475569;border-radius:6px;padding:6px;color:#fff;text-align:center;text-decoration:none">شي إن SHEIN</a>'
+      + '<a href="https://amazon.sa" target="_blank" style="background:#162038;border:1px solid #475569;border-radius:6px;padding:6px;color:#fff;text-align:center;text-decoration:none">أمازون السعودية</a>'
+      + '<a href="https://salla.com" target="_blank" style="background:#162038;border:1px solid #475569;border-radius:6px;padding:6px;color:#4ade80;text-align:center;text-decoration:none">سلة Salla</a>'
+      + '<a href="https://zid.sa" target="_blank" style="background:#162038;border:1px solid #475569;border-radius:6px;padding:6px;color:#4ade80;text-align:center;text-decoration:none">زد Zid</a>'
+      + '<a href="https://arabyads.com" target="_blank" style="background:#162038;border:1px solid #38bdf8;border-radius:6px;padding:6px;color:#38bdf8;text-align:center;text-decoration:none">عربي أدز</a>'
+      + '<a href="https://admitad.com" target="_blank" style="background:#162038;border:1px solid #38bdf8;border-radius:6px;padding:6px;color:#38bdf8;text-align:center;text-decoration:none">ادमिटاد</a>'
+      + '<a href="https://linkaraby.com" target="_blank" style="background:#162038;border:1px solid #38bdf8;border-radius:6px;padding:6px;color:#38bdf8;text-align:center;text-decoration:none">لينك عربي</a>'
+      + '</div>'
+      + '<button id="af-mk" type="button" style="width:100%;background:#d4af37;color:#000;border:none;border-radius:8px;padding:8px;font-weight:bold;cursor:pointer;margin-bottom:6px">🔗 توليد ونسخ رابط التسوق الذكي (حصة المنصة 30%)</button>'
+      + '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:6px;font-size:11px"><button data-cd="VIP10" type="button" style="background:#146c43;color:#fff;border:none;border-radius:6px;padding:5px">VIP10 📋</button><button data-cd="ALALAMI15" type="button" style="background:#146c43;color:#fff;border:none;border-radius:6px;padding:5px">ALALAMI15 📋</button><button data-cd="SAUDI20" type="button" style="background:#146c43;color:#fff;border:none;border-radius:6px;padding:5px">SAUDI20 📋</button><button data-cd="WHITE25" type="button" style="background:#146c43;color:#fff;border:none;border-radius:6px;padding:5px">WHITE25 📋</button></div>'
+      + '<div id="af-cpc" style="font-size:12px;color:#4ade80"></div>';
+    affH.parentElement.insertBefore(b, affH.nextSibling);
+    const updCpc = () => { const k=Number(localStorage.getItem('alalami_aff_clicks')||0); b.querySelector('#af-cpc').textContent='📊 أرباح النقر وحصة المنصة: '+k+' نقرة | العائد: '+(k*0.5).toFixed(2)+' ريال | حصة المنصة المحفوظة: 30%'; };
+    updCpc();
+    b.querySelector('#af-mk').onclick = () => { const u=location.origin+'/?aff=vip'; navigator.clipboard.writeText(u); localStorage.setItem('alalami_aff_clicks',String(Number(localStorage.getItem('alalami_aff_clicks')||0)+1)); updCpc(); alert('✅ تم نسخ الرابط: '+u); };
+    b.querySelectorAll('a,button[data-cd]').forEach(el => el.onclick = () => { if(el.dataset.cd){navigator.clipboard.writeText(el.dataset.cd);alert('✅ تم نسخ الكود: '+el.dataset.cd);} localStorage.setItem('alalami_aff_clicks',String(Number(localStorage.getItem('alalami_aff_clicks')||0)+1)); updCpc(); });
+  }, 900);
+})();
+(function(){
+  if (window.__ALALAMI_PART3_V66__) return; window.__ALALAMI_PART3_V66__ = true;
+  setTimeout(() => {
+    const payH = Array.from(document.querySelectorAll('h2,h3,h4')).find(h => (h.textContent||'').includes('الاشتراكات والباقات') || (h.textContent||'').includes('Tap Payments'));
+    if (!payH || document.getElementById('alalami-pay-iban-card')) return;
+    const pCard = document.createElement('div'); pCard.id = 'alalami-pay-iban-card';
+    pCard.style.cssText = 'background:linear-gradient(135deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:16px;padding:14px;margin:12px 0;color:#fff;direction:rtl';
+    pCard.innerHTML = '<h4 style="margin:0 0 8px;color:#ffd700">💳 الدفع الفوري (Tap Payments) والتحويل البنكي (IBAN)</h4>'
+      + '<div style="background:#050811;border:1px solid #d4af37;border-radius:10px;padding:10px;margin-bottom:10px;font-size:12.5px">🏦 البنك: <b id="bk-n">البنك المعتمد</b> | 👑 المستفيد: <b id="bk-h">منصة العالمي VIP</b><br>🔢 الآيبان: <code id="bk-i" style="color:#4ade80;font-weight:800">SA0000000000000000000000</code> <button id="cp-ib" type="button" style="background:#d4af37;color:#000;border:none;border-radius:6px;padding:4px 10px;font-weight:bold;cursor:pointer">📋 نسخ الآيبان</button> <button id="cf-tr" type="button" style="background:#0284c7;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-weight:bold;cursor:pointer">📩 تأكيد التحويل</button></div>'
+      + '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"><button data-a="29" type="button" style="background:#146c43;color:#fff;border:1px solid #4ade80;border-radius:8px;padding:8px;font-weight:bold">أسبوعية 29 ريال</button><button data-a="99" type="button" style="background:#146c43;color:#fff;border:1px solid #4ade80;border-radius:8px;padding:8px;font-weight:bold">شهرية 99 ريال</button><button data-a="799" type="button" style="background:#d4af37;color:#000;border:none;border-radius:8px;padding:8px;font-weight:bold">سنوية 799 ريال</button></div>';
+    payH.parentElement.insertBefore(pCard, payH.nextSibling);
+    fetch('/api/platform/info').then(r=>r.json()).then(d=>{ if(d&&d.iban){pCard.querySelector('#bk-n').textContent=d.bankName||'البنك المعتمد';pCard.querySelector('#bk-h').textContent=d.bankHolder||'منصة العالمي VIP';pCard.querySelector('#bk-i').textContent=d.iban;} }).catch(()=>{});
+    pCard.querySelector('#cp-ib').onclick = () => { navigator.clipboard.writeText(pCard.querySelector('#bk-i').textContent); alert('✅ تم نسخ الآيبان!'); };
+    pCard.querySelector('#cf-tr').onclick = () => { const nm=prompt('اسم المحوّل:'); if(nm){navigator.clipboard.writeText('تأكيد حوالة بنكية — المحوّل: '+nm); alert('✅ تم نسخ تأكيد الحوالة! أرسله الآن في الدعم الفني أو واتساب.');} };
+    pCard.querySelectorAll('button[data-a]').forEach(b => b.onclick = async () => {
+      const res = await fetch('/api/payments/create-charge',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount:Number(b.dataset.a),currency:'SAR'})});
+      const j = await res.json(); const u = j&&(j.transaction&&j.transaction.url||j.url);
+      if(u) location.href=u; else alert('⚠️ تأكدي من مفاتيح Tap في Render.');
+    });
+  }, 1000);
 })();

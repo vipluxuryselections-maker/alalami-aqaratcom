@@ -591,3 +591,36 @@
     }
   }, 1100);
 })();
+(function(){
+  if (window.__ALALAMI_UNIFIED_HOME_V34__) return;
+  window.__ALALAMI_UNIFIED_HOME_V34__ = true;
+
+  function mountQuickActionsHub() {
+    const howBox = document.getElementById('alalami-how-box') || document.getElementById('connection-center');
+    if (!howBox || document.getElementById('alalami-quick-actions-v34')) return;
+
+    const qa = document.createElement('section');
+    qa.id = 'alalami-quick-actions-v34';
+    qa.style.cssText = 'background:linear-gradient(135deg,#08101e,#0b3b2c 60%,#08101e);border:2px solid #ffd700;border-radius:18px;padding:15px;margin:12px auto;max-width:1100px;color:#fff;direction:rtl;box-shadow:0 12px 30px rgba(0,0,0,.5)';
+    qa.innerHTML = ''
+      + '<div style="font-size:13px;color:#ffd700;font-weight:800;margin-bottom:10px;text-align:center">⚡ الشاشة الرئيسية الموحدة — اختر مسارك بضغطة واحدة (Quick Actions):</div>'
+      + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px">'
+      + '<button id="qa-btn-1" type="button" style="background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;border:1.5px solid #38bdf8;border-radius:14px;padding:13px;text-align:right;cursor:pointer"><div style="font-weight:800;color:#38bdf8;font-size:14px">1️⃣ 🏠 اطلب عقارك الآن</div><div style="font-size:11.5px;color:#cbd5e1;margin-top:3px">مسار السكني والطلبات الفورية والمطابقة مع وسطاء فال.</div></button>'
+      + '<button id="qa-btn-2" type="button" style="background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;border:1.5px solid #4ade80;border-radius:14px;padding:13px;text-align:right;cursor:pointer"><div style="font-weight:800;color:#4ade80;font-size:14px">2️⃣ 🏗️ تصفح مشاريع المطورين</div><div style="font-size:11.5px;color:#cbd5e1;margin-top:3px">مسار التطوير والبيع على الخارطة (وافي) والمخططات التفاعلية.</div></button>'
+      + '<button id="qa-btn-3" type="button" style="background:linear-gradient(135deg,#1a1205,#09261b);color:#ffd700;border:2px solid #ffd700;border-radius:14px;padding:13px;text-align:right;cursor:pointer;box-shadow:0 0 18px rgba(255,215,0,.25)"><div style="font-weight:800;color:#ffd700;font-size:14px">3️⃣ 👑 غرف الصفقات والمزادات VIP</div><div style="font-size:11.5px;color:#fde68a;margin-top:3px">المسار الاستثماري والتجاري • مزادات حية وتوزيع السعي آلياً.</div></button>'
+      + '</div>';
+
+    howBox.parentElement.insertBefore(qa, howBox);
+
+    const goTo = (kw) => {
+      const el = Array.from(document.querySelectorAll('h1,h2,h3')).find(h => (h.textContent || '').includes(kw));
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    qa.querySelector('#qa-btn-1').onclick = () => goTo('إضافة عقار أو أصل');
+    qa.querySelector('#qa-btn-2').onclick = () => goTo('مسار الشراء والتطوير');
+    qa.querySelector('#qa-btn-3').onclick = () => goTo('غرفة الصفقة الموحدة');
+  }
+
+  setTimeout(mountQuickActionsHub, 800);
+  setTimeout(mountQuickActionsHub, 2300);
+})();

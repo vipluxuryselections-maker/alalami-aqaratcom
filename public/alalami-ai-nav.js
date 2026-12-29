@@ -54,3 +54,17 @@
   }
   dock.querySelectorAll('button[data-go]').forEach(b => { b.onclick = () => jumpToPath(b.dataset.go); });
 })();
+(function(){
+  if (window.__ALALAMI_CLEAN_HIDE_V51__) return; window.__ALALAMI_CLEAN_HIDE_V51__ = true;
+  function hideLegacyControls() {
+    document.querySelectorAll('div, nav, span, button').forEach(el => {
+      if (el.closest('#ai-magic-dock, #ai-magic-trigger, #alalami-magic-tray, #alalami-magic-orb')) return;
+      const t = (el.textContent || '').trim();
+      if (t === '⚙ خيارات وأدوات متقدمة' || (t.includes('صفحة 1 من 6') && t.length < 90)) {
+        el.style.display = 'none';
+      }
+    });
+  }
+  hideLegacyControls();
+  new MutationObserver(hideLegacyControls).observe(document.body, { childList: true, subtree: true });
+})();

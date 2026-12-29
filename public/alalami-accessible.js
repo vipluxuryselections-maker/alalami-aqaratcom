@@ -572,3 +572,39 @@
     };
   }, 1500);
 })();
+(function(){
+  if (window.__ALALAMI_TRUST_BADGE_V77__) return; window.__ALALAMI_TRUST_BADGE_V77__ = true;
+  setTimeout(() => {
+    const row = document.getElementById('uh-extra-row');
+    if (!row || document.getElementById('uh-trust-btn')) return;
+
+    const btn = document.createElement('button');
+    btn.id = 'uh-trust-btn'; btn.type = 'button';
+    btn.style.cssText = 'flex:1;background:linear-gradient(135deg,#0f172a,#1e293b);color:#ffd700;border:2px solid #ffd700;border-radius:10px;padding:10px;font-weight:800;font-size:13px;cursor:pointer';
+    btn.textContent = '🏅 إصدار وسام الثقة الذهبي وشهادة الاعتماد VIP';
+    row.appendChild(btn);
+
+    btn.onclick = () => {
+      const partner = prompt('أدخل اسم الوسيط / المطور / المنشأة المراد إصدار شهادة الاعتماد الذهبية لها:', 'شريك معتمد — العالمي VIP');
+      if (!partner) return;
+      const role = prompt('الصفة المعتمدة (وسيط عقاري مرخص فال / مطور عقاري وافي / مستثمر نخبة):', 'وسيط عقاري مرخص (فال)');
+      if (!role) return;
+      const lic = prompt('رقم الترخيص أو السجل المعتمد:', '1100294810') || 'معتمد';
+      const certId = 'VIP-CERT-' + Date.now().toString(36).toUpperCase();
+      const dt = new Date().toLocaleDateString('ar-SA');
+
+      const w = window.open('', '_blank');
+      w.document.write('<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>شهادة اعتماد شريك ذهبي VIP — ' + certId + '</title>'
+        + '<style>body{font-family:Tahoma,Arial,sans-serif;background:#070d19;padding:24px;color:#fff}.cert{max-width:780px;margin:auto;background:linear-gradient(145deg,#08101e,#0b3b2c,#08101e);border:4px solid #ffd700;border-radius:22px;padding:34px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.8)}.badge{display:inline-block;background:#ffd700;color:#000;padding:6px 18px;border-radius:99px;font-weight:bold;margin-bottom:14px}h1{color:#ffd700;margin:8px 0;font-size:26px}h2{color:#4ade80;font-size:28px;margin:16px 0}.meta{background:rgba(5,8,17,.8);border:1px solid #d4af37;border-radius:14px;padding:14px;margin:18px 0;font-size:15px;line-height:1.9}@media print{button{display:none}body{background:#fff}}</style></head><body>'
+        + '<div class="cert"><div class="badge">👑 شهادة اعتماد رسمية • وسام الثقة الذهبي VIP</div>'
+        + '<h1>منصة العالمي للأصول والعقارات VIP</h1>'
+        + '<p style="color:#e2e8f0;font-size:15px">تشهد إدارة المنصة بأن الشريك المذكور أدناه مسجّل ومعتمد ضمن شبكة النخبة الموثقة:</p>'
+        + '<h2>' + partner + '</h2>'
+        + '<div class="meta"><b>الصفة المعتمدة:</b> ' + role + '<br><b>رقم الترخيص / السجل:</b> ' + lic + '<br><b>رقم الشهادة التسلسلي:</b> ' + certId + ' &nbsp;|&nbsp; <b>تاريخ الإصدار:</b> ' + dt + '<br><b>نطاق الحماية:</b> حفظ الحقوق والسعي لمدة 365 يوماً • المملكة العربية السعودية</div>'
+        + '<p style="font-size:12.5px;color:#fde68a">https://onrender.com — جميع الحقوق محفوظة © 2026</p>'
+        + '<button onclick="window.print()" style="margin-top:12px;background:#ffd700;color:#000;border:none;border-radius:10px;padding:11px 24px;font-weight:bold;font-size:15px;cursor:pointer">🖨️ طباعة / حفظ الشهادة كملف PDF</button>'
+        + '</div></body></html>');
+      w.document.close();
+    };
+  }, 1600);
+})();

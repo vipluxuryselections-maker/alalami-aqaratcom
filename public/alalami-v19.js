@@ -511,3 +511,83 @@
   setTimeout(mountQuickActionsHub, 800);
   setTimeout(mountQuickActionsHub, 2300);
 })();
+(function(){
+  if (window.__ALALAMI_ONBOARDING_V33__) return;
+  window.__ALALAMI_ONBOARDING_V33__ = true;
+
+  function openRoleGate() {
+    if (document.getElementById('alalami-role-modal')) return;
+    const ov = document.createElement('div');
+    ov.id = 'alalami-role-modal';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(5,10,20,.95);display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl';
+    ov.innerHTML = '<div style="background:linear-gradient(135deg,#091224,#0b3b2c);border:2px solid #ffd700;border-radius:22px;padding:20px;width:100%;max-width:480px;color:#fff;box-shadow:0 20px 50px rgba(0,0,0,.75)">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3 style="margin:0;color:#ffd700">👑 مرحباً بك في العالمي للأصول والعقارات VIP</h3><button id="rg-x" type="button" style="background:#dc2626;color:#fff;border:none;border-radius:8px;padding:4px 10px;cursor:pointer">✕</button></div>'
+      + '<p style="margin:0 0 12px;color:#cbd5e1;font-size:12.5px">الخطوة 1: حدّد صفتك لتوجيهك تلقائياً إلى المسار الأنسب لك:</p>'
+      + '<div id="rg-roles" style="display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:12px">'
+      + '<button data-role="buyer" type="button" style="background:#162038;color:#fff;border:1.5px solid #38bdf8;border-radius:12px;padding:10px;text-align:right;font-weight:800;cursor:pointer">🏠 باحث عن عقار / مستثمر / مالك</button>'
+      + '<button data-role="broker" type="button" style="background:#162038;color:#fff;border:1.5px solid #ffd700;border-radius:12px;padding:10px;text-align:right;font-weight:800;cursor:pointer">🪪 وسيط عقاري مرخص / مكتب عقاري (رخصة فال)</button>'
+      + '<button data-role="developer" type="button" style="background:#162038;color:#fff;border:1.5px solid #4ade80;border-radius:12px;padding:10px;text-align:right;font-weight:800;cursor:pointer">🏗️ مطور عقاري / مشاريع تحت الإنشاء (وافي)</button>'
+      + '</div>'
+      + '<div id="rg-verify-box" style="display:none;background:#050811;border:1px solid #d4af37;border-radius:12px;padding:12px">'
+      + '<div style="display:flex;gap:6px;margin-bottom:8px"><button id="rg-m-nafath" type="button" style="flex:1;background:#146c43;color:#fff;border:1px solid #4ade80;border-radius:8px;padding:6px;font-size:11.5px;font-weight:bold;cursor:pointer">🇸🇦 النفاذ الوطني (نفاذ)</button><button id="rg-m-phone" type="button" style="flex:1;background:#162038;color:#cbd5e1;border:1px solid #475569;border-radius:8px;padding:6px;font-size:11.5px;font-weight:bold;cursor:pointer">📱 رقم الجوال</button></div>'
+      + '<input id="rg-id-inp" placeholder="أدخل رقم الهوية الوطنية / الإقامة للتحقق عبر نفاذ" style="width:100%;padding:8px;margin-bottom:8px;border-radius:8px;background:#162038;color:#fff;border:1px solid #475569">'
+      + '<div id="rg-fal-wrap" style="display:none"><input id="rg-fal-inp" placeholder="أدخل رقم رخصة فال العقارية الإلزامي (1100xxxxxx)" style="width:100%;padding:8px;margin-bottom:8px;border-radius:8px;background:#162038;color:#ffd700;border:1.5px solid #ffd700"></div>'
+      + '<button id="rg-go" type="button" style="width:100%;background:linear-gradient(135deg,#d4af37,#b45309);color:#000;border:none;border-radius:10px;padding:10px;font-weight:800;cursor:pointer">🚀 تأكيد الدخول والتوجيه الذكي</button>'
+      + '</div></div>';
+    document.body.appendChild(ov);
+
+    let selectedRole = '';
+    ov.querySelector('#rg-x').onclick = () => ov.remove();
+    ov.querySelectorAll('#rg-roles button').forEach(btn => {
+      btn.onclick = () => {
+        selectedRole = btn.dataset.role;
+        ov.querySelectorAll('#rg-roles button').forEach(b => { b.style.background = '#162038'; });
+        btn.style.background = '#0b3b2c';
+        ov.querySelector('#rg-verify-box').style.display = 'block';
+        ov.querySelector('#rg-fal-wrap').style.display = (selectedRole === 'broker' || selectedRole === 'developer') ? 'block' : 'none';
+      };
+    });
+
+    ov.querySelector('#rg-m-nafath').onclick = () => {
+      ov.querySelector('#rg-id-inp').placeholder = 'أدخل رقم الهوية الوطنية / الإقامة للتحقق عبر نفاذ';
+      ov.querySelector('#rg-m-nafath').style.background = '#146c43';
+      ov.querySelector('#rg-m-phone').style.background = '#162038';
+    };
+    ov.querySelector('#rg-m-phone').onclick = () => {
+      ov.querySelector('#rg-id-inp').placeholder = 'أدخل رقم الجوال السعودي (05xxxxxxxx)';
+      ov.querySelector('#rg-m-phone').style.background = '#146c43';
+      ov.querySelector('#rg-m-nafath').style.background = '#162038';
+    };
+
+    ov.querySelector('#rg-go').onclick = () => {
+      const idVal = ov.querySelector('#rg-id-inp').value.trim();
+      const falVal = ov.querySelector('#rg-fal-inp').value.trim();
+      if (!idVal) { alert('يرجى إدخال رقم الهوية أو الجوال لإتمام التحقق.'); return; }
+      if ((selectedRole === 'broker' || selectedRole === 'developer') && !falVal) {
+        alert('⚠️ رقم رخصة فال العقارية إلزامي للوسطاء والمطورين لحماية الحقوق.'); return;
+      }
+      localStorage.setItem('alalami_user_role', selectedRole);
+      if (falVal) localStorage.setItem('alalami_user_fal', falVal);
+      ov.remove();
+      const targetKw = selectedRole === 'developer' ? 'مسار الشراء والتطوير' : selectedRole === 'broker' ? 'إدارة المكتب والدفتر' : 'بورصة تجارة الأصول';
+      const sec = Array.from(document.querySelectorAll('h1,h2,h3')).find(h => (h.textContent || '').includes(targetKw));
+      if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+  }
+
+  setTimeout(() => {
+    const howBox = document.getElementById('alalami-how-box');
+    if (howBox && !document.getElementById('alalami-open-rolegate')) {
+      const topBtn = document.createElement('button');
+      topBtn.id = 'alalami-open-rolegate';
+      topBtn.type = 'button';
+      topBtn.style.cssText = 'margin-bottom:10px;background:linear-gradient(135deg,#d4af37,#b45309);color:#000;border:none;border-radius:999px;padding:7px 15px;font-weight:800;font-size:12px;cursor:pointer';
+      topBtn.textContent = '🧭 بوابة الدخول وتحديد الصفة الذكية (نفاذ / رخصة فال)';
+      topBtn.onclick = openRoleGate;
+      howBox.prepend(topBtn);
+    }
+    if (!localStorage.getItem('alalami_user_role')) {
+      openRoleGate();
+    }
+  }, 1100);
+})();

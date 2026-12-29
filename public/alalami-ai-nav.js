@@ -112,3 +112,24 @@
     }, 250);
   }, true);
 })();
+(function(){
+  if (window.__ALALAMI_EXACT_NAV_V53__) return; window.__ALALAMI_EXACT_NAV_V53__ = true;
+
+  // 1. إخفاء شريط "السابق | رقم الصفحة | صفحة 1 من 6 | التالي" فقط
+  setTimeout(() => {
+    const inp = Array.from(document.querySelectorAll('input')).find(i => i.value === '1' && i.parentElement && (i.parentElement.textContent || '').includes('صفحة'));
+    if (inp && inp.parentElement) {
+      inp.parentElement.style.display = 'none';
+    }
+  }, 600);
+
+  // 2. ربط المسارات الأربعة بالتبويبات العلوية الأصلية للصفحات
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('#ai-magic-dock button[data-go]');
+    if (!btn) return;
+    const go = btn.dataset.go;
+    const tabMap = { '1': 'السوق', '2': 'إضافة إعلان', '3': 'الرئيسية', '4': 'التسويق بالعمولة' };
+    const tab = Array.from(document.querySelectorAll('button, a')).find(el => !el.closest('#ai-magic-dock') && (el.textContent || '').trim().includes(tabMap[go]));
+    if (tab) tab.click();
+  }, true);
+})();

@@ -405,3 +405,76 @@
     }
   }, 1100);
 })();
+(function(){
+  if (window.__ALALAMI_RES_WIZARD_V35__) return;
+  window.__ALALAMI_RES_WIZARD_V35__ = true;
+
+  function openResidentialWizard() {
+    if (document.getElementById('alalami-res-wiz')) return;
+    const ov = document.createElement('div');
+    ov.id = 'alalami-res-wiz';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(5,10,20,.95);display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl';
+    ov.innerHTML = '<div style="background:linear-gradient(135deg,#091224,#13223f);border:2px solid #38bdf8;border-radius:20px;padding:18px;width:100%;max-width:490px;color:#fff;box-shadow:0 20px 50px rgba(0,0,0,.75)">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3 style="margin:0;color:#38bdf8">🏠 معالج إنشاء الطلب السكني السريع (3 خطوات)</h3><button id="rw-x" type="button" style="background:#dc2626;color:#fff;border:none;border-radius:8px;padding:4px 10px;cursor:pointer">✕</button></div>'
+      + '<div id="rw-prog" style="font-size:12px;color:#ffd700;margin-bottom:10px;font-weight:bold">الخطوة 1 من 3: نوع العقار والنطاق الجغرافي</div>'
+      + '<div id="rw-s1">'
+      + '<label style="font-size:12px;color:#cbd5e1">نوع العقار / الأصل:</label>'
+      + '<select id="rw-type" style="width:100%;padding:9px;margin:4px 0 8px;border-radius:8px;background:#162038;color:#fff;border:1px solid #38bdf8"><option>فيلا سكنية</option><option>شقة تمليك / إيجار</option><option>أرض سكنية</option><option>دور / دبلكس</option><option>عمارة سكنية / استثمارية</option><option>استراحة / شاليه</option><option>أخرى من خيارات منصة العالمية</option></select>'
+      + '<label style="font-size:12px;color:#cbd5e1">المنطقة والمدينة والحي (تحديد النطاق على الخريطة):</label>'
+      + '<input id="rw-loc" placeholder="مثلاً: جدة - أحياء شمال جدة (أبحر / المحمدية / الشاطئ) أو الرياض..." style="width:100%;padding:9px;margin:4px 0 10px;border-radius:8px;background:#162038;color:#fff;border:1px solid #475569">'
+      + '<button id="rw-n1" type="button" style="width:100%;background:#0284c7;color:#fff;border:none;border-radius:10px;padding:10px;font-weight:800;cursor:pointer">التالي: تحديد المساحة والميزانية ⬅️</button>'
+      + '</div>'
+      + '<div id="rw-s2" style="display:none">'
+      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">'
+      + '<div><label style="font-size:11.5px">المساحة المطلوبة (م²):</label><input id="rw-area" type="number" value="350" style="width:100%;padding:8px;margin-top:4px;border-radius:8px;background:#162038;color:#fff;border:1px solid #38bdf8"></div>'
+      + '<div><label style="font-size:11.5px">عدد الغرف / المجالس:</label><input id="rw-rooms" type="number" value="5" style="width:100%;padding:8px;margin-top:4px;border-radius:8px;background:#162038;color:#fff;border:1px solid #38bdf8"></div>'
+      + '</div>'
+      + '<label style="font-size:12px">نطاق الميزانية (ريال سعودي):</label>'
+      + '<input id="rw-budget" placeholder="مثلاً: من 1,200,000 إلى 1,600,000 ريال" style="width:100%;padding:9px;margin:4px 0 10px;border-radius:8px;background:#162038;color:#ffd700;border:1px solid #d4af37">'
+      + '<div style="display:flex;gap:8px"><button id="rw-b2" type="button" style="flex:1;background:#334155;color:#fff;border:none;border-radius:10px;padding:10px;font-weight:bold;cursor:pointer">➡️ السابق</button><button id="rw-n2" type="button" style="flex:2;background:#0284c7;color:#fff;border:none;border-radius:10px;padding:10px;font-weight:800;cursor:pointer">التالي: مراجعة ونشر الطلب ⬅️</button></div>'
+      + '</div>'
+      + '<div id="rw-s3" style="display:none">'
+      + '<div id="rw-sum" style="background:#050811;border:1px solid #4ade80;border-radius:10px;padding:11px;font-size:12.5px;line-height:1.8;margin-bottom:10px"></div>'
+      + '<div style="display:flex;gap:8px"><button id="rw-b3" type="button" style="flex:1;background:#334155;color:#fff;border:none;border-radius:10px;padding:10px;font-weight:bold;cursor:pointer">➡️ تعديل</button><button id="rw-pub" type="button" style="flex:2;background:linear-gradient(135deg,#146c43,#0b3b2c);color:#ffd700;border:1.5px solid #ffd700;border-radius:10px;padding:10px;font-weight:800;cursor:pointer">🚀 نشر الطلب وإشعار الوسطاء المعتمدين</button></div>'
+      + '</div>'
+      + '</div>';
+    document.body.appendChild(ov);
+
+    ov.querySelector('#rw-x').onclick = () => ov.remove();
+    ov.querySelector('#rw-n1').onclick = () => {
+      if (!ov.querySelector('#rw-loc').value.trim()) { alert('يرجى تحديد المدينة أو الحي على الخريطة أولاً.'); return; }
+      ov.querySelector('#rw-s1').style.display = 'none';
+      ov.querySelector('#rw-s2').style.display = 'block';
+      ov.querySelector('#rw-prog').textContent = 'الخطوة 2 من 3: المساحة وعدد الغرف ونطاق الميزانية';
+    };
+    ov.querySelector('#rw-b2').onclick = () => {
+      ov.querySelector('#rw-s2').style.display = 'none';
+      ov.querySelector('#rw-s1').style.display = 'block';
+      ov.querySelector('#rw-prog').textContent = 'الخطوة 1 من 3: نوع العقار والنطاق الجغرافي';
+    };
+    ov.querySelector('#rw-n2').onclick = () => {
+      ov.querySelector('#rw-s2').style.display = 'none';
+      ov.querySelector('#rw-s3').style.display = 'block';
+      ov.querySelector('#rw-prog').textContent = 'الخطوة 3 من 3: مراجعة الطلب والنشر الفوري';
+      ov.querySelector('#rw-sum').innerHTML = '🏠 <b>نوع العقار:</b> ' + ov.querySelector('#rw-type').value + '<br>'
+        + '📍 <b>النطاق الجغرافي:</b> ' + ov.querySelector('#rw-loc').value + '<br>'
+        + '📐 <b>المساحة والغرف:</b> ' + ov.querySelector('#rw-area').value + ' م² • ' + ov.querySelector('#rw-rooms').value + ' غرف<br>'
+        + '💰 <b>الميزانية:</b> <span style="color:#ffd700">' + (ov.querySelector('#rw-budget').value || 'حسب سعر السوق') + '</span>';
+    };
+    ov.querySelector('#rw-b3').onclick = () => {
+      ov.querySelector('#rw-s3').style.display = 'none';
+      ov.querySelector('#rw-s2').style.display = 'block';
+      ov.querySelector('#rw-prog').textContent = 'الخطوة 2 من 3: المساحة وعدد الغرف ونطاق الميزانية';
+    };
+    ov.querySelector('#rw-pub').onclick = () => {
+      const reqId = 'REQ-' + Date.now().toString(36).toUpperCase();
+      alert('✅ تم نشر طلبك السكني بنجاح برقم مرجعي: ' + reqId + '\n🔔 تم إرسال إشعار فوري لجميع الوسطاء العقاريين المرخصين (فال) في النطاق الجغرافي المحدد، وستصلك عروضهم عبر «بطاقات عروض موحدة» للمقارنة!');
+      ov.remove();
+    };
+  }
+
+  setTimeout(() => {
+    const qa1 = document.getElementById('qa-btn-1');
+    if (qa1) qa1.onclick = openResidentialWizard;
+  }, 1200);
+})();

@@ -1882,3 +1882,36 @@
   setTimeout(() => { mountLiveTicker(); mountOfferCardBuilder(); }, 800);
   setTimeout(() => { mountLiveTicker(); mountOfferCardBuilder(); }, 2400);
 })();
+(function(){
+  if (window.__ALALAMI_LEADS_WALLET_V26__) return;
+  window.__ALALAMI_LEADS_WALLET_V26__ = true;
+
+  function mountLeadsWallet() {
+    const roadmap = document.getElementById('alalami-roadmap-v23');
+    if (!roadmap || document.getElementById('alalami-leads-bar')) return;
+
+    const pts = Number(localStorage.getItem('alalami_lead_points') || 5);
+    const bar = document.createElement('div');
+    bar.id = 'alalami-leads-bar';
+    bar.style.cssText = 'background:linear-gradient(90deg,#162038,#09261b);border:1.5px solid #ffd700;border-radius:14px;padding:10px 14px;margin-top:10px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;color:#fff';
+    bar.innerHTML = '<div>🎟️ <b>محفظة نقاط فتح التواصل (Pay-per-Lead):</b> لديك حالياً <strong id="lp-val" style="color:#4ade80">' + pts + ' نقاط</strong> لفتح بيانات الطلبات المؤكدة</div>'
+      + '<div style="display:flex;gap:6px"><button id="lp-buy" type="button" style="background:#d4af37;color:#000;border:none;border-radius:8px;padding:6px 12px;font-weight:800;cursor:pointer">+ شحن 10 نقاط (49 ريال)</button><button id="lp-use" type="button" style="background:#146c43;color:#fff;border:1px solid #4ade80;border-radius:8px;padding:6px 12px;font-weight:bold;cursor:pointer">🔓 فتح تواصل طلب مؤكد (-1 نقطة)</button></div>';
+    roadmap.appendChild(bar);
+
+    bar.querySelector('#lp-buy').onclick = () => {
+      const cur = Number(localStorage.getItem('alalami_lead_points') || 5) + 10;
+      localStorage.setItem('alalami_lead_points', String(cur));
+      bar.querySelector('#lp-val').textContent = cur + ' نقاط';
+      alert('✅ تم إضافة 10 نقاط تجريبية لمحفظتك! لإتمام الدفع الفعلي اختر باقتك في قسم (حسابي).');
+    };
+    bar.querySelector('#lp-use').onclick = () => {
+      const cur = Number(localStorage.getItem('alalami_lead_points') || 5);
+      if (cur <= 0) { alert('⚠️ رصيد النقاط 0 — اشحن باقة نقاط أو اشترك في الباقة الشهرية/السنوية.'); return; }
+      localStorage.setItem('alalami_lead_points', String(cur - 1));
+      bar.querySelector('#lp-val').textContent = (cur - 1) + ' نقاط';
+      alert('🔓 تم خصم نقطة واحدة وتفعيل إتاحة التواصل المباشر وتوثيق أسبقيتك على الطلب لمدة 365 يوماً!');
+    };
+  }
+  setTimeout(mountLeadsWallet, 1000);
+  setTimeout(mountLeadsWallet, 2600);
+})();

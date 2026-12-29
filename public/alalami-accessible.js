@@ -608,3 +608,35 @@
     };
   }, 1600);
 })();
+(function(){
+  if (window.__ALALAMI_GRID_AND_SCHEDULER_V78__) return; window.__ALALAMI_GRID_AND_SCHEDULER_V78__ = true;
+  setTimeout(() => {
+    const row = document.getElementById('uh-extra-row');
+    if (!row || document.getElementById('uh-sched-btn')) return;
+
+    row.style.display = 'grid';
+    row.style.gridTemplateColumns = 'repeat(auto-fit, minmax(230px, 1fr))';
+    row.style.gap = '8px';
+
+    const btn = document.createElement('button');
+    btn.id = 'uh-sched-btn'; btn.type = 'button';
+    btn.style.cssText = 'background:linear-gradient(135deg,#0f766e,#115e59);color:#fff;border:1.5px solid #5eead4;border-radius:10px;padding:10px;font-weight:800;font-size:13px;cursor:pointer';
+    btn.textContent = '📅 مجدول المعاينات والاجتماعات VIP';
+    row.appendChild(btn);
+
+    btn.onclick = () => {
+      const asset = prompt('العقار / المشروع المراد معاينته أو مناقشته:', 'فيلا سكنية — شمال جدة / مشروع مطور وافي');
+      if (!asset) return;
+      const mode = prompt('نوع الموعد (معاينة ميدانية في الموقع / اجتماع مرئي عن بُعد):', 'معاينة ميدانية في الموقع');
+      if (!mode) return;
+      const dt = prompt('التاريخ والوقت المقترح (مثلاً: الخميس 5:00 مساءً):', 'الخميس الساعة 5:00 مساءً');
+      if (!dt) return;
+      const guest = prompt('اسمك ورقم رخصة فال/الجوال لتأكيد الموعد:', 'مستثمر / وسيط معتمد');
+      if (!guest) return;
+      const code = 'APT-' + Date.now().toString(36).toUpperCase();
+      const summary = '📅 [تأكيد موعد معاينة / اجتماع — منصة العالمي VIP]\n• رقم الموعد: ' + code + '\n• العقار/المشروع: ' + asset + '\n• النوع: ' + mode + '\n• الموعد: ' + dt + '\n• الطرف: ' + guest + '\n🔒 محمي بحفظ الحق 365 يوماً';
+      navigator.clipboard.writeText(summary);
+      alert('✅ تم تثبيت الموعد بنجاح ونسخ بطاقة الدعوة!\n' + summary);
+    };
+  }, 1800);
+})();

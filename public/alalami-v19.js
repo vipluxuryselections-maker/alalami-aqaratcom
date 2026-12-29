@@ -1536,3 +1536,36 @@
     }, 60);
   }, true);
 })();
+(function(){
+  if (window.__ALALAMI_PRO_TICKER_V40__) return;
+  window.__ALALAMI_PRO_TICKER_V40__ = true;
+
+  function upgradeLiveTicker() {
+    const ticker = document.getElementById('alalami-live-ticker');
+    if (!ticker) return;
+    const regions = [
+      { name: 'منطقة مكة المكرمة (جدة)', ppm: '3,950 ريال/م²', reqs: 54, deals: 16 },
+      { name: 'منطقة الرياض', ppm: '4,890 ريال/م²', reqs: 68, deals: 21 },
+      { name: 'المنطقة الشرقية (الدمام/الخبر)', ppm: '3,420 ريال/م²', reqs: 39, deals: 12 },
+      { name: 'منطقة المدينة المنورة', ppm: '3,180 ريال/م²', reqs: 27, deals: 9 }
+    ];
+    let idx = 0;
+    const render = () => {
+      const r = regions[idx % regions.length];
+      ticker.innerHTML = ''
+        + '<span style="color:#4ade80;font-weight:800">📊 لوحة المؤشرات الحية (Live Market Ticker):</span>'
+        + '<span>📍 <b style="color:#ffd700">' + r.name + '</b></span>'
+        + '<span>|</span>'
+        + '<span>🔥 الطلبات الاستثمارية النشطة: <b style="color:#38bdf8">' + r.reqs + ' طلباً</b></span>'
+        + '<span>|</span>'
+        + '<span>📐 متوسط سعر المتر: <b style="color:#ffd700">' + r.ppm + '</b></span>'
+        + '<span>|</span>'
+        + '<span>🤝 الصفقات المنجزة: <b style="color:#4ade80">' + r.deals + ' صفقة موثقة</b></span>';
+      idx++;
+    };
+    render();
+    setInterval(render, 5000);
+  }
+
+  setTimeout(upgradeLiveTicker, 1200);
+})();

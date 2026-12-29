@@ -143,3 +143,100 @@
     });
   }, 1800);
 })();
+(function(){
+  if (window.__ALALAMI_PAYMENTS_AND_IBAN_V43__) return;
+  window.__ALALAMI_PAYMENTS_AND_IBAN_V43__ = true;
+
+  function mountPaymentAndIbanHub() {
+    const headings = Array.from(document.querySelectorAll('h2,h3,h4'));
+    const payH = headings.find(h => (h.textContent || '').includes('الاشتراكات والباقات') || (h.textContent || '').includes('Tap Payments'));
+    if (!payH || document.getElementById('alalami-pay-iban-card')) return;
+
+    const savedBank = JSON.parse(localStorage.getItem('alalami_bank_details') || '{"bank":"مصرف الراجحي / البنك الأهلي السعودي","holder":"منصة العالمي للأصول والعقارات VIP","iban":"SA0000000000000000000000"}');
+
+    const card = document.createElement('div');
+    card.id = 'alalami-pay-iban-card';
+    card.style.cssText = 'background:linear-gradient(135deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:16px;padding:16px;margin:12px 0;color:#fff;direction:rtl;box-shadow:0 10px 26px rgba(0,0,0,.45)';
+    card.innerHTML = ''
+      + '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">'
+      + '<h4 style="margin:0;color:#ffd700">💳 بوابة الدفع الفوري (Tap Payments) والتحويل البنكي المباشر (IBAN)</h4>'
+      + '<button id="edit-iban-btn" type="button" style="background:#162038;color:#38bdf8;border:1px solid #38bdf8;border-radius:8px;padding:5px 10px;font-size:11.5px;font-weight:bold;cursor:pointer">⚙️ تحديث بيانات الآيبان</button>'
+      + '</div>'
+      + '<div style="background:#050811;border:1px solid #d4af37;border-radius:12px;padding:12px;margin-bottom:12px;font-size:12.5px;line-height:1.8">'
+      + '<div>🏦 <b>البنك المعتمد:</b> <span id="bk-name">' + savedBank.bank + '</span></div>'
+      + '<div>👑 <b>اسم المستفيد:</b> <span id="bk-holder">' + savedBank.holder + '</span></div>'
+      + '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:4px">'
+      + '<span>🔢 <b>رقم الآيبان (IBAN):</b> <code id="bk-iban" style="color:#4ade80;font-size:14px;font-weight:800;direction:ltr">' + savedBank.iban + '</code></span>'
+      + '<button id="copy-iban-btn" type="button" style="background:#d4af37;color:#000;border:none;border-radius:8px;padding:5px 12px;font-weight:800;font-size:12px;cursor:pointer">📋 نسخ الآيبان</button>'
+      + '</div>'
+      + '</div>'
+      + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px">'
+      + '<button data-plan="weekly" data-amt="29" type="button" style="background:linear-gradient(135deg,#146c43,#0b3b2c);color:#fff;border:1.5px solid #4ade80;border-radius:10px;padding:10px;font-weight:800;font-size:12px;cursor:pointer">💳 دفع الأسبوعية (29 ريال)</button>'
+      + '<button data-plan="monthly" data-amt="99" type="button" style="background:linear-gradient(135deg,#146c43,#0b3b2c);color:#fff;border:1.5px solid #4ade80;border-radius:10px;padding:10px;font-weight:800;font-size:12px;cursor:pointer">💳 دفع الشهرية (99 ريال)</button>'
+      + '<button data-plan="yearly" data-amt="799" type="button" style="background:linear-gradient(135deg,#d4af37,#b45309);color:#000;border:1.5px solid #ffd700;border-radius:10px;padding:10px;font-weight:800;font-size:12px;cursor:pointer">👑 دفع السنوية VIP (799 ريال)</button>'
+      + '</div>';
+
+    payH.parentElement.insertBefore(card, payH.nextSibling);
+
+    // نسخ الآيبان بضغطة واحدة
+    card.querySelector('#copy-iban-btn').onclick = () => {
+      const ibanVal = card.querySelector('#bk-iban').textContent.trim();
+      navigator.clipboard.writeText(ibanVal);
+      const b = card.querySelector('#copy-iban-btn');
+      b.textContent = '✅ تم نسخ الآيبان!';
+      setTimeout(() => { b.textContent = '📋 نسخ الآيبان'; }, 2200);
+    };
+
+    // تحديث بيانات الآيبان للمالك
+    card.querySelector('#edit-iban-btn').onclick = () => {
+      const bank = prompt('أدخل اسم البنك السعودي:', card.querySelector('#bk-name').textContent);
+      if (bank === null) return;
+      const holder = prompt('أدخل اسم المستفيد / المنشأة:', card.querySelector('#bk-holder').textContent);
+      if (holder === null) return;
+      const iban = prompt('أدخل رقم الآيبان السعودي (يبدأ بـ SA):', card.querySelector('#bk-iban').textContent);
+      if (!iban) return;
+      const obj = { bank: bank.trim(), holder: holder.trim(), iban: iban.trim().toUpperCase() };
+      localStorage.setItem('alalami_bank_details', JSON.stringify(obj));
+      card.querySelector('#bk-name').textContent = obj.bank;
+      card.querySelector('#bk-holder').textContent = obj.holder;
+      card.querySelector('#bk-iban').textContent = obj.iban;
+      alert('✅ تم تحديث وحفظ بيانات الآيبان البنكي بنجاح!');
+    };
+
+    // ربط أزرار الدفع الفوري بـ Tap Payments API على الخادم
+    card.querySelectorAll('button[data-amt]').forEach(btn => {
+      btn.onclick = async () => {
+        const amt = Number(btn.dataset.amt);
+        const plan = btn.dataset.plan;
+        const name = prompt('أدخل الاسم الكامل لإيصال الدفع:', 'عميل العالمي VIP') || 'عميل العالمي VIP';
+        const email = prompt('أدخل البريد الإلكتروني لإرسال الفاتورة:', 'client@alalami-vip.com') || 'client@alalami-vip.com';
+        const phone = prompt('أدخل رقم الجوال السعودي (05xxxxxxxx):', '0500000000') || '0500000000';
+        btn.disabled = true;
+        const origTxt = btn.textContent;
+        btn.textContent = '⏳ جارٍ التحويل لبوابة Tap الآمنة...';
+        try {
+          const res = await fetch('/api/payments/create-charge', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ amount: amt, currency: 'SAR', plan: plan, customer: { first_name: name, email: email, phone: { country_code: '966', number: phone.replace(/^0/, '') } } })
+          });
+          const data = await res.json();
+          const payUrl = (data && (data.transaction && data.transaction.url || data.url || data.checkoutUrl));
+          if (payUrl) {
+            window.location.href = payUrl;
+          } else {
+            alert('⚠️ استجابة بوابة Tap: ' + (data.error || data.message || 'تأكدي من صحة أسماء المتغيرات TAP_SECRET_KEY و TAP_PUBLIC_KEY و TAP_MERCHANT_ID في Render ثم أعيدي تشغيل الخدمة (Manual Deploy).'));
+          }
+        } catch (err) {
+          alert('⚠️ تعذر الاتصال بالخادم حالياً: ' + err.message);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = origTxt;
+        }
+      };
+    });
+  }
+
+  setTimeout(mountPaymentAndIbanHub, 1000);
+  setTimeout(mountPaymentAndIbanHub, 2700);
+})();

@@ -147,3 +147,24 @@
     if (t) t.click();
   }, true);
 })();
+(function(){
+  if (window.__ALALAMI_EXACT_HREF_V55__) return; window.__ALALAMI_EXACT_HREF_V55__ = true;
+
+  // 1. إخفاء شريط "السابق | رقم الصفحة 1 | صفحة 1 من 6 | التالي" فقط
+  setTimeout(() => {
+    const inp = Array.from(document.querySelectorAll('input')).find(i => (i.getAttribute('aria-label')||'').includes('رقم الصفحة') || (i.parentElement && (i.parentElement.textContent||'').includes('صفحة 1 من 6')));
+    if (inp) {
+      const bar = inp.closest('div, nav, section');
+      if (bar && !bar.classList.contains('home-nav')) bar.style.display = 'none';
+    }
+  }, 500);
+
+  // 2. ربط المسارات الأربعة في زر التنقل السحري بروابط .home-nav الدقيقة
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('#ai-magic-dock button[data-go]');
+    if (!b) return;
+    const hrefMap = { '1': '#market-section', '2': '#listing-section', '3': '#home-hub', '4': '#affiliate-section' };
+    const link = document.querySelector('.home-nav a[href="' + hrefMap[b.dataset.go] + '"]');
+    if (link) link.click();
+  }, true);
+})();

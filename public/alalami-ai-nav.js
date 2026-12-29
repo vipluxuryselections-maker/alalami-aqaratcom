@@ -68,3 +68,17 @@
   hideLegacyControls();
   new MutationObserver(hideLegacyControls).observe(document.body, { childList: true, subtree: true });
 })();
+(function(){
+  const css = document.createElement('style');
+  css.textContent = '.flipbook-controls, .flipbook-nav, details > summary { display: none !important; }';
+  document.head.appendChild(css);
+  setInterval(() => {
+    document.querySelectorAll('summary, button, div, nav').forEach(el => {
+      if (el.closest('#ai-magic-dock, #ai-magic-trigger, #alalami-magic-tray, #alalami-magic-orb')) return;
+      const t = (el.textContent || '').trim();
+      if (t.includes('خيارات وأدوات متقدمة') || (/صفحة\s*\d+\s*من\s*6/.test(t) && t.length < 120)) {
+        el.style.setProperty('display', 'none', 'important');
+      }
+    });
+  }, 500);
+})();

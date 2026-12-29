@@ -1133,3 +1133,35 @@
   setTimeout(mountPostSaleDashboard, 1150);
   setTimeout(mountPostSaleDashboard, 2900);
 })();
+(function(){
+  if (window.__ALALAMI_LIVE_AUCTION_V32__) return;
+  window.__ALALAMI_LIVE_AUCTION_V32__ = true;
+
+  function mountLiveAuction() {
+    const dealRoom = document.getElementById('alalami-deal-room-box');
+    if (!dealRoom || document.getElementById('alalami-auction-box')) return;
+
+    let highestBid = 4500000;
+    const auc = document.createElement('div');
+    auc.id = 'alalami-auction-box';
+    auc.style.cssText = 'margin-top:12px;padding:12px;background:linear-gradient(135deg,#1a1005,#0e1525);border:1.5px solid #ffd700;border-radius:14px;color:#fff';
+    auc.innerHTML = ''
+      + '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">'
+      + '<div><strong style="color:#ffd700;font-size:13.5px">🔨 قاعة المزادات الحية والمزايدة الموثقة (Live VIP Auction)</strong><div style="font-size:11.5px;color:#cbd5e1;margin-top:2px">أعلى سومة حالية: <b id="auc-high" style="color:#4ade80;font-size:14px">4,500,000 ريال</b> &nbsp;|&nbsp; السعي المشترك الموثق: <b style="color:#ffd700">2.5%</b></div></div>'
+      + '<div style="display:flex;gap:6px"><button id="auc-bid-btn" type="button" style="background:linear-gradient(135deg,#d4af37,#b45309);color:#000;border:none;border-radius:8px;padding:8px 14px;font-weight:800;font-size:12px;cursor:pointer">⚡ تقديم سومة أعلى (+50,000 ريال)</button></div>'
+      + '</div>';
+    dealRoom.appendChild(auc);
+
+    auc.querySelector('#auc-bid-btn').onclick = () => {
+      const bidder = prompt('أدخل اسم المزايد / المستثمر لتوثيق السومة (يشترط قبول اتفاقية NDA وحماية السعي):');
+      if (!bidder) return;
+      highestBid += 50000;
+      auc.querySelector('#auc-high').textContent = highestBid.toLocaleString('ar-SA') + ' ريال';
+      const saei = Math.round(highestBid * 0.025);
+      alert('🔨 تم تسجيل واعتماد سومته بنجاح في قاعة المزادات الحية!\n• المزايد: ' + bidder + '\n• السومة الجديدة المعتمدة: ' + highestBid.toLocaleString('ar-SA') + ' ريال\n• إجمالي السعي المحسوب آلياً (2.5%): ' + saei.toLocaleString('ar-SA') + ' ريال');
+    };
+  }
+
+  setTimeout(mountLiveAuction, 1200);
+  setTimeout(mountLiveAuction, 3000);
+})();

@@ -1351,3 +1351,55 @@
     if (qa1) qa1.onclick = openResidentialWizard;
   }, 1200);
 })();
+(function(){
+  if (window.__ALALAMI_OFFERS_INBOX_V36__) return;
+  window.__ALALAMI_OFFERS_INBOX_V36__ = true;
+
+  function openOffersInbox() {
+    if (document.getElementById('alalami-offers-inbox')) return;
+    const ov = document.createElement('div');
+    ov.id = 'alalami-offers-inbox';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(5,10,20,.95);display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl';
+    ov.innerHTML = '<div style="background:#0e1525;border:2px solid #ffd700;border-radius:20px;padding:18px;width:100%;max-width:560px;max-height:92vh;overflow-y:auto;color:#fff;box-shadow:0 20px 50px rgba(0,0,0,.75)">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h3 style="margin:0;color:#ffd700">📥 صندوق العروض المطابقة لطلبك (Offers Inbox)</h3><button id="oi-x" type="button" style="background:#dc2626;color:#fff;border:none;border-radius:8px;padding:4px 10px;cursor:pointer">✕</button></div>'
+      + '<div style="background:linear-gradient(135deg,#0b3b2c,#142442);border:2px solid #4ade80;border-radius:14px;padding:12px;margin-bottom:10px">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center"><span style="background:#146c43;color:#fff;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:bold">✨ تقاطع ذكي: خيار مطور معتمد (وافي)</span><strong style="color:#ffd700">960,000 ريال</strong></div>'
+      + '<div style="font-weight:800;font-size:14px;margin:6px 0 3px">مشروع درة الشمال السكني — وحدة A-204 (180 م²)</div>'
+      + '<div style="font-size:12px;color:#cbd5e1;margin-bottom:8px">الموقع التقريبي: شمال جدة / الرياض • صور ومعاينة 360° متاحة • تسليم مطابق لميزانيتك</div>'
+      + '<button id="oi-dev-jump" type="button" style="width:100%;background:linear-gradient(135deg,#d4af37,#b45309);color:#000;border:none;border-radius:9px;padding:8px;font-weight:800;font-size:12px;cursor:pointer">🏢 الانتقال للمخطط التفاعلي لحجز الوحدة ودفع العربون</button>'
+      + '</div>'
+      + '<div style="background:#050811;border:1px solid #38bdf8;border-radius:14px;padding:12px">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center"><span style="color:#38bdf8;font-size:11.5px;font-weight:bold">🪪 بطاقة عرض موحدة • وسيط فال ⭐ 4.9</span><strong style="color:#ffd700">1,150,000 ريال</strong></div>'
+      + '<div style="font-weight:800;font-size:13.5px;margin:5px 0 3px">فيلا مودرن دبلكس — 320 م² (قريبة من الخدمات)</div>'
+      + '<div style="font-size:12px;color:#cbd5e1;margin-bottom:8px">الموقع التقريبي: حي النرجس / أبحر الشمالية • 300م عن المسجد والمدارس • صور 360°</div>'
+      + '<button id="oi-chat-btn" type="button" style="width:100%;background:#0284c7;color:#fff;border:none;border-radius:9px;padding:8px;font-weight:800;font-size:12px;cursor:pointer">💬 بدء التفاوض المحمي أو المعاينة الحية</button>'
+      + '</div>'
+      + '</div>';
+    document.body.appendChild(ov);
+
+    ov.querySelector('#oi-x').onclick = () => ov.remove();
+    ov.querySelector('#oi-dev-jump').onclick = () => {
+      ov.remove();
+      const fp = document.getElementById('alalami-floorplan-box') || document.getElementById('alalami-dev-hub');
+      if (fp) fp.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    ov.querySelector('#oi-chat-btn').onclick = () => {
+      ov.remove();
+      const dr = document.getElementById('alalami-deal-room-box');
+      if (dr) dr.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+  }
+
+  setTimeout(() => {
+    const qaBox = document.getElementById('alalami-quick-actions-v34');
+    if (qaBox && !document.getElementById('qa-inbox-btn')) {
+      const btn = document.createElement('button');
+      btn.id = 'qa-inbox-btn';
+      btn.type = 'button';
+      btn.style.cssText = 'display:block;width:100%;margin-top:10px;background:rgba(56,189,248,.15);color:#38bdf8;border:1.5px solid #38bdf8;border-radius:12px;padding:9px;font-weight:800;font-size:12.5px;cursor:pointer';
+      btn.textContent = '📥 فتح صندوق العروض المطابقة (Offers Inbox + التقاطع الذكي مع المطورين)';
+      btn.onclick = openOffersInbox;
+      qaBox.appendChild(btn);
+    }
+  }, 1100);
+})();

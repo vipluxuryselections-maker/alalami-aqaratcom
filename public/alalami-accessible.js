@@ -58,7 +58,7 @@
 })();
 (function(){
   if (window.__ALALAMI_TOOLS9_V125__) return; window.__ALALAMI_TOOLS9_V125__ = true;
-  setTimeout(() => {
+  function mountMG() {
     const g = document.getElementById('uh-tools-grid'); if (!g) return;
     g.innerHTML = '<button id="t-pdf" type="button" style="background:#146c43;color:#fff;border:1px solid #4ade80;border-radius:10px;padding:9px;font-weight:800;font-size:12.5px;cursor:pointer">📄 الوثيقة التقنية الشاملة (PDF)</button>'
       + '<button id="t-roi" type="button" style="background:#1e3a8a;color:#fff;border:1px solid #38bdf8;border-radius:10px;padding:9px;font-weight:800;font-size:12.5px;cursor:pointer">📊 استوديو جدوى الاستثمار والعائد</button>'

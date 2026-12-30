@@ -673,3 +673,64 @@
     };
   }, 1300);
 })();
+;(function(){
+  if (window.__VIP_VIDEO_TO_AUDIO_LINK_READER_V820__) return; window.__VIP_VIDEO_TO_AUDIO_LINK_READER_V820__ = true;
+
+  let mediaEl = document.createElement('video');
+  mediaEl.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;z-index:-1';
+  mediaEl.playsInline = true;
+  document.addEventListener('DOMContentLoaded', () => document.body.appendChild(mediaEl));
+
+  function parseAnyMediaLink(raw) {
+    const u = (raw || '').trim();
+    if (!u) return null;
+    const yt = u.match(/(?:v=|youtu.be/|shorts/|embed/|live/)([A-Za-z0-9_-]{11})/);
+    if (yt) return { kind: 'yt', id: yt[1], raw: u, label: '🎬 صوت فيديو YouTube (' + yt[1] + ')' };
+    return { kind: 'media', url: u, raw: u, label: '🔊 بث صوتي من رابط مباشر' };
+  }
+
+  function playLinkAsAudioOnly(rawUrl) {
+    const info = parseAnyMediaLink(rawUrl);
+    if (!info) return;
+    try { mediaEl.pause(); mediaEl.src = ''; } catch(_) {}
+    const slot = document.getElementById('vip-yt-api-slot') || document.querySelector('#vip-exclusive-bar div');
+    if (slot) slot.innerHTML = '';
+
+    const lbl = document.getElementById('vip-st-lbl') || document.getElementById('yt-lbl');
+    const st  = document.getElementById('vip-modal-status');
+
+    if (info.kind === 'yt') {
+      const ifr = document.createElement('iframe');
+      ifr.width = '200'; ifr.height = '120'; ifr.allow = 'autoplay; encrypted-media';
+      ifr.src = ['https://www.','youtube','.com/embed/', info.id, '?autoplay=1&loop=1&playlist=', info.id].join('');
+      if (slot) slot.appendChild(ifr);
+      else { ifr.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0.01;pointer-events:none'; document.body.appendChild(ifr); }
+    } else {
+      mediaEl.src = info.url;
+      mediaEl.loop = true;
+      mediaEl.play().catch(() => {});
+    }
+
+    if (lbl) lbl.textContent = info.label;
+    if (st) st.innerHTML = '🔊 <b>يُقرأ الآن كصوت في الخلفية (وضع الصوت فقط):</b> ' + info.label;
+  }
+
+  // زر سريع في الشريط العائم بأسفل الشاشة للصق أي رابط فيديو وتشغيله صوتياً فوراً
+  setTimeout(() => {
+    const bar = document.getElementById('vip-exclusive-bar') || document.getElementById('vip-yt-bg-bar');
+    if (bar && !document.getElementById('vip-paste-audio-btn')) {
+      const pb = document.createElement('button');
+      pb.id = 'vip-paste-audio-btn';
+      pb.type = 'button';
+      pb.textContent = '📋 رابط فيديو ➔ صوت';
+      pb.style.cssText = 'background:#0369a1;color:#ffd700;border:1px solid #38bdf8;border-radius:99px;padding:4px 10px;font-weight:800;cursor:pointer';
+      pb.onclick = async () => {
+        let clip = '';
+        try { clip = await navigator.clipboard.readText(); } catch(_) {}
+        const link = prompt('📋 الصقي أي رابط فيديو أو صوت هنا ليُقرأ صوتياً في الخلفية:', clip || 'https://youtu.be');
+        if (link) playLinkAsAudioOnly(link);
+      };
+      bar.appendChild(pb);
+    }
+  }, 1600);
+})();

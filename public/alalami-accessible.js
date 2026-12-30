@@ -793,3 +793,31 @@
     }
   }, 1500);
 })();
+(function(){
+  if (window.__ALALAMI_ADMIN_JUMP_V83__) return; window.__ALALAMI_ADMIN_JUMP_V83__ = true;
+  setTimeout(() => {
+    const btn = document.getElementById('uh-admin-vault-btn');
+    if (!btn) return;
+    btn.onclick = () => {
+      // 1. فتح التبويب الخاص بحسابي والإدارة والموظفين
+      const nav = document.querySelector('.home-nav a[href="#partners-section"], .home-nav a[href="#office-section"]');
+      if (nav) nav.click();
+
+      // 2. إظهار كافة أقسام المالك والموظفين والانتقال إليها فوراً
+      setTimeout(() => {
+        const targets = Array.from(document.querySelectorAll('section, details, div')).filter(el => {
+          if (el.closest('#alalami-universal-hub')) return false;
+          const t = (el.textContent || '');
+          return (t.includes('لوحة المالك') || t.includes('الموظفين') || t.includes('SUPER_ADMIN_TOKEN')) && t.length < 3500;
+        });
+        targets.forEach(el => {
+          el.style.display = 'block';
+          if (el.tagName === 'DETAILS') el.open = true;
+        });
+        const first = targets[0] || document.querySelector('#partners-section');
+        if (first) first.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        btn.textContent = '✅ تم فتح جناح الإدارة والمالك بالأسفل';
+      }, 250);
+    };
+  }, 1800);
+})();

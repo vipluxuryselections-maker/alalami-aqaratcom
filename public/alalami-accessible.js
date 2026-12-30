@@ -885,3 +885,23 @@
     };
   }, 2200);
 })();
+(function(){
+  if (window.__ALALAMI_SCROLL_OWNER_V87__) return; window.__ALALAMI_SCROLL_OWNER_V87__ = true;
+  setTimeout(() => {
+    const btn = document.getElementById('uh-admin-vault-btn');
+    if (!btn) return;
+    btn.onclick = () => {
+      const heading = Array.from(document.querySelectorAll('h1,h2,h3,h4,summary')).find(el => {
+        const t = (el.textContent || '').trim();
+        return t.includes('لوحة المالك') || t.includes('بوابة الموظفين') || t.includes('إدارة الموظفين');
+      });
+      if (heading) {
+        const box = heading.closest('section, details, .card') || heading.parentElement;
+        if (box) { box.style.setProperty('display', 'block', 'important'); if (box.tagName === 'DETAILS') box.open = true; }
+        heading.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else {
+        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+      }
+    };
+  }, 2300);
+})();

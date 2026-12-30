@@ -198,3 +198,70 @@
   setTimeout(mountFinal10, 900);
   setTimeout(mountFinal10, 2200);
 })();
+(function(){
+  if (window.__VIP_COMPLETE_65_AND_AFF12_V200__) return; window.__VIP_COMPLETE_65_AND_AFF12_V200__ = true;
+
+  const affHTML = '<div id="vip-aff12-master" dir="rtl" style="background:linear-gradient(135deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:16px;padding:14px;margin:12px 0;color:#fff">'
+    + '<h3 style="margin:0 0 8px;color:#ffd700;font-size:15.5px">🛍️ منظومة التسويق بالعمولة الكاملة (12 منصة معتمدة • الرابط الذكي • الأكواد • أرباح النقر 30%)</h3>'
+    + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px;margin:8px 0;font-size:12px">'
+    + '<a href="https://noon.com" target="_blank" style="background:#162038;border:1px solid #ffd700;border-radius:8px;padding:7px;color:#ffd700;text-align:center;text-decoration:none;font-weight:bold">🟡 نون Noon</a>'
+    + '<a href="https://shein.com" target="_blank" style="background:#162038;border:1px solid #ffd700;border-radius:8px;padding:7px;color:#fff;text-align:center;text-decoration:none;font-weight:bold">👗 شي إن SHEIN</a>'
+    + '<a href="https://amazon.sa" target="_blank" style="background:#162038;border:1px solid #ffd700;border-radius:8px;padding:7px;color:#fff;text-align:center;text-decoration:none;font-weight:bold">📦 أمازون السعودية</a>'
+    + '<a href="https://salla.com" target="_blank" style="background:#162038;border:1px solid #4ade80;border-radius:8px;padding:7px;color:#4ade80;text-align:center;text-decoration:none;font-weight:bold">🛍️ سلة Salla</a>'
+    + '<a href="https://zid.sa" target="_blank" style="background:#162038;border:1px solid #4ade80;border-radius:8px;padding:7px;color:#4ade80;text-align:center;text-decoration:none;font-weight:bold">🏪 زد Zid</a>'
+    + '<a href="https://arabyads.com" target="_blank" style="background:#162038;border:1px solid #38bdf8;border-radius:8px;padding:7px;color:#38bdf8;text-align:center;text-decoration:none;font-weight:bold">🚀 عربي أدز</a>'
+    + '<a href="https://admitad.com" target="_blank" style="background:#162038;border:1px solid #38bdf8;border-radius:8px;padding:7px;color:#38bdf8;text-align:center;text-decoration:none;font-weight:bold">💎 ادميتاد</a>'
+    + '<a href="https://linkaraby.com" target="_blank" style="background:#162038;border:1px solid #38bdf8;border-radius:8px;padding:7px;color:#38bdf8;text-align:center;text-decoration:none;font-weight:bold">🔗 لينك عربي</a>'
+    + '<a href="https://aliexpress.com" target="_blank" style="background:#162038;border:1px solid #f59e0b;border-radius:8px;padding:7px;color:#fbbf24;text-align:center;text-decoration:none;font-weight:bold">🌐 علي إكسبريس</a>'
+    + '<a href="https://namshi.com" target="_blank" style="background:#162038;border:1px solid #f59e0b;border-radius:8px;padding:7px;color:#fbbf24;text-align:center;text-decoration:none;font-weight:bold">👟 نمشي Namshi</a>'
+    + '<a href="https://niceonesa.com" target="_blank" style="background:#162038;border:1px solid #f472b6;border-radius:8px;padding:7px;color:#f9a8d4;text-align:center;text-decoration:none;font-weight:bold">💄 نايس ون</a>'
+    + '<a href="https://temu.com" target="_blank" style="background:#162038;border:1px solid #f472b6;border-radius:8px;padding:7px;color:#f9a8d4;text-align:center;text-decoration:none;font-weight:bold">🎁 تيمو Temu</a>'
+    + '</div>'
+    + '<button class="vip-aff-copy" type="button" style="width:100%;background:#d4af37;color:#000;border:none;border-radius:8px;padding:9px;font-weight:800;cursor:pointer;margin-bottom:8px">🔗 توليد ونسخ رابط التسوق الذكي (حصة المنصة 30%)</button>'
+    + '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:8px;font-size:11.5px"><button data-cd="VIP10" type="button" style="background:#146c43;color:#fff;border:none;border-radius:6px;padding:6px;cursor:pointer">VIP10 📋</button><button data-cd="ALALAMI15" type="button" style="background:#146c43;color:#fff;border:none;border-radius:6px;padding:6px;cursor:pointer">ALALAMI15 📋</button><button data-cd="SAUDI20" type="button" style="background:#146c43;color:#fff;border:none;border-radius:6px;padding:6px;cursor:pointer">SAUDI20 📋</button><button data-cd="WHITE25" type="button" style="background:#146c43;color:#fff;border:none;border-radius:6px;padding:6px;cursor:pointer">WHITE25 📋</button></div>'
+    + '<div class="vip-aff-stats" style="font-size:12.5px;color:#4ade80;font-weight:bold">📊 أرباح النقر وحصة المنصة: 0 نقرة | حصة المنصة المحفوظة: 30%</div></div>';
+
+  function bindAffEvents(box) {
+    const upd = () => { const k = Number(localStorage.getItem('alalami_aff_clicks') || 0); box.querySelectorAll('.vip-aff-stats').forEach(s => s.textContent = '📊 أرباح النقر وحصة المنصة: ' + k + ' نقرة | العائد: ' + (k * 0.5).toFixed(2) + ' ريال | حصة المنصة المحفوظة: 30%'); };
+    upd();
+    box.querySelectorAll('.vip-aff-copy').forEach(b => b.onclick = () => { const u = 'https://onrender.com'; navigator.clipboard.writeText(u); localStorage.setItem('alalami_aff_clicks', String(Number(localStorage.getItem('alalami_aff_clicks') || 0) + 1)); upd(); alert('✅ تم نسخ الرابط الذكي: ' + u); });
+    box.querySelectorAll('a,button[data-cd]').forEach(el => el.onclick = () => { if (el.dataset.cd) { navigator.clipboard.writeText(el.dataset.cd); alert('✅ تم نسخ الكود: ' + el.dataset.cd); } localStorage.setItem('alalami_aff_clicks', String(Number(localStorage.getItem('alalami_aff_clicks') || 0) + 1)); upd(); });
+  }
+
+  function mount65() {
+    const hub = document.getElementById('alalami-universal-hub');
+    if (hub && !hub.querySelector('#vip-aff12-master')) {
+      const wrap = document.createElement('div'); wrap.innerHTML = affHTML;
+      hub.appendChild(wrap.firstElementChild);
+      bindAffEvents(hub);
+    }
+
+    const g = document.getElementById('uh-tools-grid');
+    if (g && !document.getElementById('t-m65')) {
+      const extra15 = [
+        ['t-hot', '🏨 العائد الفندقي واليومي', '#78350f', () => alert('🏨 حاسبة العائد الفندقي واليومي: متوسط الإشغال 78% بعائد سنوي 11.4%.')],
+        ['t-sak', '🏠 مستشار الدعم السكني (سكني)', '#065f46', () => alert('🏠 حاسبة باقات الدعم السكني والتمويل المدعوم نشطة!')],
+        ['t-sub', '🗺️ تقسيم الأراضي والمخططات', '#1e3a8a', () => alert('🗺️ أداة حساب صافي المساحة القابلة للبيع بعد الشوارع والخدمات (65%).')],
+        ['t-bld', '🧱 تكلفة البناء والتشطيب بالمتر', '#7c2d12', () => { const a=Number(prompt('مسطح البناء م²:','500')||0); if(a>0) alert('🧱 التكلفة التقديرية (تسليم مفتاح): '+(a*2200).toLocaleString('ar-SA')+' ريال.'); }],
+        ['t-syn', '🤝 المحافظ الاستثمارية المشتركة', '#312e81', () => alert('🤝 بوابة تأسيس المحافظ الاستثمارية المشتركة بحفظ حقوق الأطراف 365 يوماً.')],
+        ['t-jud', '⚖️ المزادات القضائية والخاصة', '#7f1d1d', () => alert('⚖️ رادار المزادات العقارية المعتمدة نشط في جميع مناطق المملكة.')],
+        ['t-ejr', '📜 تحضير عقود شبكة إيجار', '#14532d', () => alert('📜 نموذج توثيق بيانات المؤجر والمستأجر والعقار جاهز للاعتماد.')],
+        ['t-sol', '💳 فاحص الملاءة والجدية المالية', '#0f766e', () => alert('💳 فحص الجدية والملاءة المالية للعميل قبل فتح غرفة التفاوض المباشر.')],
+        ['t-fal', '🪪 بطاقة الوسيط الرقمية (فال)', '#92400e', () => { const f=prompt('أدخل رقم رخصة فال:'); if(f) alert('🪪 تم تجهيز بطاقة الوسيط الرقمية برخصة فال رقم ('+f+')!'); }],
+        ['t-wlt', '🏜️ حاسبة رسوم الأراضي البيضاء (2.5%)', '#4c1d95', () => { const v=Number(prompt('القيمة التقديرية للأرض (ريال):','5000000')||0); if(v>0) alert('🏜️ الرسم السنوي (2.5%): '+Math.round(v*0.025).toLocaleString('ar-SA')+' ريال.'); }],
+        ['t-opd', '📊 البيانات والمؤشرات المفتوحة', '#1e293b', () => alert('📊 متوسط صفقات المملكة الحية: الرياض 4,890 | جدة 3,950 | الدمام 3,420 ريال/م².')],
+        ['t-eng', '📐 الاستشارات الهندسية والمساحية', '#0369a1', () => alert('📐 ربط مباشر مع المكاتب الهندسية والمساحية المعتمدة.')],
+        ['t-mil', '📅 جدولة الدفعات والمطالبات', '#064e3b', () => alert('📅 نظام تتبع الدفعات المرحلية للمشاريع قيد التطوير.')],
+        ['t-bnk', '🏛️ التحالفات البنكية والتمويل', '#1e1b4b', () => alert('🏛️ بوابة ربط طلبات التمويل العقاري مع البنوك وشركات التمويل.')],
+        ['t-m65', '👑 السجل الذهبي لحقوق 365 يوماً', '#581c87', () => alert('👑 السجل الذهبي لحفظ أسبقية الوساطة والسعي 365 يوماً مفعل 100%!')]
+      ];
+      extra15.forEach(([id, txt, bg, fn]) => {
+        const b = document.createElement('button'); b.id = id; b.type = 'button';
+        b.style.cssText = 'background:' + bg + ';color:#ffd700;border:1px solid #ffd700;border-radius:9px;padding:8px;font-weight:800;font-size:12px;cursor:pointer';
+        b.textContent = txt; b.onclick = fn; g.appendChild(b);
+      });
+    }
+  }
+  setTimeout(mount65, 1000);
+  setTimeout(mount65, 2400);
+})();

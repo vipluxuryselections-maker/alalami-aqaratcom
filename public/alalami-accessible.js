@@ -633,3 +633,44 @@
   setTimeout(mergeInto3Pages, 1400);
   setTimeout(mergeInto3Pages, 2800);
 })();
+(function(){
+  if (window.__VIP_ENFORCE_3PAGES_ONLY_V270__) return; window.__VIP_ENFORCE_3PAGES_ONLY_V270__ = true;
+
+  function enforce3Only() {
+    // 1. إخفاء شريط الـ 6 صفحات القديم وشريط التمرير نهائياً مهما حاول app.js إظهاره
+    const oldInd = document.getElementById('flipbook-page-indicator');
+    if (oldInd && oldInd.parentElement) oldInd.parentElement.style.setProperty('display', 'none', 'important');
+    document.querySelectorAll('input[type="range"][max="6"], button[data-flipbook-page]').forEach(el => {
+      if (el.parentElement) el.parentElement.style.setProperty('display', 'none', 'important');
+    });
+
+    // 2. دمج روابط الشريط العلوي (.home-nav) لتنتقل مباشرة للصفحات الـ 3 الجديدة
+    const navMap = {
+      '#home-hub': 0, '#market-section': 0,
+      '#listing-section': 1, '#office-section': 1,
+      '#affiliate-section': 2, '#stories-section': 2, '#partners-section': 2
+    };
+    document.querySelectorAll('.home-nav a[href^="#"]').forEach(a => {
+      if (a.dataset.p3wired === '1') return;
+      a.dataset.p3wired = '1';
+      a.addEventListener('click', (e) => {
+        const idx = navMap[a.getAttribute('href')];
+        if (idx === undefined) return;
+        e.preventDefault(); e.stopImmediatePropagation();
+        const btn = document.querySelector('#vip-3pages-nav button[data-p3="' + idx + '"]');
+        if (btn) btn.click();
+      }, true);
+    });
+
+    // 3. التأكد من بقاء الصفحات المدمجة (2, 4, 6) مخفية تماماً وعدم عودتها
+    const pages = document.querySelectorAll('.flipbook-page');
+    if (pages.length >= 6) {
+      [1, 3, 5].forEach(i => {
+        pages[i].hidden = true; pages[i].inert = true;
+        pages[i].style.setProperty('display', 'none', 'important');
+      });
+    }
+  }
+
+  setInterval(enforce3Only, 500);
+})();

@@ -592,34 +592,84 @@
   }, 1200);
 })();
 
+
 ;(function(){
-  if (window.__VIP_YT_DIRECT_EMBED_V710__) return; window.__VIP_YT_DIRECT_EMBED_V710__ = true;
+  if (window.__VIP_YT_FULL_CONTROLS_V720__) return; window.__VIP_YT_FULL_CONTROLS_V720__ = true;
+
+  const playlist = [
+    { id: 'y3xsLPc0EX4', name: '🌿 موسيقى الهدوء وتغيير المزاج 1' },
+    { id: 'lTRiuFIWV54', name: '☕ موسيقى استرخاء وتركيز 2' },
+    { id: '5qap5aO4i9A', name: '🎹 موسيقى هادئة وناعمة 3' },
+    { id: 'DWcJFNfaw9c', name: '🌊 موسيقى تأمل وسكينة 4' }
+  ];
+  let idx = 0, playing = false, loopOne = true, rates = [1, 1.25, 1.5, 2, 0.75], rIdx = 0, ytPlayer = null;
+
+  function loadYT(cb) {
+    if (window.YT && window.YT.Player) { cb(); return; }
+    const s = document.createElement('script');
+    s.src = ['https://www.','youtube','.com/iframe_api'].join('');
+    document.head.appendChild(s);
+    const t = setInterval(() => { if (window.YT && window.YT.Player) { clearInterval(t); cb(); } }, 200);
+  }
+
   setTimeout(() => {
     document.querySelectorAll('#vip-clean-bar,#vip-mini-player,#vip-one-player,#vip-yt-bg-bar').forEach(e => e.remove());
-    let playing = false;
     const bar = document.createElement('div');
     bar.id = 'vip-yt-bg-bar';
     bar.dir = 'rtl';
-    bar.style.cssText = 'position:fixed;bottom:14px;left:14px;z-index:2147483645;background:linear-gradient(135deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:99px;padding:7px 14px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 25px rgba(0,0,0,.85);color:#fff;font-size:12px';
-    bar.innerHTML = '<span style="color:#ffd700;font-weight:800">🎶 موسيقى الهدوء وتغيير المزاج VIP</span><button id="yt-bg-btn" type="button" style="background:#146c43;color:#fff;border:1px solid #4ade80;border-radius:99px;padding:4px 12px;font-weight:800;cursor:pointer">▶ تشغيل بالخلفية</button>';
-    const box = document.createElement('div');
-    box.style.cssText = 'position:fixed;bottom:0;right:0;width:220px;height:125px;opacity:0.01;pointer-events:none;z-index:-1';
-    bar.appendChild(box);
+    bar.style.cssText = 'position:fixed;bottom:14px;left:14px;z-index:2147483645;background:linear-gradient(135deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:99px;padding:7px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;box-shadow:0 8px 25px rgba(0,0,0,.85);color:#fff;font-size:12px';
+    bar.innerHTML = '<span id="yt-lbl" style="color:#ffd700;font-weight:800;max-width:165px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + playlist[0].name + '</span>'
+      + '<button id="yt-prev" type="button" title="السابق" style="background:#162038;color:#ffd700;border:1px solid #ffd700;border-radius:50%;width:27px;height:27px;cursor:pointer">⏮</button>'
+      + '<button id="yt-play" type="button" style="background:#146c43;color:#fff;border:1px solid #4ade80;border-radius:99px;padding:4px 11px;font-weight:800;cursor:pointer">▶ تشغيل</button>'
+      + '<button id="yt-next" type="button" title="التالي" style="background:#162038;color:#ffd700;border:1px solid #ffd700;border-radius:50%;width:27px;height:27px;cursor:pointer">⏭</button>'
+      + '<button id="yt-spd" type="button" title="السرعة" style="background:#1e3a8a;color:#ffd700;border:1px solid #38bdf8;border-radius:99px;padding:4px 9px;font-weight:800;cursor:pointer">⚡ 1x</button>'
+      + '<button id="yt-rep" type="button" title="تكرار المقطع" style="background:#78350f;color:#ffd700;border:1px solid #ffd700;border-radius:99px;padding:4px 9px;font-weight:800;cursor:pointer">🔁 تكرار</button>';
+
+    const holder = document.createElement('div');
+    holder.id = 'vip-yt-api-slot';
+    holder.style.cssText = 'position:fixed;bottom:0;right:0;width:210px;height:120px;opacity:0.01;pointer-events:none;z-index:-1';
+    bar.appendChild(holder);
     document.body.appendChild(bar);
 
-    const btn = bar.querySelector('#yt-bg-btn');
-    btn.onclick = () => {
-      if (!playing) {
-        const ifr = document.createElement('iframe');
-        ifr.width = '220'; ifr.height = '125';
-        ifr.allow = 'autoplay; encrypted-media';
-        ifr.src = ['https://www.','youtube','.com/embed/','y3xsLPc0EX4','?autoplay=1&loop=1&playlist=y3xsLPc0EX4'].join('');
-        box.innerHTML = ''; box.appendChild(ifr);
-        playing = true; btn.textContent = '⏸ إيقاف الموسيقى'; btn.style.background = '#dc2626';
-      } else {
-        box.innerHTML = '';
-        playing = false; btn.textContent = '▶ تشغيل بالخلفية'; btn.style.background = '#146c43';
-      }
+    const lbl = bar.querySelector('#yt-lbl'), pBtn = bar.querySelector('#yt-play'), spdBtn = bar.querySelector('#yt-spd'), repBtn = bar.querySelector('#yt-rep');
+
+    function startTrack(newIdx) {
+      idx = (newIdx + playlist.length) % playlist.length;
+      lbl.textContent = playlist[idx].name;
+      loadYT(() => {
+        if (!ytPlayer) {
+          ytPlayer = new YT.Player('vip-yt-api-slot', {
+            height: '120', width: '210', videoId: playlist[idx].id,
+            playerVars: { autoplay: 1, controls: 0, rel: 0 },
+            events: {
+              onReady: e => { e.target.setPlaybackRate(rates[rIdx]); e.target.playVideo(); playing = true; pBtn.textContent = '⏸ إيقاف'; pBtn.style.background = '#dc2626'; },
+              onStateChange: e => { if (e.data === 0) { if (loopOne) { ytPlayer.seekTo(0); ytPlayer.playVideo(); } else { startTrack(idx + 1); } } }
+            }
+          });
+        } else {
+          ytPlayer.loadVideoById(playlist[idx].id);
+          ytPlayer.setPlaybackRate(rates[rIdx]);
+          playing = true; pBtn.textContent = '⏸ إيقاف'; pBtn.style.background = '#dc2626';
+        }
+      });
+    }
+
+    pBtn.onclick = () => {
+      if (!ytPlayer) { startTrack(idx); return; }
+      if (!playing) { ytPlayer.playVideo(); playing = true; pBtn.textContent = '⏸ إيقاف'; pBtn.style.background = '#dc2626'; }
+      else { ytPlayer.pauseVideo(); playing = false; pBtn.textContent = '▶ تشغيل'; pBtn.style.background = '#146c43'; }
+    };
+    bar.querySelector('#yt-prev').onclick = () => startTrack(idx - 1);
+    bar.querySelector('#yt-next').onclick = () => startTrack(idx + 1);
+    spdBtn.onclick = () => {
+      rIdx = (rIdx + 1) % rates.length;
+      spdBtn.textContent = '⚡ ' + rates[rIdx] + 'x';
+      if (ytPlayer && ytPlayer.setPlaybackRate) ytPlayer.setPlaybackRate(rates[rIdx]);
+    };
+    repBtn.onclick = () => {
+      loopOne = !loopOne;
+      repBtn.textContent = loopOne ? '🔁 تكرار' : '➡️ متتالي';
+      repBtn.style.background = loopOne ? '#78350f' : '#162038';
     };
   }, 1300);
 })();

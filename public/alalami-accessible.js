@@ -165,3 +165,89 @@
     });
   }, 700);
 })();
+;(function(){
+  if (window.__ALALAMI_MUSIC_AND_GAMES_V135__) return; window.__ALALAMI_MUSIC_AND_GAMES_V135__ = true;
+  setTimeout(() => {
+    const g = document.getElementById('uh-tools-grid');
+    if (!g) return;
+
+    // 1. زر صالة الألعاب التفاعلية VIP
+    if (!document.getElementById('t-games')) {
+      const bg = document.createElement('button'); bg.id = 't-games'; bg.type = 'button';
+      bg.style.cssText = 'background:linear-gradient(135deg,#6d28d9,#4c1d95);color:#ffd700;border:1.5px solid #c4b5fd;border-radius:9px;padding:8px;font-weight:800;font-size:12px;cursor:pointer';
+      bg.textContent = '🎮 صالة الألعاب وتحدي المستثمر VIP';
+      g.appendChild(bg);
+
+      bg.onclick = () => {
+        if (document.getElementById('vip-games-modal')) return;
+        const ov = document.createElement('div'); ov.id = 'vip-games-modal';
+        ov.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(5,10,20,.95);display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl';
+        ov.innerHTML = '<div style="background:linear-gradient(145deg,#08101e,#2e1065);border:2px solid #ffd700;border-radius:20px;padding:18px;width:100%;max-width:540px;color:#fff;box-shadow:0 20px 50px rgba(0,0,0,.85)">'
+          + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h3 style="margin:0;color:#ffd700">🎮 صالة الألعاب التفاعلية — منصة العالمي VIP</h3><button id="gm-x" type="button" style="background:#dc2626;color:#fff;border:none;border-radius:8px;padding:4px 10px;cursor:pointer">✕</button></div>'
+          + '<div style="background:#050811;border:1px solid #ffd700;border-radius:12px;padding:12px;margin-bottom:10px">'
+          + '<b style="color:#4ade80">🏗️ لعبة المطوّر العقاري الذكي (رصيدك: <span id="gm-bal">5,000,000</span> ريال)</b>'
+          + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">'
+          + '<button id="gm-buy" type="button" style="background:#146c43;color:#fff;border:none;border-radius:8px;padding:9px;font-weight:bold;cursor:pointer">🏙️ شراء أرض وتطوير مشروع (-2M)</button>'
+          + '<button id="gm-sell" type="button" style="background:#d4af37;color:#000;border:none;border-radius:8px;padding:9px;font-weight:bold;cursor:pointer">💰 بيع الوحدات وجني الأرباح (+3.2M)</button>'
+          + '</div><div id="gm-log" style="margin-top:8px;font-size:12.5px;color:#fde68a">ابدأ ببناء محفظتك العقارية الافتراضية واجمع نقاط VIP!</div></div>'
+          + '<div style="background:#111c33;border:1px solid #38bdf8;border-radius:12px;padding:12px">'
+          + '<b style="color:#38bdf8">🧠 تحدي المستثمر السريع:</b><p style="margin:6px 0;font-size:13px">عقار قيمته 2,000,000 ريال ودخله السنوي 200,000 ريال، كم نسبة عائده السنوي؟</p>'
+          + '<div style="display:flex;gap:6px"><button data-ans="10%" type="button" style="flex:1;background:#0284c7;color:#fff;border:none;border-radius:8px;padding:8px;font-weight:bold;cursor:pointer">10%</button><button data-ans="5%" type="button" style="flex:1;background:#1e293b;color:#fff;border:none;border-radius:8px;padding:8px;cursor:pointer">5%</button><button data-ans="20%" type="button" style="flex:1;background:#1e293b;color:#fff;border:none;border-radius:8px;padding:8px;cursor:pointer">20%</button></div></div></div>';
+        document.body.appendChild(ov);
+        let bal = 5000000, projects = 0;
+        ov.querySelector('#gm-x').onclick = () => ov.remove();
+        ov.querySelector('#gm-buy').onclick = () => { if(bal<2000000){alert('رصيدك لا يكفي، بِع مشروعاً أولاً!');return;} bal-=2000000; projects++; ov.querySelector('#gm-bal').textContent=bal.toLocaleString('ar-SA'); ov.querySelector('#gm-log').textContent='✅ تم تطوير مشروع رقم #'+projects+' بنجاح!'; };
+        ov.querySelector('#gm-sell').onclick = () => { if(projects<=0){alert('طوّر مشروعاً أولاً قبل البيع!');return;} projects--; bal+=3200000; ov.querySelector('#gm-bal').textContent=bal.toLocaleString('ar-SA'); ov.querySelector('#gm-log').textContent='🎉 مبروك! تم بيع المشروع بربح صافٍ 1,200,000 ريال!'; };
+        ov.querySelectorAll('button[data-ans]').forEach(b => b.onclick = () => alert(b.dataset.ans==='10%' ? '🏆 إجابة صحيحة 100%! ربحت +500 نقطة مستثمر VIP!' : 'حاول مرة أخرى! الإجابة الصحيحة هي 10%.'));
+      };
+    }
+
+    // 2. مشغّل الموسيقى والصوتيات في الخلفية (توليد نغمة هادئة أو إدراج ملف صوتي MP3/WAV)
+    if (!document.getElementById('t-music')) {
+      const bm = document.createElement('button'); bm.id = 't-music'; bm.type = 'button';
+      bm.style.cssText = 'background:linear-gradient(135deg,#0369a1,#0c4a6e);color:#ffd700;border:1.5px solid #38bdf8;border-radius:9px;padding:8px;font-weight:800;font-size:12px;cursor:pointer';
+      bm.textContent = '🎵 موسيقى الخلفية / إدراج صوت';
+      g.appendChild(bm);
+
+      let audioEl = null, ctx = null, playing = false;
+      bm.onclick = () => {
+        if (playing) {
+          if (audioEl) { audioEl.pause(); audioEl = null; }
+          if (ctx) { ctx.close(); ctx = null; }
+          playing = false; bm.textContent = '🎵 موسيقى الخلفية / إدراج صوت'; return;
+        }
+        const choice = prompt('اختر وضع الصوت في الخلفية:
+1 = تشغيل مقطوعة موسيقية هادئة مدمجة الآن
+2 = إدراج ملف موسيقى / صوت من جهازك (MP3 / WAV)', '1');
+        if (choice === '2') {
+          const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'audio/*';
+          inp.onchange = () => {
+            if (!inp.files || !inp.files[0]) return;
+            audioEl = new Audio(URL.createObjectURL(inp.files[0]));
+            audioEl.loop = true; audioEl.volume = 0.45; audioEl.play();
+            playing = true; bm.textContent = '⏹ إيقاف موسيقى الخلفية';
+          };
+          inp.click();
+        } else if (choice === '1') {
+          try {
+            ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const notes = [261.63, 329.63, 392.00, 493.88, 392.00, 329.63];
+            let step = 0;
+            const playNote = () => {
+              if (!ctx) return;
+              const osc = ctx.createOscillator(), gain = ctx.createGain();
+              osc.type = 'sine'; osc.frequency.value = notes[step % notes.length];
+              gain.gain.setValueAtTime(0.06, ctx.currentTime);
+              gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.4);
+              osc.connect(gain); gain.connect(ctx.destination);
+              osc.start(); osc.stop(ctx.currentTime + 1.4); step++;
+            };
+            playNote();
+            const iv = setInterval(() => { if (!ctx) clearInterval(iv); else playNote(); }, 1500);
+            playing = true; bm.textContent = '⏹ إيقاف موسيقى الخلفية';
+          } catch(_) { alert('اضغط مرة أخرى لتفعيل الصوت في المتصفح.'); }
+        }
+      };
+    }
+  }, 1400);
+})();

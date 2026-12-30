@@ -3296,7 +3296,9 @@ app.post('/api/ai/assistant', (req, res) => {
 app.get('/api/platform/info', (req, res) => {
   if (process.env.PLATFORM_BANK_NAME) platformSettings.bankName = process.env.PLATFORM_BANK_NAME;
   if (process.env.PLATFORM_BANK_HOLDER) platformSettings.bankHolder = process.env.PLATFORM_BANK_HOLDER;
-  if (process.env.PLATFORM_BANK_IBAN) { platformSettings.iban = process.env.PLATFORM_BANK_IBAN; platformSettings.bankIban = process.env.PLATFORM_BANK_IBAN; platformSettings.accountName = process.env.PLATFORM_BANK_HOLDER || "شركة عالم الحنان للتجارة"; }
+  if (process.env.PLATFORM_BANK_IBAN) {
+    platformSettings.bankAccounts = [{ bankName: process.env.PLATFORM_BANK_NAME || "مصرف الراجحي", accountHolder: process.env.PLATFORM_BANK_HOLDER || "شركة عالم الحنان للتجارة", iban: process.env.PLATFORM_BANK_IBAN }];
+    platformSettings.contactChannels = [{ label: "البوابة الإلكترونية الرسمية", url: "https://onrender.com" }, { label: "الدعم الفني وخدمة العملاء VIP", url: "https://onrender.com" }]; platformSettings.iban = process.env.PLATFORM_BANK_IBAN; platformSettings.bankIban = process.env.PLATFORM_BANK_IBAN; platformSettings.accountName = process.env.PLATFORM_BANK_HOLDER || "شركة عالم الحنان للتجارة"; }
   res.json({
     success: true,
     settings: platformSettings,

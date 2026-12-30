@@ -825,3 +825,58 @@
     }
   }, 1100);
 })();
+(function(){
+  if (window.__ALALAMI_AUTO_SHIELD_V102__) return; window.__ALALAMI_AUTO_SHIELD_V102__ = true;
+  let ownerPermitted = false;
+
+  function enforceOwnerShield() {
+    if (ownerPermitted) return;
+    const heads = Array.from(document.querySelectorAll('h2,h3,h4,summary')).filter(el => {
+      if (el.closest('#alalami-universal-hub') || el.closest('#owner-vip-shield')) return false;
+      const t = (el.textContent || '').trim();
+      return t.includes('الموظفين') || t.includes('لوحة المالك') || t.includes('إعدادات المنصة') || t.includes('صلاحيات الموظفين');
+    });
+
+    const blocks = [];
+    heads.forEach(h => {
+      const blk = h.closest('section, details, .card, article') || h.parentElement;
+      if (blk && !blocks.includes(blk)) {
+        blk.style.setProperty('display', 'none', 'important');
+        blocks.push(blk);
+      }
+    });
+
+    if (blocks.length && !document.getElementById('owner-vip-shield')) {
+      const shield = document.createElement('div');
+      shield.id = 'owner-vip-shield';
+      shield.style.cssText = 'background:linear-gradient(135deg,#08101e,#1e1b4b);border:2.5px solid #ffd700;border-radius:18px;padding:18px;margin:14px 0;text-align:center;color:#fff;direction:rtl;box-shadow:0 12px 30px rgba(0,0,0,.6)';
+      shield.innerHTML = '<h3 style="margin:0 0 8px;color:#ffd700;font-size:18px">👑 جناح المالك العام وإدارة الموظفين (مقفل — لا يُفتح إلا بإذن المالكة)</h3>'
+        + '<p style="margin:0 0 12px;font-size:13.5px;color:#e2e8f0">هذا القسم محمي بالكامل ومقصور على مالكة المنصة ومن تأذن له.</p>'
+        + '<button id="unlock-owner-any" type="button" style="background:linear-gradient(135deg,#d4af37,#b45309);color:#000;border:none;border-radius:10px;padding:11px 22px;font-weight:800;font-size:14px;cursor:pointer">🔐 فتح الإدارة والموظفين بإذن المالكة</button>';
+      blocks[0].parentElement.insertBefore(shield, blocks[0]);
+
+      shield.querySelector('#unlock-owner-any').onclick = () => {
+        const code = prompt('🔐 أدخلي رمز المالك السري (SUPER_ADMIN_TOKEN) للإذن بفتح الإدارة والموظفين:');
+        if (code && code.trim().length >= 8) {
+          ownerPermitted = true;
+          localStorage.setItem('alalami_super_admin_token', code.trim());
+          blocks.forEach(b => {
+            b.style.setProperty('display', 'block', 'important');
+            if (b.tagName === 'DETAILS') b.open = true;
+          });
+          shield.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><span style="color:#4ade80;font-weight:800">✅ تم فتح جناح الإدارة والموظفين بإذن المالكة</span><button id="relock-owner-any" type="button" style="background:#dc2626;color:#fff;border:none;border-radius:8px;padding:6px 14px;font-weight:bold;cursor:pointer">🔒 إعادة قفل الجناح</button></div>';
+          shield.querySelector('#relock-owner-any').onclick = () => {
+            ownerPermitted = false;
+            shield.remove();
+            enforceOwnerShield();
+          };
+        } else if (code !== null) {
+          alert('⛔ رمز غير صحيح — الدخول مقصور على مالكة المنصة فقط.');
+        }
+      };
+    }
+  }
+
+  setTimeout(enforceOwnerShield, 900);
+  document.addEventListener('click', () => setTimeout(enforceOwnerShield, 250));
+})();

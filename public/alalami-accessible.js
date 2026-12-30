@@ -759,9 +759,7 @@
     document.querySelectorAll('div, nav, section').forEach(el => {
       if (el.id === 'vip-3pages-nav' || el.closest('#vip-3pages-nav')) return;
       const t = (el.textContent || '').trim();
-      if ((t.includes('صفحة 1 من 6') || t.includes('من 6') || (t.includes('رقم الصفحة') && t.includes('التالي'))) && t.length < 220) {
-        el.style.setProperty('display', 'none', 'important');
-      }
+      // safe
     });
 
     // 3. ترتيب الصفحات الثلاث وإخفاء أي تكرار لعنوان البورصة في المنتصف
@@ -776,4 +774,15 @@
 
   setTimeout(applyExactVisuals, 700);
   setInterval(applyExactVisuals, 700);
+})();
+
+;(function(){
+  if (window.__VIP_RESTORE_VISIBLE_V295__) return; window.__VIP_RESTORE_VISIBLE_V295__ = true;
+  setTimeout(() => {
+    document.querySelectorAll('main, .flipbook-shell, .flipbook-page').forEach(el => {
+      if (!el.hidden) el.style.removeProperty('display');
+    });
+    const firstP = document.querySelector('.flipbook-page');
+    if (firstP) { firstP.hidden = false; firstP.inert = false; firstP.style.setProperty('display', 'block', 'important'); }
+  }, 400);
 })();

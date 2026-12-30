@@ -539,3 +539,97 @@
   setTimeout(polishGrid, 1500);
   setTimeout(polishGrid, 3000);
 })();
+(function(){
+  if (window.__VIP_MERGE_TO_3_PAGES_V260__) return; window.__VIP_MERGE_TO_3_PAGES_V260__ = true;
+
+  function mergeInto3Pages() {
+    const pages = Array.from(document.querySelectorAll('.flipbook-page'));
+    if (pages.length < 6 || document.getElementById('vip-3pages-nav')) return;
+
+    // 1. دمج محتوى الصفحات (2 داخل 1)، (4 داخل 3)، (6 داخل 5) بدون أي فقدان
+    const addDivider = (target, title) => {
+      const d = document.createElement('div');
+      d.style.cssText = 'border-top:2px solid #ffd700;margin:22px 0 14px;padding-top:12px;color:#ffd700;font-weight:800;font-size:17px';
+      d.textContent = title;
+      target.appendChild(d);
+    };
+
+    addDivider(pages[0], '📊 القسم المدمج: السوق وبورصة تجارة الأصول وغرفة التفاوض');
+    while (pages[1].firstChild) pages[0].appendChild(pages[1].firstChild);
+
+    addDivider(pages[2], '📒 القسم المدمج: إدارة المكتب والدفتر وسجل العملاء والمهام');
+    while (pages[3].firstChild) pages[2].appendChild(pages[3].firstChild);
+
+    addDivider(pages[4], '💳 القسم المدمج: الاشتراكات والمدفوعات وجناح المالك والموظفين');
+    while (pages[5].firstChild) pages[4].appendChild(pages[5].firstChild);
+
+    const active3 = [pages[0], pages[2], pages[4]];
+    const removed3 = [pages[1], pages[3], pages[5]];
+    removed3.forEach(p => { p.style.display = 'none'; p.hidden = true; p.inert = true; });
+
+    // 2. إخفاء شريط التنقل القديم ذي الـ 6 صفحات واستبداله بشريط أنيق من 3 صفحات فقط
+    document.querySelectorAll('div').forEach(el => {
+      const t = (el.textContent || '').trim();
+      if (t.includes('صفحة') && t.includes('من 6') && t.length < 140) el.style.display = 'none';
+    });
+
+    let cur = 0;
+    const nav = document.createElement('div');
+    nav.id = 'vip-3pages-nav';
+    nav.dir = 'rtl';
+    nav.style.cssText = 'background:linear-gradient(135deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:16px;padding:12px;margin:14px auto;max-width:920px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;box-shadow:0 10px 28px rgba(0,0,0,.5)';
+
+    const titles = [
+      '1️⃣ السوق والفرص والتفاوض',
+      '2️⃣ إضافة عرض وإدارة المكتب',
+      '3️⃣ المتاجر والدفع وجناح المالك'
+    ];
+
+    function show3(idx) {
+      cur = Math.max(0, Math.min(2, idx));
+      active3.forEach((p, i) => {
+        const ok = (i === cur);
+        p.hidden = !ok; p.inert = !ok;
+        p.style.setProperty('display', ok ? 'block' : 'none', 'important');
+        p.style.setProperty('opacity', '1', 'important');
+        p.style.setProperty('transform', 'none', 'important');
+      });
+      removed3.forEach(p => { p.hidden = true; p.inert = true; p.style.setProperty('display', 'none', 'important'); });
+      nav.querySelectorAll('button[data-p3]').forEach((b, i) => {
+        b.style.background = (i === cur) ? '#ffd700' : '#162038';
+        b.style.color = (i === cur) ? '#000' : '#ffd700';
+      });
+      const lbl = nav.querySelector('#p3-ind');
+      if (lbl) lbl.textContent = 'صفحة ' + (cur + 1) + ' من 3';
+      active3[cur].scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    const prevB = document.createElement('button'); prevB.type = 'button'; prevB.textContent = '◀ السابق';
+    prevB.style.cssText = 'background:#146c43;color:#fff;border:1px solid #4ade80;border-radius:9px;padding:8px 14px;font-weight:800;cursor:pointer';
+    prevB.onclick = () => show3(cur - 1);
+    nav.appendChild(prevB);
+
+    titles.forEach((t, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.p3 = String(i); b.textContent = t;
+      b.style.cssText = 'border:1.5px solid #ffd700;border-radius:9px;padding:8px 13px;font-weight:800;font-size:12.5px;cursor:pointer';
+      b.onclick = () => show3(i);
+      nav.appendChild(b);
+    });
+
+    const nextB = document.createElement('button'); nextB.type = 'button'; nextB.textContent = 'التالي ▶';
+    nextB.style.cssText = 'background:#146c43;color:#fff;border:1px solid #4ade80;border-radius:9px;padding:8px 14px;font-weight:800;cursor:pointer';
+    nextB.onclick = () => show3(cur + 1);
+    nav.appendChild(nextB);
+
+    const ind = document.createElement('span'); ind.id = 'p3-ind';
+    ind.style.cssText = 'color:#4ade80;font-weight:800;font-size:13px;margin-right:6px';
+    nav.appendChild(ind);
+
+    const mainEl = document.querySelector('main');
+    if (mainEl) mainEl.parentElement.insertBefore(nav, mainEl.nextSibling);
+    show3(0);
+  }
+
+  setTimeout(mergeInto3Pages, 1400);
+  setTimeout(mergeInto3Pages, 2800);
+})();

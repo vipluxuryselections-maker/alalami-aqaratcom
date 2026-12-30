@@ -438,15 +438,15 @@
   if (window.__VIP_ALL10_MUSIC_GENRES_V360__) return; window.__VIP_ALL10_MUSIC_GENRES_V360__ = true;
 
   const fullLibrary = [
-    { id: 'ar',   title: '🇸🇦 موسيقى عربية شرقية (عود وإيقاع عربي)', url: 'https://pixabay.com' },
-    { id: 'tr',   title: '🇹🇷 موسيقى تركية عاطفية (كمان وعود تركي)', url: 'https://pixabay.com' },
-    { id: 'rom',  title: '💖 موسيقى رومانسية حالمة (Romantic Piano)', url: 'https://pixabay.com' },
-    { id: 'mot',  title: '🚀 موسيقى تحفيزية للإنجاز (Motivational Epic)', url: 'https://pixabay.com' },
-    { id: 'eng',  title: '🌍 موسيقى أجنبية عالمية (International Pop)', url: 'https://pixabay.com' },
-    { id: 'cls',  title: '🎻 موسيقى كلاسيكية ملكية (Royal Classical)', url: 'https://pixabay.com' },
-    { id: 'jazz', title: '☕ موسيقى جاز ولاونج راقٍ (Smooth Jazz)', url: 'https://pixabay.com' },
-    { id: 'rel',  title: '🌿 موسيقى استرخاء وتأمل (Calm & Nature)', url: 'https://pixabay.com' },
-    { id: 'chill',title: '⚡ موسيقى إلكترونية عصرية (Modern Chill)', url: 'https://pixabay.com' }
+    { id: 'ar',   title: '🇸🇦 موسيقى عربية شرقية (عود وإيقاع عربي)', url: 'https://soundhelix.com' },
+    { id: 'tr',   title: '🇹🇷 موسيقى تركية عاطفية (كمان وعود تركي)', url: 'https://soundhelix.com' },
+    { id: 'rom',  title: '💖 موسيقى رومانسية حالمة (Romantic Piano)', url: 'https://soundhelix.com' },
+    { id: 'mot',  title: '🚀 موسيقى تحفيزية للإنجاز (Motivational Epic)', url: 'https://soundhelix.com' },
+    { id: 'eng',  title: '🌍 موسيقى أجنبية عالمية (International Pop)', url: 'https://soundhelix.com' },
+    { id: 'cls',  title: '🎻 موسيقى كلاسيكية ملكية (Royal Classical)', url: 'https://soundhelix.com' },
+    { id: 'jazz', title: '☕ موسيقى جاز ولاونج راقٍ (Smooth Jazz)', url: 'https://soundhelix.com' },
+    { id: 'rel',  title: '🌿 موسيقى استرخاء وتأمل (Calm & Nature)', url: 'https://soundhelix.com' },
+    { id: 'chill',title: '⚡ موسيقى إلكترونية عصرية (Modern Chill)', url: 'https://soundhelix.com' }
   ];
 
   const bgAudio = new Audio();
@@ -456,8 +456,8 @@
   function playTrackAt(i) {
     idx = (i + fullLibrary.length) % fullLibrary.length;
     const tr = fullLibrary[idx];
-    player.src = tr.url;
-    player.play().then(() => {
+    bgAudio.src = tr.url;
+    bgAudio.play().then(() => {
       const lbl = document.getElementById('mp-lbl');
       const tog = document.getElementById('mp-tog');
       const st  = document.getElementById('sm-st');

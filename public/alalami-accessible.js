@@ -584,3 +584,73 @@
     bar.querySelector('#vip-one-menu').onclick = openOneModal;
   }, 1500);
 })();
+;(function(){
+  if (window.__VIP_SINGLE_CLEAN_PLAYER_V400__) return; window.__VIP_SINGLE_CLEAN_PLAYER_V400__ = true;
+  const tracks = [
+    { title: '🇸🇦 موسيقى عربية شرقية (عود وإيقاع عربي)', url: 'https://soundhelix.com' },
+    { title: '🇹🇷 موسيقى تركية عاطفية (كمان وعود تركي)', url: 'https://soundhelix.com' },
+    { title: '💖 موسيقى رومانسية حالمة (Romantic Piano)', url: 'https://soundhelix.com' },
+    { title: '🚀 موسيقى تحفيزية للإنجاز (Motivational Epic)', url: 'https://soundhelix.com' },
+    { title: '🌍 موسيقى أجنبية عالمية (International Pop)', url: 'https://soundhelix.com' },
+    { title: '🎻 موسيقى كلاسيكية ملكية (Royal Classical)', url: 'https://soundhelix.com' },
+    { title: '☕ موسيقى جاز ولاونج راقٍ (Smooth Jazz)', url: 'https://soundhelix.com' },
+    { title: '🌿 موسيقى استرخاء وتأمل (Calm & Nature)', url: 'https://soundhelix.com' },
+    { title: '⚡ موسيقى إلكترونية عصرية (Modern Chill)', url: 'https://soundhelix.com' }
+  ];
+  const au = new Audio();
+  au.volume = 0.85;
+  let cur = 0;
+
+  function playOne(i) {
+    au.pause();
+    cur = (i + tracks.length) % tracks.length;
+    au.src = tracks[cur].url;
+    au.play().then(() => {
+      const l = document.getElementById('vip-p-lbl'), t = document.getElementById('vip-p-tog'), s = document.getElementById('vip-p-st');
+      if (l) l.textContent = '🎶 ' + tracks[cur].title;
+      if (t) t.textContent = '⏸ إيقاف';
+      if (s) s.innerHTML = '🔊 <b>تعمل الآن:</b> ' + tracks[cur].title;
+    }).catch(() => {});
+  }
+  au.addEventListener('ended', () => playOne(cur + 1));
+
+  function openList() {
+    const old = document.getElementById('vip-songs-modal'); if (old) old.remove();
+    const ov = document.createElement('div'); ov.id = 'vip-songs-modal'; ov.dir = 'rtl';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(5,10,20,.96);display:flex;align-items:center;justify-content:center;padding:14px';
+    ov.innerHTML = '<div style="background:linear-gradient(145deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:20px;padding:18px;width:100%;max-width:580px;max-height:92vh;overflow-y:auto;color:#fff">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3 style="margin:0;color:#ffd700">🎶 مكتبة الموسيقى والأغاني VIP (مشغّل واحد نظيف)</h3><button id="vp-x" type="button" style="background:#dc2626;color:#fff;border:none;border-radius:8px;padding:4px 10px;cursor:pointer">✕</button></div>'
+      + '<div id="vip-p-st" style="background:#050811;border:1px solid #4ade80;border-radius:10px;padding:9px;margin-bottom:10px;font-size:13px;color:#4ade80">🎧 اختاري نوع الموسيقى أو أدرجي أغاني/قرآن من جهازك:</div>'
+      + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin-bottom:12px">'
+      + tracks.map((s, i) => '<div style="display:flex;gap:6px;align-items:center;background:#111c33;border:1.5px solid #ffd700;border-radius:11px;padding:9px"><span style="flex:1;font-size:12.5px;font-weight:bold">' + s.title + '</span><button data-pi="' + i + '" type="button" style="background:#146c43;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-weight:800;cursor:pointer">▶ تشغيل</button></div>').join('')
+      + '</div><div style="display:flex;gap:8px"><button id="vp-up" type="button" style="flex:1;background:#d4af37;color:#000;border:none;border-radius:9px;padding:10px;font-weight:800;cursor:pointer">📂 اختيار أغاني أو قرآن من جهازي (MP3)</button><button id="vp-st" type="button" style="background:#dc2626;color:#fff;border:none;border-radius:9px;padding:10px 16px;font-weight:800;cursor:pointer">⏹ إيقاف</button></div></div>';
+    document.body.appendChild(ov);
+    ov.querySelector('#vp-x').onclick = () => ov.remove();
+    ov.querySelector('#vp-st').onclick = () => { au.pause(); const t = document.getElementById('vip-p-tog'); if (t) t.textContent = '▶ تشغيل'; };
+    ov.querySelectorAll('button[data-pi]').forEach(b => b.onclick = () => playOne(Number(b.dataset.pi)));
+    ov.querySelector('#vp-up').onclick = () => {
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'audio/*'; inp.multiple = true;
+      inp.onchange = () => { if (!inp.files.length) return; Array.from(inp.files).forEach(f => tracks.unshift({ title: '🎵 ' + f.name, url: URL.createObjectURL(f) })); playOne(0); openList(); };
+      inp.click();
+    };
+  }
+
+  setTimeout(() => {
+    document.querySelectorAll('#vip-mini-player,#vip-one-player,#vip-clean-bar').forEach(e => e.remove());
+    const bar = document.createElement('div'); bar.id = 'vip-clean-bar'; bar.dir = 'rtl';
+    bar.style.cssText = 'position:fixed;bottom:14px;left:14px;z-index:2147483645;background:linear-gradient(135deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:99px;padding:7px 14px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 25px rgba(0,0,0,.8);color:#fff;font-size:12px';
+    bar.innerHTML = '<span id="vip-p-lbl" style="color:#ffd700;font-weight:800;max-width:175px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🎶 موسيقى VIP</span><button id="vip-p-prev" type="button" style="background:#162038;color:#ffd700;border:1px solid #ffd700;border-radius:50%;width:28px;height:28px;cursor:pointer">⏮</button><button id="vip-p-tog" type="button" style="background:#146c43;color:#fff;border:1px solid #4ade80;border-radius:99px;padding:4px 12px;font-weight:800;cursor:pointer">▶ تشغيل</button><button id="vip-p-next" type="button" style="background:#162038;color:#ffd700;border:1px solid #ffd700;border-radius:50%;width:28px;height:28px;cursor:pointer">⏭</button><button id="vip-p-menu" type="button" style="background:#d4af37;color:#000;border:none;border-radius:99px;padding:4px 10px;font-weight:800;cursor:pointer">🎵 القائمة</button>';
+    document.body.appendChild(bar);
+    bar.querySelector('#vip-p-prev').onclick = () => playOne(cur - 1);
+    bar.querySelector('#vip-p-next').onclick = () => playOne(cur + 1);
+    bar.querySelector('#vip-p-tog').onclick = () => { if (!au.src) { playOne(0); return; } if (au.paused) { au.play(); bar.querySelector('#vip-p-tog').textContent = '⏸ إيقاف'; } else { au.pause(); bar.querySelector('#vip-p-tog').textContent = '▶ تشغيل'; } };
+    bar.querySelector('#vip-p-menu').onclick = openList;
+  }, 1200);
+
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (b && ((b.textContent || '').includes('استوديو القرآن') || (b.textContent || '').includes('موسيقى'))) {
+      e.preventDefault(); e.stopImmediatePropagation(); openList();
+    }
+  }, true);
+})();

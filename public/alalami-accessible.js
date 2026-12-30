@@ -1124,3 +1124,14 @@
     }
   }, true);
 })();
+
+;(function(){
+  if (window.__ALALAMI_CLEAN_NAV_V94__) return; window.__ALALAMI_CLEAN_NAV_V94__ = true;
+  document.addEventListener('click', function(e){
+    const b = e.target.closest('#alalami-universal-hub button[data-i]');
+    if (!b) return;
+    const hrefs = ['#market-section','#listing-section','#office-section','#home-hub','#affiliate-section','#partners-section'];
+    const link = document.querySelector('.home-nav a[href="' + hrefs[Number(b.dataset.i)] + '"]');
+    if (link) link.click();
+  });
+})();

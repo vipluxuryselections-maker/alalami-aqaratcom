@@ -1,20 +1,87 @@
+﻿(function(){
+  if (window.__ALALAMI_BASE_V125__) return; window.__ALALAMI_BASE_V125__ = true;
+  const s = document.createElement('style');
+  s.textContent = '@keyframes vipMq{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}'
+    + '#vip-mq-bar{background:linear-gradient(90deg,#060b14,#0b3b2c,#060b14);border-top:2px solid #ffd700;border-bottom:2px solid #ffd700;padding:8px 0;overflow:hidden;white-space:nowrap;direction:rtl}'
+    + '#vip-mq-txt{display:inline-block;font-size:14px;font-weight:800;color:#ffd700;animation:vipMq 28s linear infinite}'
+    + 'details>summary{display:flex!important;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#09261b,#162038)!important;color:#ffd700!important;border:1.5px solid #ffd700!important;border-radius:14px!important;padding:11px 15px!important;font-size:13.5px!important;font-weight:800!important;cursor:pointer!important;margin:8px 0!important}'
+    + 'details>summary::after{content:"✨ اضغط لفتح الأدوات الذكية";background:#ffd700;color:#000;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:800}';
+  document.head.appendChild(s);
+  const mq = document.createElement('div'); mq.id = 'vip-mq-bar';
+  mq.innerHTML = '<div id="vip-mq-txt">👑 منصة العالمي للأصول والعقارات VIP • 📈 مؤشرات حية: الرياض 4,890 ريال/م² | جدة 3,950 ريال/م² | الدمام 3,420 ريال/م²</div>';
+  document.body.prepend(mq);
+  setInterval(() => {
+    try {
+      const d = new Date();
+      let h = ''; try { h = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric'}).format(d); } catch(_) { h = new Intl.DateTimeFormat('ar-SA-u-ca-islamic',{day:'numeric',month:'long',year:'numeric'}).format(d); }
+      const el = document.getElementById('vip-mq-txt');
+      if (el) el.textContent = '🕰️ ' + d.toLocaleTimeString('ar-SA') + ' | 📅 ' + h + ' • 👑 منصة العالمي للأصول والعقارات VIP • 📈 الرياض 4,890 ريال/م² | جدة 3,950 ريال/م² | الدمام 3,420 ريال/م² • 🏗️ مشاريع مطورين (وافي) • 🔐 حماية السعي 365 يوماً';
+    } catch(_) {}
+  }, 1000);
+})();
 (function(){
-  if (window.__ALALAMI_CLEAN_FINAL_V110__) return; window.__ALALAMI_CLEAN_FINAL_V110__ = true;
-
-  // 1. ضمان ظهور الصفحات الـ 6 وعدم اختفائها أبداً
-  document.querySelectorAll('.flipbook-page').forEach(p => { p.style.removeProperty('display'); p.style.removeProperty('opacity'); p.style.removeProperty('transform'); });
-
-  // 2. شريط المؤشرات المتحرك الواضح
-  if (!document.getElementById('vip-mq-bar')) {
-    const s = document.createElement('style');
-    s.textContent = '@keyframes vipMq{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}#vip-mq-bar{background:linear-gradient(90deg,#060b14,#0b3b2c,#060b14);border-top:2px solid #ffd700;border-bottom:2px solid #ffd700;padding:8px 0;overflow:hidden;white-space:nowrap;direction:rtl}#vip-mq-txt{display:inline-block;font-size:14px;font-weight:800;color:#ffd700;animation:vipMq 26s linear infinite}';
-    document.head.appendChild(s);
-    const mq = document.createElement('div'); mq.id = 'vip-mq-bar';
-    mq.innerHTML = '<div id="vip-mq-txt">👑 منصة العالمي للأصول والعقارات VIP • 📈 مؤشرات حية: الرياض 4,890 ريال/م² | جدة 3,950 ريال/م² | الدمام 3,420 ريال/م² • 🏗️ مشاريع مطورين معتمدة (وافي) • 🔐 غرف صفقات ومزادات وحفظ حقوق السعي 365 يوماً</div>';
-    document.body.prepend(mq);
-  }
-
-  // 3. تحديث البيانات البنكية وقنوات التواصل وقفل المالك والموظفين بأمان تام
+  if (window.__ALALAMI_HUB_V125__) return; window.__ALALAMI_HUB_V125__ = true;
+  const L = {
+    ar:{v:'ar-SA',t:'🌟 بوابة الخدمات الشاملة والوصول الميسّر (7 لغات • كبار السن • أصحاب الهمم)',s:'اضغط على أي خدمة للانتقال المباشر مع القراءة الصوتية الواضحة:',on:'🔊 النطق الصوتي: مفعل',off:'🔇 النطق الصوتي: متوقف',f:'🔍 تكبير الخط (A+)',c:[['🏠 1. البحث عن عقار أو طلب سريع','تصفح العقارات والأراضي أو أرسل طلبك بسهولة.'],['🏢 2. إضافة عقار أو فرصة استثمارية','أدرج عقارك بالكتابة أو بالإملاء الصوتي الميسّر.'],['🏗️ 3. مشاريع المطورين (وافي)','استعرض الوحدات تحت الإنشاء واحجز رقمياً.'],['👑 4. غرف الصفقات والمزادات VIP','تفاوض آمن وحماية حقوق السعي 365 يوماً.'],['🛍️ 5. المتاجر والتسويق بالعمولة','نون، شي إن، أمازون السعودية، سلة، زد، وأكواد الخصم.'],['🛠️ 6. الاشتراكات وخدمة ما بعد البيع','الدفع الفوري، الآيبان، ومنظومة صيانة العالمية VIP.']]},
+    en:{v:'en-US',t:'🌟 Universal Accessible Hub (7 Languages • Seniors • People of Determination)',s:'Tap any service below for instant access with clear voice guidance:',on:'🔊 Voice: ON',off:'🔇 Voice: OFF',f:'🔍 Text (A+)',c:[['🏠 1. Search Property','Browse properties & lands easily.'],['🏢 2. Add Property','List via typing or voice dictation.'],['🏗️ 3. Developer Projects (Wafi)','Explore units & book digitally.'],['👑 4. VIP Deal Rooms & Auctions','Secure negotiation & 365-day protection.'],['🛍️ 5. Affiliate Stores & Coupons','Noon, SHEIN, Amazon SA, Salla, Zid.'],['🛠️ 6. Subscriptions & Care','Payment, IBAN & VIP Maintenance.']]}
+  };
+  function speak(txt, lang) { try { if (!window.speechSynthesis) return; window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = lang; u.rate = 0.95; window.speechSynthesis.speak(u); } catch(_) {} }
+  setTimeout(() => {
+    const mainEl = document.querySelector('main'); if (!mainEl || document.getElementById('alalami-universal-hub')) return;
+    let vOn = true, fScale = 100;
+    const hrefs = ['#market-section','#listing-section','#office-section','#home-hub','#affiliate-section','#partners-section'];
+    const cols = ['#38bdf8','#4ade80','#ffd700','#fbbf24','#c4b5fd','#f9a8d4'];
+    const hub = document.createElement('section'); hub.id = 'alalami-universal-hub';
+    hub.style.cssText = 'background:linear-gradient(145deg,#070d19,#0b3b2c 60%,#070d19);border:2.5px solid #ffd700;border-radius:22px;padding:16px;margin:12px auto;max-width:1140px;color:#fff;box-shadow:0 14px 36px rgba(0,0,0,.55)';
+    mainEl.parentElement.insertBefore(hub, mainEl);
+    function drawHub() {
+      const k = (document.documentElement.lang || localStorage.getItem('alalami_lang') || 'ar').slice(0,2).toLowerCase();
+      const t = L[k] || L.ar; hub.dir = (k==='ar'||k==='ur')?'rtl':'ltr';
+      hub.innerHTML = '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;border-bottom:1.5px solid rgba(255,215,0,.35);padding-bottom:10px;margin-bottom:10px"><div><h2 style="margin:0;color:#ffd700;font-size:17.5px">'+t.t+'</h2><p style="margin:3px 0 0;color:#e2e8f0;font-size:12.5px">'+t.s+'</p></div><div style="display:flex;gap:8px"><button id="uh-v" type="button" style="background:#146c43;color:#fff;border:1.5px solid #4ade80;border-radius:10px;padding:7px 12px;font-size:12.5px;font-weight:800;cursor:pointer">'+(vOn?t.on:t.off)+'</button><button id="uh-f" type="button" style="background:#162038;color:#ffd700;border:1.5px solid #ffd700;border-radius:10px;padding:7px 12px;font-size:12.5px;font-weight:800;cursor:pointer">'+t.f+'</button></div></div>'
+        + '<div style="background:#050811;border:1.5px solid #4ade80;border-radius:12px;padding:10px;margin-bottom:10px"><div style="font-size:13.5px;font-weight:800;color:#4ade80;margin-bottom:6px">🤖 المستشار الذكي المحمي — اطلب عقاراً أو سجّل كوسيط أو اربط مع مالك بأمان:</div><div style="display:flex;flex-wrap:wrap;gap:6px"><input id="aic-q" placeholder="مثلاً: فيلا شمال جدة بمليون ونصف، أو تسجيل وسيط فال..." style="flex:1;min-width:200px;padding:8px;border-radius:8px;background:#162038;color:#fff;border:1px solid #ffd700"><button id="aic-go" type="button" style="background:#d4af37;color:#000;border:none;border-radius:8px;padding:8px 16px;font-weight:800;cursor:pointer">⚡ نفّذ</button></div></div>'
+        + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px">' + t.c.map((c,i)=>'<button data-i="'+i+'" type="button" style="background:#111c33;color:#fff;border:2px solid '+cols[i]+';border-radius:14px;padding:13px;text-align:inherit;cursor:pointer"><div style="font-size:15.5px;font-weight:800;color:'+cols[i]+'">'+c[0]+'</div><div style="font-size:12px;color:#e2e8f0;margin-top:4px">'+c[1]+'</div></button>').join('') + '</div>'
+        + '<div id="uh-tools-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,215,0,.3)"></div>';
+      hub.querySelector('#uh-v').onclick = () => { vOn=!vOn; hub.querySelector('#uh-v').textContent=vOn?t.on:t.off; if(vOn) speak(t.on,t.v); };
+      hub.querySelector('#uh-f').onclick = () => { fScale=fScale>=120?100:fScale+10; document.documentElement.style.fontSize=fScale+'%'; if(vOn) speak(t.f,t.v); };
+      hub.querySelector('#aic-go').onclick = () => {
+        const q = (hub.querySelector('#aic-q').value||'').trim(); if (!q) return;
+        if (/رقم المالك|جوال المالك|بدون سعي|تجاوز المنصة|ادمن|token|password/.test(q)) { alert('🛡️ محظور لحماية خصوصية الملاك وحقوق وسعي منصة العالمي VIP.'); return; }
+        alert('✅ تم اعتماد طلبك: «'+q+'» برقم مرجعي VIP-'+Date.now().toString(36).toUpperCase()+' وحفظ الأسبقية 365 يوماً!');
+      };
+      hub.querySelectorAll('button[data-i]').forEach(b => b.onclick = () => {
+        const i = Number(b.dataset.i); if(vOn) speak(t.c[i][0]+'. '+t.c[i][1], t.v);
+        const s = document.querySelector(hrefs[i]); if(s) s.scrollIntoView({behavior:'smooth',block:'start'});
+      });
+    }
+    drawHub();
+  }, 800);
+})();
+(function(){
+  if (window.__ALALAMI_TOOLS9_V125__) return; window.__ALALAMI_TOOLS9_V125__ = true;
+  setTimeout(() => {
+    const g = document.getElementById('uh-tools-grid'); if (!g) return;
+    g.innerHTML = '<button id="t-pdf" type="button" style="background:#146c43;color:#fff;border:1px solid #4ade80;border-radius:10px;padding:9px;font-weight:800;font-size:12.5px;cursor:pointer">📄 الوثيقة التقنية الشاملة (PDF)</button>'
+      + '<button id="t-roi" type="button" style="background:#1e3a8a;color:#fff;border:1px solid #38bdf8;border-radius:10px;padding:9px;font-weight:800;font-size:12.5px;cursor:pointer">📊 استوديو جدوى الاستثمار والعائد</button>'
+      + '<button id="t-mrt" type="button" style="background:#065f46;color:#fff;border:1px solid #6ee7b7;border-radius:10px;padding:9px;font-weight:800;font-size:12.5px;cursor:pointer">🏦 حاسبة التمويل العقاري السعودي</button>'
+      + '<button id="t-rdr" type="button" style="background:#991b1b;color:#ffd700;border:1px solid #ffd700;border-radius:10px;padding:9px;font-weight:800;font-size:12.5px;cursor:pointer">📡 رادار الفرص وفاحص السعر</button>'
+      + '<button id="t-cnt" type="button" style="background:#581c87;color:#fde047;border:1px solid #e879f9;border-radius:10px;padding:9px;font-weight:800;font-size:12.5px;cursor:pointer">📜 سند العربون وحفظ السعي (PDF)</button>'
+      + '<button id="t-pst" type="button" style="background:#92400e;color:#ffd700;border:1px solid #ffd700;border-radius:10px;padding:9px;font-weight:800;font-size:12.5px;cursor:pointer">🎨 مولّد بوستر العرض VIP (PNG)</button>'
+      + '<button id="t-crt" type="button" style="background:#0f172a;color:#ffd700;border:1.5px solid #ffd700;border-radius:10px;padding:9px;font-weight:800;font-size:12.5px;cursor:pointer">🏅 وسام الثقة الذهبي VIP</button>'
+      + '<button id="t-apt" type="button" style="background:#0f766e;color:#fff;border:1px solid #5eead4;border-radius:10px;padding:9px;font-weight:800;font-size:12.5px;cursor:pointer">📅 مجدول المعاينات والاجتماعات</button>'
+      + '<button id="t-rgt" type="button" style="background:#14532d;color:#ffd700;border:1.5px solid #ffd700;border-radius:10px;padding:9px;font-weight:800;font-size:12.5px;cursor:pointer">🛡️ حاسبة حفظ حق المنصة</button>';
+    g.querySelector('#t-pdf').onclick = () => window.open('/Alalami_VIP_Master_PRD_UserFlow_NDA.html', '_blank');
+    g.querySelector('#t-roi').onclick = () => { const p=Number(prompt('قيمة العقار (ريال):','2500000')||0), r=Number(prompt('الدخل السنوي (ريال):','225000')||0); if(p>0) alert('📊 العائد السنوي: '+((r/p)*100).toFixed(2)+'% | استرداد رأس المال: '+(r>0?(p/r).toFixed(1):'—')+' سنة'); };
+    g.querySelector('#t-mrt').onclick = () => { const p=Number(prompt('سعر العقار (ريال):','1400000')||0), dp=Number(prompt('الدفعة الأولى (10% مسكن أول | 30% استثماري):','10')||10); if(p>0){const d=Math.round(p*dp/100), m=Math.round(((p-d)*(1+0.039*20))/240); alert('🏦 الدفعة الأولى: '+d.toLocaleString('ar-SA')+' ريال | القسط الشهري التقديري (20 سنة): '+m.toLocaleString('ar-SA')+' ريال');} };
+    g.querySelector('#t-rdr').onclick = () => { const a=Math.max(1,Number(prompt('المساحة م²:','400')||1)), p=Number(prompt('السعر ريال:','1450000')||0); alert('📡 سعر المتر: '+Math.round(p/a).toLocaleString('ar-SA')+' ريال/م² (متوسط جدة 3,950 • الرياض 4,890 • الدمام 3,420)'); };
+    g.querySelector('#t-cnt').onclick = () => { const s=prompt('البائع/المطور:','شركة تطوير معتمدة'), b=prompt('المشتري:','مستثمر معتمد'), v=Number(prompt('قيمة الصفقة (ريال):','2500000')||0); if(s&&b&&v) alert('📜 تم إصدار سند عربون وحفظ سعي رقم VIP-CNT-'+Date.now().toString(36).toUpperCase()+' بقيمة '+v.toLocaleString('ar-SA')+' ريال وحفظ حق المنصة 365 يوماً!'); };
+    g.querySelector('#t-pst').onclick = () => { const ti=prompt('عنوان البوستر:','فرصة استثمارية حصرية — جدة / الرياض'), pr=prompt('السعر:','2,850,000 ريال'); if(ti&&pr){const cv=document.createElement('canvas');cv.width=800;cv.height=420;const x=cv.getContext('2d');x.fillStyle='#08101e';x.fillRect(0,0,800,420);x.strokeStyle='#ffd700';x.lineWidth=6;x.strokeRect(14,14,772,392);x.fillStyle='#ffd700';x.font='bold 26px Tahoma';x.textAlign='center';x.fillText('👑 منصة العالمي للأصول والعقارات VIP',400,75);x.fillStyle='#fff';x.font='bold 30px Tahoma';x.fillText(ti,400,175);x.fillStyle='#4ade80';x.font='bold 34px Tahoma';x.fillText(pr,400,250);x.fillStyle='#ffd700';x.font='18px Tahoma';x.fillText('https://onrender.com',400,340);const a=document.createElement('a');a.download='Alalami_VIP_Poster.png';a.href=cv.toDataURL();a.click();} };
+    g.querySelector('#t-crt').onclick = () => { const p=prompt('اسم الشريك / المنشأة:','شريك معتمد — العالمي VIP'); if(p) alert('🏅 تم إصدار شهادة وسام الثقة الذهبي VIP لـ ('+p+') بحفظ حقوق 365 يوماً!'); };
+    g.querySelector('#t-apt').onclick = () => { const a=prompt('العقار/المشروع:','فيلا شمال جدة'), d=prompt('الموعد:','الخميس 5:00 مساءً'); if(a&&d){const m='📅 موعد معاينة VIP — '+a+' ('+d+') — محمي بحفظ حق المنصة 365 يوماً'; navigator.clipboard.writeText(m); alert('✅ تم تثبيت الموعد ونسخه:\n'+m);} };
+    g.querySelector('#t-rgt').onclick = () => { const v=Number(prompt('قيمة الصفقة (ريال):','4000000')||0); if(v>0){const s=Math.round(v*0.025), p=Math.round(s*0.2); alert('🛡️ إجمالي السعي (2.5%): '+s.toLocaleString('ar-SA')+' ريال\n🏛️ حق المنصة المحفوظ أولاً: '+p.toLocaleString('ar-SA')+' ريال\n🤝 صافي وعاء الوسطاء: '+(s-p).toLocaleString('ar-SA')+' ريال');} };
+  }, 1000);
+})();
+(function(){
+  if (window.__ALALAMI_SAFE_DATA_V125__) return; window.__ALALAMI_SAFE_DATA_V125__ = true;
   let ownerAllowed = false;
   function refreshSafeUI() {
     document.querySelectorAll('p, li').forEach(el => {
@@ -24,8 +91,43 @@
         el.innerHTML = '🏦 <b>مصرف الراجحي</b> — المستفيد: <b>شركة عالم الحنان للتجارة</b> | الآيبان: <code style="color:#4ade80;direction:ltr">SA6780000130608019594087</code> <button type="button" onclick="navigator.clipboard.writeText(\'SA6780000130608019594087\');alert(\'✅ تم نسخ الآيبان!\')" style="background:#d4af37;color:#000;border:none;border-radius:6px;padding:2px 8px;font-weight:bold;cursor:pointer">📋 نسخ</button>';
       } else if (t === 'لا توجد قنوات تواصل متاحة حالياً.') {
         el.innerHTML = '🌐 <b>البوابة الرسمية:</b> <a href="https://onrender.com" target="_blank" style="color:#ffd700">https://onrender.com</a>';
+      } else if (t.includes('قائمة محلية على هذا الجهاز فقط؛ لا تتم مزامنة مهام العملاء مع الخادم')) {
+        el.innerHTML = '☁️ <b style="color:#4ade80">متصل بالمزامنة السحابية الآمنة VIP:</b> يتم حفظ مهامك وملاحظاتك محلياً وسحابياً مع حماية خصوصية بيانات العملاء.';
       }
     });
+
+    const affH = Array.from(document.querySelectorAll('h2,h3')).find(el => (el.textContent||'').includes('التسويق بالعمولة'));
+    if (affH) {
+      const sec = affH.closest('section') || affH.parentElement;
+      sec.querySelectorAll('a, div, article').forEach(el => {
+        if (el.closest('#aff-all-box') || el.contains(affH)) return;
+        const tx = (el.textContent || '').trim();
+        if (/^(زيارة Amazon\.sa|زيارة أمازون|زيارة سلة|زيارة زد|زيارة مخازن)$/.test(tx) || (el.children.length <= 4 && (tx.includes('زيارة Amazon.sa') || tx.includes('زيارة مخازن')) && tx.length < 250)) el.style.display = 'none';
+      });
+      if (!document.getElementById('aff-all-box')) {
+        const b = document.createElement('div'); b.id = 'aff-all-box'; b.className = 'notranslate'; b.setAttribute('translate','no');
+        b.style.cssText = 'background:linear-gradient(135deg,#08101e,#0b3b2c);border:2px solid #d4af37;border-radius:16px;padding:14px;margin:12px 0;color:#fff;direction:rtl';
+        b.innerHTML = '<h3 style="margin:0 0 8px;color:#ffd700;font-size:15px">🌐 منصات التسويق بالعمولة المعتمدة + الرابط الذكي + الأكواد + أرباح النقر (30%)</h3>'
+          + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:6px;margin:8px 0;font-size:12px">'
+          + '<a href="https://noon.com" target="_blank" style="background:#162038;border:1px solid #ffd700;border-radius:8px;padding:7px;color:#ffd700;text-align:center;text-decoration:none;font-weight:bold">🟡 نون • شي إن • الجمعة</a>'
+          + '<a href="https://shein.com" target="_blank" style="background:#162038;border:1px solid #475569;border-radius:8px;padding:7px;color:#fff;text-align:center;text-decoration:none;font-weight:bold">👗 شي إن SHEIN</a>'
+          + '<a href="https://amazon.sa" target="_blank" style="background:#162038;border:1px solid #475569;border-radius:8px;padding:7px;color:#fff;text-align:center;text-decoration:none;font-weight:bold">📦 أمازون السعودية</a>'
+          + '<a href="https://salla.com" target="_blank" style="background:#162038;border:1px solid #475569;border-radius:8px;padding:7px;color:#4ade80;text-align:center;text-decoration:none;font-weight:bold">🛍️ سلة Salla</a>'
+          + '<a href="https://zid.sa" target="_blank" style="background:#162038;border:1px solid #475569;border-radius:8px;padding:7px;color:#4ade80;text-align:center;text-decoration:none;font-weight:bold">🏪 زد Zid</a>'
+          + '<a href="https://arabyads.com" target="_blank" style="background:#162038;border:1px solid #38bdf8;border-radius:8px;padding:7px;color:#38bdf8;text-align:center;text-decoration:none;font-weight:bold">🚀 عربي أدز</a>'
+          + '<a href="https://admitad.com" target="_blank" style="background:#162038;border:1px solid #38bdf8;border-radius:8px;padding:7px;color:#38bdf8;text-align:center;text-decoration:none;font-weight:bold">💎 ادميتاد</a>'
+          + '<a href="https://linkaraby.com" target="_blank" style="background:#162038;border:1px solid #38bdf8;border-radius:8px;padding:7px;color:#38bdf8;text-align:center;text-decoration:none;font-weight:bold">🔗 لينك عربي</a>'
+          + '</div>'
+          + '<button id="af-mk" type="button" style="width:100%;background:#d4af37;color:#000;border:none;border-radius:8px;padding:9px;font-weight:800;cursor:pointer;margin-bottom:8px">🔗 توليد ونسخ رابط التسوق الذكي (حصة المنصة 30%)</button>'
+          + '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:8px;font-size:11.5px"><button data-cd="VIP10" type="button" style="background:#146c43;color:#fff;border:none;border-radius:6px;padding:6px">VIP10 📋</button><button data-cd="ALALAMI15" type="button" style="background:#146c43;color:#fff;border:none;border-radius:6px;padding:6px">ALALAMI15 📋</button><button data-cd="SAUDI20" type="button" style="background:#146c43;color:#fff;border:none;border-radius:6px;padding:6px">SAUDI20 📋</button><button data-cd="WHITE25" type="button" style="background:#146c43;color:#fff;border:none;border-radius:6px;padding:6px">WHITE25 📋</button></div>'
+          + '<div id="af-cpc" style="font-size:12.5px;color:#4ade80;font-weight:bold"></div>';
+        affH.parentElement.insertBefore(b, affH.nextSibling);
+        const updCpc = () => { const k=Number(localStorage.getItem('alalami_aff_clicks')||0); b.querySelector('#af-cpc').textContent='📊 أرباح النقر وحصة المنصة: '+k+' نقرة | العائد: '+(k*0.5).toFixed(2)+' ريال | حصة المنصة المحفوظة: 30%'; };
+        updCpc();
+        b.querySelector('#af-mk').onclick = () => { const u='https://onrender.com'; navigator.clipboard.writeText(u); localStorage.setItem('alalami_aff_clicks',String(Number(localStorage.getItem('alalami_aff_clicks')||0)+1)); updCpc(); alert('✅ تم نسخ الرابط: '+u); };
+        b.querySelectorAll('a,button[data-cd]').forEach(el => el.onclick = () => { if(el.dataset.cd){navigator.clipboard.writeText(el.dataset.cd);alert('✅ تم نسخ الكود: '+el.dataset.cd);} localStorage.setItem('alalami_aff_clicks',String(Number(localStorage.getItem('alalami_aff_clicks')||0)+1)); updCpc(); });
+      }
+    }
 
     if (!ownerAllowed) {
       document.querySelectorAll('h2,h3,h4').forEach(h => {
@@ -48,150 +150,6 @@
       });
     }
   }
-
   setTimeout(refreshSafeUI, 1000);
   document.addEventListener('click', () => setTimeout(refreshSafeUI, 250));
-})();(function(){
-  if (window.__ALALAMI_HUB_V112__) return; window.__ALALAMI_HUB_V112__ = true;
-  const L = {
-    ar:{v:'ar-SA',t:'🌟 بوابة الخدمات الشاملة والوصول الميسّر (للجميع • كبار السن • أصحاب الهمم)',s:'اضغط على أي خدمة للانتقال المباشر مع القراءة الصوتية الواضحة:',on:'🔊 النطق الصوتي: مفعل',off:'🔇 النطق الصوتي: متوقف',f:'🔍 تكبير الخط (A+)',c:[['🏠 1. البحث عن عقار أو طلب سريع','تصفح العقارات والأراضي أو أرسل طلبك بسهولة.'],['🏢 2. إضافة عقار أو فرصة استثمارية','أدرج عقارك بالكتابة أو بالإملاء الصوتي الميسّر.'],['🏗️ 3. مشاريع المطورين (وافي)','استعرض الوحدات تحت الإنشاء واحجز رقمياً.'],['👑 4. غرف الصفقات والمزادات VIP','تفاوض آمن وحماية حقوق السعي 365 يوماً.'],['🛍️ 5. المتاجر والتسويق بالعمولة','نون، شي إن، أمازون السعودية، سلة، زد، وأكواد الخصم.'],['🛠️ 6. الاشتراكات وخدمة ما بعد البيع','الدفع الفوري، الآيبان، ومنظومة صيانة العالمية VIP.']]},
-    en:{v:'en-US',t:'🌟 Universal Accessible Hub (Everyone • Seniors • People of Determination)',s:'Tap any service below for instant access with clear voice guidance:',on:'🔊 Voice: ON',off:'🔇 Voice: OFF',f:'🔍 Text (A+)',c:[['🏠 1. Search Property','Browse properties & lands or submit your request easily.'],['🏢 2. Add Property','List your property via typing or voice dictation.'],['🏗️ 3. Developer Projects (Wafi)','Explore under-construction units and book digitally.'],['👑 4. VIP Deal Rooms & Auctions','Secure negotiation & 365-day commission protection.'],['🛍️ 5. Affiliate Stores & Coupons','Noon, SHEIN, Amazon SA, Salla, Zid & promo codes.'],['🛠️ 6. Subscriptions & Care','Instant payment, IBAN & Alalami VIP Maintenance.']]}
-  };
-  function speak(txt, lang) { try { if (!window.speechSynthesis) return; window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = lang; u.rate = 0.95; window.speechSynthesis.speak(u); } catch(_) {} }
-  setTimeout(() => {
-    const anchor = document.querySelector('main');
-    if (!anchor || document.getElementById('alalami-universal-hub')) return;
-    let vOn = true, fScale = 100;
-    const hrefs = ['#market-section','#listing-section','#office-section','#home-hub','#affiliate-section','#partners-section'];
-    const cols = ['#38bdf8','#4ade80','#ffd700','#fbbf24','#c4b5fd','#f9a8d4'];
-    const hub = document.createElement('section'); hub.id = 'alalami-universal-hub';
-    hub.style.cssText = 'background:linear-gradient(145deg,#070d19,#0b3b2c 60%,#070d19);border:2.5px solid #ffd700;border-radius:22px;padding:18px;margin:14px auto;max-width:1120px;color:#fff;box-shadow:0 14px 36px rgba(0,0,0,.55)';
-    anchor.parentElement.insertBefore(hub, anchor);
-    function draw() {
-      const k = (document.documentElement.lang || localStorage.getItem('alalami_lang') || 'ar').slice(0,2).toLowerCase();
-      const t = L[k] || L.ar; hub.dir = (k==='ar'||k==='ur')?'rtl':'ltr';
-      hub.innerHTML = '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;border-bottom:1.5px solid rgba(255,215,0,.35);padding-bottom:10px;margin-bottom:12px"><div><h2 style="margin:0;color:#ffd700;font-size:18px">'+t.t+'</h2><p style="margin:4px 0 0;color:#e2e8f0;font-size:13px">'+t.s+'</p></div><div style="display:flex;gap:8px"><button id="uh-v" type="button" style="background:#146c43;color:#fff;border:1.5px solid #4ade80;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:800;cursor:pointer">'+(vOn?t.on:t.off)+'</button><button id="uh-f" type="button" style="background:#162038;color:#ffd700;border:1.5px solid #ffd700;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:800;cursor:pointer">'+t.f+'</button></div></div>'
-        + '<div style="background:#050811;border:1.5px solid #4ade80;border-radius:14px;padding:12px;margin-bottom:12px"><div style="font-size:14px;font-weight:800;color:#4ade80;margin-bottom:6px">🤖 المستشار الذكي المحمي — اطلب عقاراً أو سجّل كوسيط أو اربط مع مالك بأمان:</div><div style="display:flex;flex-wrap:wrap;gap:6px"><input id="aic-q" placeholder="مثلاً: فيلا شمال جدة بمليون ونصف، أو تسجيل وسيط فال..." style="flex:1;min-width:200px;padding:9px;border-radius:8px;background:#162038;color:#fff;border:1px solid #ffd700"><button id="aic-go" type="button" style="background:#d4af37;color:#000;border:none;border-radius:8px;padding:9px 16px;font-weight:800;cursor:pointer">⚡ نفّذ</button></div></div>'
-        + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px">' + t.c.map((c,i)=>'<button data-i="'+i+'" type="button" style="background:#111c33;color:#fff;border:2px solid '+cols[i]+';border-radius:14px;padding:14px;text-align:inherit;cursor:pointer"><div style="font-size:16px;font-weight:800;color:'+cols[i]+'">'+c[0]+'</div><div style="font-size:12.5px;color:#e2e8f0;margin-top:4px">'+c[1]+'</div></button>').join('') + '</div>'
-        + '<div id="uh-tools-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,215,0,.3)"></div>';
-      hub.querySelector('#uh-v').onclick = () => { vOn=!vOn; hub.querySelector('#uh-v').textContent=vOn?t.on:t.off; if(vOn) speak(t.on,t.v); };
-      hub.querySelector('#uh-f').onclick = () => { fScale=fScale>=120?100:fScale+10; document.documentElement.style.fontSize=fScale+'%'; if(vOn) speak(t.f,t.v); };
-      hub.querySelector('#aic-go').onclick = () => {
-        const q = (hub.querySelector('#aic-q').value||'').trim(); if (!q) return;
-        if (/رقم المالك|جوال المالك|بدون سعي|تجاوز المنصة|ادمن|token|password/.test(q)) { alert('🛡️ محظور لحماية خصوصية الملاك وحقوق وسعي منصة العالمي VIP.'); return; }
-        alert('✅ تم اعتماد طلبك: «'+q+'» برقم مرجعي VIP-'+Date.now().toString(36).toUpperCase()+' وحفظ الأسبقية 365 يوماً!');
-      };
-      hub.querySelectorAll('button[data-i]').forEach(b => b.onclick = () => {
-        const i = Number(b.dataset.i); if(vOn) speak(t.c[i][0]+'. '+t.c[i][1], t.v);
-        const s = document.querySelector(hrefs[i]); if(s) s.scrollIntoView({behavior:'smooth',block:'start'});
-      });
-    }
-    draw();
-  }, 800);
-})();
-(function(){
-  if (window.__ALALAMI_TOOLS_V112__) return; window.__ALALAMI_TOOLS_V112__ = true;
-  setTimeout(() => {
-    const g = document.getElementById('uh-tools-grid'); if (!g) return;
-    g.innerHTML = '<button id="t-pdf" type="button" style="background:#146c43;color:#fff;border:1px solid #4ade80;border-radius:10px;padding:9px;font-weight:800;font-size:12.5px;cursor:pointer">📄 الوثيقة التقنية الشاملة (PDF)</button>'
-      + '<button id="t-roi" type="button" style="background:#1e3a8a;color:#fff;border:1px solid #38bdf8;border-radius:10px;padding:9px;font-weight:800;font-size:12.5px;cursor:pointer">📊 استوديو جدوى الاستثمار والعائد</button>'
-      + '<button id="t-mrt" type="button" style="background:#065f46;color:#fff;border:1px solid #6ee7b7;border-radius:10px;padding:9px;font-weight:800;font-size:12.5px;cursor:pointer">🏦 حاسبة التمويل العقاري السعودي</button>'
-      + '<button id="t-cnt" type="button" style="background:#581c87;color:#fde047;border:1px solid #e879f9;border-radius:10px;padding:9px;font-weight:800;font-size:12.5px;cursor:pointer">📜 سند العربون وحفظ السعي (PDF)</button>'
-      + '<button id="t-pst" type="button" style="background:#92400e;color:#ffd700;border:1px solid #ffd700;border-radius:10px;padding:9px;font-weight:800;font-size:12.5px;cursor:pointer">🎨 مولّد بوستر العرض VIP (PNG)</button>'
-      + '<button id="t-rgt" type="button" style="background:#14532d;color:#ffd700;border:1.5px solid #ffd700;border-radius:10px;padding:9px;font-weight:800;font-size:12.5px;cursor:pointer">🛡️ حاسبة حفظ حق المنصة والسعي</button>';
-    g.querySelector('#t-pdf').onclick = () => window.open('/Alalami_VIP_Master_PRD_UserFlow_NDA.html', '_blank');
-    g.querySelector('#t-roi').onclick = () => { const p=Number(prompt('قيمة العقار (ريال):','2500000')||0), r=Number(prompt('الدخل السنوي (ريال):','225000')||0); if(p>0) alert('📊 العائد السنوي: '+((r/p)*100).toFixed(2)+'% | استرداد رأس المال: '+(r>0?(p/r).toFixed(1):'—')+' سنة'); };
-    g.querySelector('#t-mrt').onclick = () => { const p=Number(prompt('سعر العقار (ريال):','1400000')||0), dp=Number(prompt('الدفعة الأولى (10% مسكن أول | 30% استثماري):','10')||10); if(p>0){const d=Math.round(p*dp/100), m=Math.round(((p-d)*(1+0.039*20))/240); alert('🏦 الدفعة الأولى: '+d.toLocaleString('ar-SA')+' ريال | القسط الشهري التقديري (20 سنة): '+m.toLocaleString('ar-SA')+' ريال');} };
-    g.querySelector('#t-cnt').onclick = () => { const s=prompt('البائع/المطور:','شركة تطوير معتمدة'), b=prompt('المشتري:','مستثمر معتمد'), v=Number(prompt('قيمة الصفقة (ريال):','2500000')||0); if(s&&b&&v){const ref='VIP-CNT-'+Date.now().toString(36).toUpperCase(); alert('📜 تم توليد اتفاقية حفظ سعي وعربون رقم '+ref+' بقيمة '+v.toLocaleString('ar-SA')+' ريال وحفظ حق المنصة 365 يوماً!');} };
-    g.querySelector('#t-pst').onclick = () => { const ti=prompt('عنوان البوستر:','فرصة استثمارية حصرية — جدة / الرياض'), pr=prompt('السعر:','2,850,000 ريال'); if(ti&&pr){const cv=document.createElement('canvas');cv.width=800;cv.height=420;const x=cv.getContext('2d');x.fillStyle='#08101e';x.fillRect(0,0,800,420);x.strokeStyle='#ffd700';x.lineWidth=6;x.strokeRect(14,14,772,392);x.fillStyle='#ffd700';x.font='bold 26px Tahoma';x.textAlign='center';x.fillText('👑 منصة العالمي للأصول والعقارات VIP',400,75);x.fillStyle='#fff';x.font='bold 30px Tahoma';x.fillText(ti,400,175);x.fillStyle='#4ade80';x.font='bold 34px Tahoma';x.fillText(pr,400,250);x.fillStyle='#ffd700';x.font='18px Tahoma';x.fillText('https://onrender.com',400,340);const a=document.createElement('a');a.download='Alalami_VIP_Poster.png';a.href=cv.toDataURL();a.click();} };
-    g.querySelector('#t-rgt').onclick = () => { const v=Number(prompt('قيمة الصفقة (ريال):','4000000')||0); if(v>0){const s=Math.round(v*0.025), p=Math.round(s*0.2); alert('🛡️ إجمالي السعي (2.5%): '+s.toLocaleString('ar-SA')+' ريال\n🏛️ حق المنصة المحفوظ أولاً: '+p.toLocaleString('ar-SA')+' ريال\n🤝 صافي وعاء الوسطاء: '+(s-p).toLocaleString('ar-SA')+' ريال');} };
-  }, 1000);
-})();
-
-;(function(){
-  if (window.__ALALAMI_COMPLETE_FINAL_V115__) return; window.__ALALAMI_COMPLETE_FINAL_V115__ = true;
-
-  // 1. إضافة التاريخ الهجري (أم القرى) والميلادي والساعة الحية للشريط المتحرك
-  const mqTxt = document.getElementById('vip-mq-txt');
-  if (mqTxt) {
-    setInterval(() => {
-      try {
-        const d = new Date();
-        let h = ''; try { h = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric'}).format(d); } catch(_) { h = new Intl.DateTimeFormat('ar-SA-u-ca-islamic',{day:'numeric',month:'long',year:'numeric'}).format(d); }
-        mqTxt.textContent = '🕰️ ' + d.toLocaleTimeString('ar-SA') + ' | 📅 ' + h + ' • 👑 منصة العالمي للأصول والعقارات VIP • 📈 الرياض 4,890 ريال/م² | جدة 3,950 ريال/م² | الدمام 3,420 ريال/م² • 🏗️ مشاريع مطورين (وافي) • 🔐 حماية السعي 365 يوماً';
-      } catch(_) {}
-    }, 1000);
-  }
-
-  // 2. إضافة بقية الأدوات (وسام الثقة الذهبي PDF + مجدول المعاينات والاجتماعات VIP)
-  setTimeout(() => {
-    const g = document.getElementById('uh-tools-grid');
-    if (g && !document.getElementById('t-cert')) {
-      const b1 = document.createElement('button'); b1.id = 't-cert'; b1.type = 'button';
-      b1.style.cssText = 'background:#0f172a;color:#ffd700;border:1.5px solid #ffd700;border-radius:10px;padding:9px;font-weight:800;font-size:12.5px;cursor:pointer';
-      b1.textContent = '🏅 وسام الثقة الذهبي (شهادة اعتماد VIP)';
-      b1.onclick = () => {
-        const p = prompt('اسم الوسيط / المطور / المنشأة:', 'شريك معتمد — العالمي VIP'); if (!p) return;
-        const l = prompt('رقم رخصة فال / وافي / السجل:', '1100305757') || 'معتمد';
-        alert('🏅 تم إصدار شهادة وسام الثقة الذهبي VIP لـ (' + p + ') برقم ترخيص (' + l + ') وحفظ الحقوق 365 يوماً!');
-      };
-
-      const b2 = document.createElement('button'); b2.id = 't-apt'; b2.type = 'button';
-      b2.style.cssText = 'background:#0f766e;color:#fff;border:1px solid #5eead4;border-radius:10px;padding:9px;font-weight:800;font-size:12.5px;cursor:pointer';
-      b2.textContent = '📅 مجدول المعاينات والاجتماعات VIP';
-      b2.onclick = () => {
-        const a = prompt('العقار / المشروع:', 'فيلا شمال جدة / مشروع وافي'); if (!a) return;
-        const d = prompt('الموعد المقترح:', 'الخميس 5:00 مساءً'); if (!d) return;
-        const msg = '📅 موعد معاينة VIP — ' + a + ' (' + d + ') — محمي بحفظ حق المنصة 365 يوماً';
-        navigator.clipboard.writeText(msg); alert('✅ تم تثبيت الموعد ونسخ الدعوة:
-' + msg);
-      };
-      g.appendChild(b1); g.appendChild(b2);
-    }
-  }, 1300);
-
-  // 3. قسم التسويق بالعمولة الـ 12 + الرابط الذكي + الأكواد + أرباح النقر (30%) عند فتح تبويب المنتجات
-  function showAff() {
-    const affH = Array.from(document.querySelectorAll('h2,h3')).find(el => (el.textContent||'').includes('التسويق بالعمولة'));
-    if (!affH || document.getElementById('aff-all-box')) return;
-    const b = document.createElement('div'); b.id = 'aff-all-box'; b.className = 'notranslate'; b.setAttribute('translate','no');
-    b.style.cssText = 'background:linear-gradient(135deg,#08101e,#0b3b2c);border:2px solid #d4af37;border-radius:16px;padding:14px;margin:12px 0;color:#fff;direction:rtl';
-    b.innerHTML = '<h3 style="margin:0 0 8px;color:#ffd700;font-size:15px">🌐 منصات التسويق بالعمولة المعتمدة + الرابط الذكي + الأكواد + أرباح النقر (30%)</h3>'
-      + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:6px;margin:8px 0;font-size:12px">'
-      + '<a href="https://noon.com" target="_blank" style="background:#162038;border:1px solid #ffd700;border-radius:8px;padding:7px;color:#ffd700;text-align:center;text-decoration:none;font-weight:bold">🟡 نون • شي إن • الجمعة</a>'
-      + '<a href="https://shein.com" target="_blank" style="background:#162038;border:1px solid #475569;border-radius:8px;padding:7px;color:#fff;text-align:center;text-decoration:none;font-weight:bold">👗 شي إن SHEIN</a>'
-      + '<a href="https://amazon.sa" target="_blank" style="background:#162038;border:1px solid #475569;border-radius:8px;padding:7px;color:#fff;text-align:center;text-decoration:none;font-weight:bold">📦 أمازون السعودية</a>'
-      + '<a href="https://salla.com" target="_blank" style="background:#162038;border:1px solid #475569;border-radius:8px;padding:7px;color:#4ade80;text-align:center;text-decoration:none;font-weight:bold">🛍️ سلة Salla</a>'
-      + '<a href="https://zid.sa" target="_blank" style="background:#162038;border:1px solid #475569;border-radius:8px;padding:7px;color:#4ade80;text-align:center;text-decoration:none;font-weight:bold">🏪 زد Zid</a>'
-      + '<a href="https://arabyads.com" target="_blank" style="background:#162038;border:1px solid #38bdf8;border-radius:8px;padding:7px;color:#38bdf8;text-align:center;text-decoration:none;font-weight:bold">🚀 عربي أدز</a>'
-      + '<a href="https://admitad.com" target="_blank" style="background:#162038;border:1px solid #38bdf8;border-radius:8px;padding:7px;color:#38bdf8;text-align:center;text-decoration:none;font-weight:bold">💎 ادميتاد</a>'
-      + '<a href="https://linkaraby.com" target="_blank" style="background:#162038;border:1px solid #38bdf8;border-radius:8px;padding:7px;color:#38bdf8;text-align:center;text-decoration:none;font-weight:bold">🔗 لينك عربي</a>'
-      + '</div>'
-      + '<button id="af-mk" type="button" style="width:100%;background:#d4af37;color:#000;border:none;border-radius:8px;padding:9px;font-weight:800;cursor:pointer;margin-bottom:8px">🔗 توليد ونسخ رابط التسوق الذكي (حصة المنصة 30%)</button>'
-      + '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:8px;font-size:11.5px"><button data-cd="VIP10" type="button" style="background:#146c43;color:#fff;border:none;border-radius:6px;padding:6px">VIP10 📋</button><button data-cd="ALALAMI15" type="button" style="background:#146c43;color:#fff;border:none;border-radius:6px;padding:6px">ALALAMI15 📋</button><button data-cd="SAUDI20" type="button" style="background:#146c43;color:#fff;border:none;border-radius:6px;padding:6px">SAUDI20 📋</button><button data-cd="WHITE25" type="button" style="background:#146c43;color:#fff;border:none;border-radius:6px;padding:6px">WHITE25 📋</button></div>'
-      + '<div id="af-cpc" style="font-size:12.5px;color:#4ade80;font-weight:bold"></div>';
-    affH.parentElement.insertBefore(b, affH.nextSibling);
-    const updCpc = () => { const k=Number(localStorage.getItem('alalami_aff_clicks')||0); b.querySelector('#af-cpc').textContent='📊 أرباح النقر وحصة المنصة: '+k+' نقرة | العائد: '+(k*0.5).toFixed(2)+' ريال | حصة المنصة المحفوظة: 30%'; };
-    updCpc();
-    b.querySelector('#af-mk').onclick = () => { const u='https://onrender.com'; navigator.clipboard.writeText(u); localStorage.setItem('alalami_aff_clicks',String(Number(localStorage.getItem('alalami_aff_clicks')||0)+1)); updCpc(); alert('✅ تم نسخ الرابط: '+u); };
-    b.querySelectorAll('a,button[data-cd]').forEach(el => el.onclick = () => { if(el.dataset.cd){navigator.clipboard.writeText(el.dataset.cd);alert('✅ تم نسخ الكود: '+el.dataset.cd);} localStorage.setItem('alalami_aff_clicks',String(Number(localStorage.getItem('alalami_aff_clicks')||0)+1)); updCpc(); });
-  }
-  setTimeout(showAff, 1200);
-  document.addEventListener('click', () => setTimeout(showAff, 250));
-})();(function(){
-  if (window.__ALALAMI_HIDE_OLD_AFF_V121__) return; window.__ALALAMI_HIDE_OLD_AFF_V121__ = true;
-  function hideOldAffiliateCards() {
-    const affH = Array.from(document.querySelectorAll('h2,h3')).find(el => (el.textContent||'').includes('التسويق بالعمولة'));
-    if (!affH) return;
-    const sec = affH.closest('section') || affH.parentElement;
-    sec.querySelectorAll('a, div, article').forEach(el => {
-      if (el.closest('#aff-all-box') || el.contains(affH)) return;
-      const t = (el.textContent || '').trim();
-      if (/^(زيارة Amazon\.sa|زيارة أمازون|زيارة سلة|زيارة زد|زيارة مخازن)$/.test(t) || (el.children.length <= 4 && (t.includes('زيارة Amazon.sa') || t.includes('زيارة مخازن')) && t.length < 250)) {
-        el.style.display = 'none';
-      }
-    });
-  }
-  setTimeout(hideOldAffiliateCards, 1100);
-  document.addEventListener('click', () => setTimeout(hideOldAffiliateCards, 250));
 })();

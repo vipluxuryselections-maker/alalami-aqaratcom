@@ -840,3 +840,22 @@
     };
   }, 2000);
 })();
+(function(){
+  if (window.__ALALAMI_ADMIN_PAGE6_V85__) return; window.__ALALAMI_ADMIN_PAGE6_V85__ = true;
+  setTimeout(() => {
+    const btn = document.getElementById('uh-admin-vault-btn');
+    if (!btn) return;
+    btn.onclick = () => {
+      const pLink = document.querySelector('.home-nav a[href="#partners-section"]');
+      if (pLink) pLink.click();
+      setTimeout(() => {
+        const box = Array.from(document.querySelectorAll('section, details, div')).find(el => !el.closest('#alalami-universal-hub') && (el.textContent || '').includes('SUPER_ADMIN_TOKEN') && (el.textContent || '').length < 4500);
+        if (box) {
+          box.style.display = 'block';
+          if (box.tagName === 'DETAILS') box.open = true;
+          box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 300);
+    };
+  }, 2100);
+})();

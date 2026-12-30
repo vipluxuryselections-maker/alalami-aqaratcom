@@ -1105,3 +1105,22 @@
     }
   }, true);
 })();
+(function(){
+  if (window.__ALALAMI_RESTORE_TRACK_V93__) return; window.__ALALAMI_RESTORE_TRACK_V93__ = true;
+  document.addEventListener('click', function(e){
+    const navA = e.target.closest('.home-nav a[href^="#"]');
+    if (navA) {
+      e.stopImmediatePropagation();
+      document.querySelectorAll('.flipbook-page').forEach(p => { p.hidden = false; p.style.display = ''; });
+    }
+    const hubBtn = e.target.closest('#alalami-universal-hub button[data-i]');
+    if (hubBtn) {
+      e.stopImmediatePropagation();
+      const hrefs = ['#market-section','#listing-section','#office-section','#home-hub','#affiliate-section','#partners-section'];
+      const h = hrefs[Number(hubBtn.dataset.i)];
+      document.querySelectorAll('.flipbook-page').forEach(p => { p.hidden = false; p.style.display = ''; });
+      const realLink = document.querySelector('.home-nav a[href="' + h + '"]');
+      if (realLink) realLink.click();
+    }
+  }, true);
+})();

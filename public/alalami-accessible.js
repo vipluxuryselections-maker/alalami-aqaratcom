@@ -376,3 +376,105 @@
   setTimeout(bindStudioBtn, 1100);
   setTimeout(bindStudioBtn, 2500);
 })();
+(function(){
+  if (window.__VIP_OFFLINE_PROPRIETARY_AUDIO_V220__) return; window.__VIP_OFFLINE_PROPRIETARY_AUDIO_V220__ = true;
+
+  let activeAudio = null, audioCtx = null, loopTimer = null;
+  const tracks = {
+    calm:      { name: '🌿 سكينة العالمي VIP (هادئة للاسترخاء)', notes: [261.63, 293.66, 329.63, 392.00, 440.00], tempo: 1.4, type: 'sine' },
+    romantic:  { name: '💖 همس الأفق VIP (رومانسية ناعمة)', notes: [329.63, 392.00, 493.88, 523.25, 493.88, 392.00], tempo: 1.15, type: 'triangle' },
+    motivate:  { name: '🚀 قمة الإنجاز VIP (تحفيزية وحماسية)', notes: [261.63, 329.63, 392.00, 523.25, 659.25, 523.25], tempo: 0.55, type: 'triangle' },
+    classical: { name: '🎻 جناح الملوك VIP (كلاسيكية ملكية)', notes: [293.66, 369.99, 440.00, 587.33, 440.00, 369.99], tempo: 0.85, type: 'sine' },
+    nature:    { name: '🌊 نسيم جدة والطبيعة VIP (تأمل وهدوء)', notes: [196.00, 220.00, 261.63, 293.66], tempo: 1.8, type: 'sine' },
+    focus:     { name: '🧠 تركيز المستثمر الذكي VIP (صفاء ذهني)', notes: [220.00, 261.63, 329.63, 392.00], tempo: 1.25, type: 'sine' }
+  };
+
+  function stopAll() {
+    if (activeAudio) { try { activeAudio.pause(); activeAudio.src = ''; } catch(_) {} activeAudio = null; }
+    if (loopTimer) { clearInterval(loopTimer); loopTimer = null; }
+    if (audioCtx) { try { audioCtx.close(); } catch(_) {} audioCtx = null; }
+  }
+
+  function playProprietary(key) {
+    stopAll();
+    const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
+    audioCtx = new Ctx();
+    const t = tracks[key] || tracks.calm;
+    let i = 0;
+    const step = () => {
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+      osc.type = t.type; osc.frequency.value = t.notes[i % t.notes.length];
+      g.gain.setValueAtTime(0.055, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + t.tempo * 1.1);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + t.tempo * 1.1); i++;
+    };
+    step();
+    loopTimer = setInterval(step, t.tempo * 1000);
+    if ('mediaSession' in navigator) {
+      try { navigator.mediaSession.metadata = new MediaMetadata({ title: t.name, artist: 'منصة العالمي للأصول والعقارات VIP (حصري وبدون نت)' }); } catch(_) {}
+    }
+  }
+
+  function downloadWav(key) {
+    const t = tracks[key] || tracks.calm;
+    const sr = 22050, sec = 12, len = sr * sec;
+    const buf = new ArrayBuffer(44 + len * 2), v = new DataView(buf);
+    const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    ws(0,'RIFF'); v.setUint32(4,36+len*2,true); ws(8,'WAVE'); ws(12,'fmt '); v.setUint32(16,16,true);
+    v.setUint16(20,1,true); v.setUint16(22,1,true); v.setUint32(24,sr,true); v.setUint32(28,sr*2,true);
+    v.setUint16(32,2,true); v.setUint16(34,16,true); ws(36,'data'); v.setUint32(40,len*2,true);
+    for (let i = 0; i < len; i++) {
+      const tm = i / sr, idx = Math.floor(tm / t.tempo) % t.notes.length, f = t.notes[idx];
+      const env = Math.exp(-((tm % t.tempo) / t.tempo) * 3);
+      const smp = Math.sin(2 * Math.PI * f * tm) * 0.35 * env;
+      v.setInt16(44 + i * 2, Math.max(-32768, Math.min(32767, smp * 32767)), true);
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+    a.download = 'Alalami_VIP_' + key + '.wav';
+    a.click();
+  }
+
+  function openProprietaryStudio() {
+    if (document.getElementById('vip-prop-audio-modal')) return;
+    const ov = document.createElement('div'); ov.id = 'vip-prop-audio-modal'; ov.dir = 'rtl';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(5,10,20,.96);display:flex;align-items:center;justify-content:center;padding:14px';
+    ov.innerHTML = '<div style="background:linear-gradient(145deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:20px;padding:18px;width:100%;max-width:580px;max-height:92vh;overflow-y:auto;color:#fff;box-shadow:0 20px 50px rgba(0,0,0,.9)">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3 style="margin:0;color:#ffd700">🛡️ استوديو الصوتيات الحصري للمنصة (بدون نت • بالخلفية • قابل للتحميل)</h3><button id="pa-x" type="button" style="background:#dc2626;color:#fff;border:none;border-radius:8px;padding:4px 10px;cursor:pointer">✕</button></div>'
+      + '<div style="background:#050811;border:1px solid #ffd700;border-radius:10px;padding:8px 10px;margin-bottom:10px;font-size:12px;color:#fde68a">⚖️ <b>حماية قانونية 100%:</b> جميع المقطوعات أدناه مولّدة برمجياً وحصرياً لمنصة العالمي VIP (خالية تماماً من أي حقوق خارجية وتعمل بدون إنترنت وفي الخلفية).</div>'
+      + '<div id="pa-st" style="background:#0b3b2c;border:1px solid #4ade80;border-radius:10px;padding:8px;margin-bottom:10px;font-size:12.5px;color:#4ade80">🎧 اختر مقطوعة للتشغيل في الخلفية أو للتحميل الفوري بصيغة WAV:</div>'
+      + '<div style="display:grid;gap:7px;margin-bottom:12px">'
+      + Object.keys(tracks).map(k => '<div style="display:flex;gap:6px;align-items:center;background:#111c33;border:1px solid #38bdf8;border-radius:10px;padding:8px"><span style="flex:1;font-size:13px;font-weight:bold">' + tracks[k].name + '</span><button data-play="' + k + '" type="button" style="background:#146c43;color:#fff;border:none;border-radius:7px;padding:6px 12px;font-weight:bold;cursor:pointer">▶ تشغيل بالخلفية</button><button data-dl="' + k + '" type="button" style="background:#d4af37;color:#000;border:none;border-radius:7px;padding:6px 10px;font-weight:bold;cursor:pointer">⬇️ تحميل WAV</button></div>').join('')
+      + '</div>'
+      + '<div style="background:#162038;border:1.5px solid #4ade80;border-radius:12px;padding:10px;margin-bottom:10px"><b style="color:#4ade80;font-size:13px">📖 مكتبة القرآن الكريم والملفات الخاصة من جهازك (تعمل بالخلفية وبدون نت):</b><div style="display:flex;gap:8px;margin-top:8px"><button id="pa-local" type="button" style="flex:1;background:#14532d;color:#ffd700;border:1px solid #ffd700;border-radius:8px;padding:9px;font-weight:800;cursor:pointer">📂 اختيار تلاوة قرآن أو ملف صوتي من جهازي (MP3/WAV)</button></div></div>'
+      + '<button id="pa-stop" type="button" style="width:100%;background:#dc2626;color:#fff;border:none;border-radius:9px;padding:10px;font-weight:800;cursor:pointer">⏹ إيقاف الصوت في الخلفية</button></div>';
+    document.body.appendChild(ov);
+
+    const st = ov.querySelector('#pa-st');
+    ov.querySelector('#pa-x').onclick = () => ov.remove();
+    ov.querySelector('#pa-stop').onclick = () => { stopAll(); st.innerHTML = '⏹ تم إيقاف الصوت في الخلفية.'; };
+    ov.querySelectorAll('button[data-play]').forEach(b => b.onclick = () => { playProprietary(b.dataset.play); st.innerHTML = '🔊 <b>يعمل الآن في الخلفية (بدون نت):</b> ' + tracks[b.dataset.play].name; });
+    ov.querySelectorAll('button[data-dl]').forEach(b => b.onclick = () => { downloadWav(b.dataset.dl); st.innerHTML = '⬇️ <b>تم تنزيل الملف الصوتي الحصري:</b> Alalami_VIP_' + b.dataset.dl + '.wav'; });
+    ov.querySelector('#pa-local').onclick = () => {
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'audio/*';
+      inp.onchange = () => {
+        if (!inp.files || !inp.files[0]) return;
+        stopAll();
+        activeAudio = new Audio(URL.createObjectURL(inp.files[0]));
+        activeAudio.loop = true; activeAudio.volume = 0.7; activeAudio.play();
+        st.innerHTML = '🔊 <b>يعمل الآن من مكتبة جهازك (بدون نت وبالخلفية):</b> ' + inp.files[0].name;
+      };
+      inp.click();
+    };
+  }
+
+  document.addEventListener('click', function(e) {
+    const b = e.target.closest('button');
+    if (b && (b.textContent || '').includes('موسيقى الخلفية')) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      openProprietaryStudio();
+    }
+  }, true);
+})();

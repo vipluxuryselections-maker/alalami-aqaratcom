@@ -265,3 +265,114 @@
   setTimeout(mount65, 1000);
   setTimeout(mount65, 2400);
 })();
+(function(){
+  if (window.__VIP_QURAN_AND_MUSIC_STUDIO_V210__) return; window.__VIP_QURAN_AND_MUSIC_STUDIO_V210__ = true;
+
+  let activeAudio = null, audioCtx = null, loopTimer = null;
+  function stopAllAudio() {
+    if (activeAudio) { try { activeAudio.pause(); activeAudio.src = ''; } catch(_) {} activeAudio = null; }
+    if (loopTimer) { clearInterval(loopTimer); loopTimer = null; }
+    if (audioCtx) { try { audioCtx.close(); } catch(_) {} audioCtx = null; }
+  }
+
+  function playSynthMood(mode) {
+    stopAllAudio();
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    audioCtx = new Ctx();
+    const scales = {
+      calm:       { notes: [261.63, 293.66, 329.63, 392.00, 440.00], tempo: 1400, type: 'sine', vol: 0.05 },
+      romantic:   { notes: [329.63, 392.00, 493.88, 523.25, 493.88, 392.00], tempo: 1150, type: 'triangle', vol: 0.055 },
+      motivate:   { notes: [261.63, 329.63, 392.00, 523.25, 659.25, 523.25], tempo: 550,  type: 'triangle', vol: 0.06 },
+      classical:  { notes: [293.66, 369.99, 440.00, 587.33, 440.00, 369.99], tempo: 850,  type: 'sine', vol: 0.055 },
+      nature:     { notes: [196.00, 220.00, 261.63, 293.66], tempo: 1800, type: 'sine', vol: 0.045 }
+    };
+    const cfg = scales[mode] || scales.calm;
+    let i = 0;
+    const step = () => {
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = cfg.type;
+      osc.frequency.value = cfg.notes[i % cfg.notes.length];
+      gain.gain.setValueAtTime(cfg.vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + (cfg.tempo / 1000) * 1.1);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + (cfg.tempo / 1000) * 1.1);
+      i++;
+    };
+    step();
+    loopTimer = setInterval(step, cfg.tempo);
+  }
+
+  function playStream(url, statusEl, label) {
+    stopAllAudio();
+    activeAudio = new Audio(url);
+    activeAudio.crossOrigin = 'anonymous';
+    activeAudio.loop = true;
+    activeAudio.volume = 0.65;
+    activeAudio.play().then(() => {
+      if (statusEl) statusEl.innerHTML = '🔊 <b>يعمل الآن في الخلفية:</b> ' + label;
+    }).catch(() => {
+      if (statusEl) statusEl.innerHTML = '⚠️ تعذر البث المباشر في هذه الشبكة — تم تشغيل نغمة خلفية بديلة.';
+      playSynthMood('calm');
+    });
+  }
+
+  function openAudioStudio() {
+    if (document.getElementById('vip-audio-studio-modal')) return;
+    const ov = document.createElement('div');
+    ov.id = 'vip-audio-studio-modal';
+    ov.dir = 'rtl';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(5,10,20,.95);display:flex;align-items:center;justify-content:center;padding:14px';
+    ov.innerHTML = '<div style="background:linear-gradient(145deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:20px;padding:18px;width:100%;max-width:560px;max-height:92vh;overflow-y:auto;color:#fff;box-shadow:0 20px 50px rgba(0,0,0,.85)">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h3 style="margin:0;color:#ffd700">🎧 استوديو القرآن الكريم والموسيقى في الخلفية VIP</h3><button id="au-x" type="button" style="background:#dc2626;color:#fff;border:none;border-radius:8px;padding:4px 10px;cursor:pointer">✕</button></div>'
+      + '<div id="au-now" style="background:#050811;border:1px solid #4ade80;border-radius:10px;padding:9px;margin-bottom:12px;font-size:12.5px;color:#4ade80">🎵 اختر القرآن الكريم أو نوع الموسيقى المفضل للتشغيل في الخلفية أثناء تصفح المنصة:</div>'
+      + '<div style="margin-bottom:12px"><b style="color:#ffd700;font-size:13.5px">📖 القرآن الكريم (تلاوات خاشعة في الخلفية):</b>'
+      + '<div style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px">'
+      + '<button data-q="https://mp3quran.net" data-lbl="سورة الفاتحة — الشيخ ماهر المعيقلي" type="button" style="background:#14532d;color:#fff;border:1px solid #4ade80;border-radius:9px;padding:9px;font-weight:bold;cursor:pointer;text-align:right">🕌 سورة الفاتحة — الشيخ ماهر المعيقلي (إمام الحرم المكي)</button>'
+      + '<button data-q="https://mp3quran.net" data-lbl="سورة الكهف — الشيخ مشاري العفاسي" type="button" style="background:#14532d;color:#fff;border:1px solid #4ade80;border-radius:9px;padding:9px;font-weight:bold;cursor:pointer;text-align:right">🕌 سورة الكهف — الشيخ مشاري راشد العفاسي</button>'
+      + '<button data-q="https://mp3quran.net" data-lbl="سورة الرحمن — الشيخ ياسر الدوسري" type="button" style="background:#14532d;color:#fff;border:1px solid #4ade80;border-radius:9px;padding:9px;font-weight:bold;cursor:pointer;text-align:right">🕌 سورة الرحمن — الشيخ ياسر الدوسري</button>'
+      + '</div></div>'
+      + '<div style="margin-bottom:12px"><b style="color:#ffd700;font-size:13.5px">🎹 مكتبة الموسيقى الجاهزة المتنوعة (تعمل بالخلفية فوراً):</b>'
+      + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px;margin-top:6px">'
+      + '<button data-m="calm" data-lbl="موسيقى هادئة للاسترخاء والتركيز" type="button" style="background:#1e3a8a;color:#fff;border:1px solid #38bdf8;border-radius:9px;padding:9px;font-weight:bold;cursor:pointer">🌿 موسيقى هادئة (Calm)</button>'
+      + '<button data-m="romantic" data-lbl="موسيقى رومانسية ناعمة" type="button" style="background:#831843;color:#fff;border:1px solid #f472b6;border-radius:9px;padding:9px;font-weight:bold;cursor:pointer">💖 موسيقى رومانسية (Romantic)</button>'
+      + '<button data-m="motivate" data-lbl="موسيقى تحفيزية وحماسية للإنجاز" type="button" style="background:#92400e;color:#ffd700;border:1px solid #ffd700;border-radius:9px;padding:9px;font-weight:bold;cursor:pointer">🚀 موسيقى تحفيزية (Motivational)</button>'
+      + '<button data-m="classical" data-lbl="موسيقى كلاسيكية ملكية" type="button" style="background:#312e81;color:#fff;border:1px solid #a5b4fc;border-radius:9px;padding:9px;font-weight:bold;cursor:pointer">🎻 كلاسيكية ملكية (Classical)</button>'
+      + '<button data-m="nature" data-lbl="أصوات الطبيعة والسكينة" type="button" style="background:#065f46;color:#fff;border:1px solid #6ee7b7;border-radius:9px;padding:9px;font-weight:bold;cursor:pointer">🌊 طبيعة وسكينة (Nature)</button>'
+      + '</div></div>'
+      + '<div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid rgba(255,215,0,.3)">'
+      + '<button id="au-upload" type="button" style="flex:1;background:#d4af37;color:#000;border:none;border-radius:9px;padding:10px;font-weight:800;cursor:pointer">📂 إدراج ملف صوت / موسيقى من جهازك (MP3/WAV)</button>'
+      + '<button id="au-stop" type="button" style="background:#dc2626;color:#fff;border:none;border-radius:9px;padding:10px 16px;font-weight:800;cursor:pointer">⏹ إيقاف الصوت</button>'
+      + '</div></div>';
+    document.body.appendChild(ov);
+
+    const stEl = ov.querySelector('#au-now');
+    ov.querySelector('#au-x').onclick = () => ov.remove();
+    ov.querySelector('#au-stop').onclick = () => { stopAllAudio(); stEl.innerHTML = '⏹ تم إيقاف الصوت في الخلفية.'; };
+    ov.querySelectorAll('button[data-q]').forEach(b => b.onclick = () => playStream(b.dataset.q, stEl, b.dataset.lbl));
+    ov.querySelectorAll('button[data-m]').forEach(b => b.onclick = () => { playSynthMood(b.dataset.m); stEl.innerHTML = '🔊 <b>يعمل الآن في الخلفية:</b> ' + b.dataset.lbl; });
+    ov.querySelector('#au-upload').onclick = () => {
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'audio/*';
+      inp.onchange = () => {
+        if (!inp.files || !inp.files[0]) return;
+        stopAllAudio();
+        activeAudio = new Audio(URL.createObjectURL(inp.files[0]));
+        activeAudio.loop = true; activeAudio.volume = 0.65; activeAudio.play();
+        stEl.innerHTML = '🔊 <b>يعمل الآن من جهازك:</b> ' + inp.files[0].name;
+      };
+      inp.click();
+    };
+  }
+
+  function bindStudioBtn() {
+    document.querySelectorAll('button').forEach(b => {
+      if ((b.textContent || '').includes('موسيقى الخلفية')) {
+        b.textContent = '🎧 قرآن وموسيقى الخلفية (هادئة/رومانسية/تحفيزية)';
+        b.onclick = (e) => { e.preventDefault(); e.stopImmediatePropagation(); openAudioStudio(); };
+      }
+    });
+  }
+  setTimeout(bindStudioBtn, 1100);
+  setTimeout(bindStudioBtn, 2500);
+})();

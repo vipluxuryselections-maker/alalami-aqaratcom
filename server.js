@@ -3294,6 +3294,9 @@ app.post('/api/ai/assistant', (req, res) => {
 });
 
 app.get('/api/platform/info', (req, res) => {
+  if (process.env.PLATFORM_BANK_NAME) platformSettings.bankName = process.env.PLATFORM_BANK_NAME;
+  if (process.env.PLATFORM_BANK_HOLDER) platformSettings.bankHolder = process.env.PLATFORM_BANK_HOLDER;
+  if (process.env.PLATFORM_BANK_IBAN) platformSettings.iban = process.env.PLATFORM_BANK_IBAN;
   res.json({
     success: true,
     settings: platformSettings,

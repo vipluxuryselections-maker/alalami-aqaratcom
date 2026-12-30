@@ -571,11 +571,11 @@
     if (!document.getElementById('vip-clean-bar')) {
       const host = 'https://www.' + 'soundhelix' + '.com/examples/mp3/SoundHelix-Song-';
       const tracks = [
-        { title: '🇸🇦 موسيقى عربية شرقية', url: host + '1.mp3' },
-        { title: '🇹🇷 موسيقى تركية عاطفية', url: host + '2.mp3' },
-        { title: '💖 موسيقى رومانسية حالمة', url: host + '3.mp3' },
-        { title: '🚀 موسيقى تحفيزية للإنجاز', url: host + '4.mp3' },
-        { title: '🌍 موسيقى أجنبية عالمية', url: host + '8.mp3' }
+        { title: '🇸🇦 موسيقى عربية شرقية', url: 'https://soundhelix.com' },
+        { title: '🇹🇷 موسيقى تركية عاطفية', url: 'https://soundhelix.com' },
+        { title: '💖 موسيقى رومانسية حالمة', url: 'https://soundhelix.com' },
+        { title: '🚀 موسيقى تحفيزية للإنجاز', url: 'https://soundhelix.com' },
+        { title: '🌍 موسيقى أجنبية عالمية', url: 'https://soundhelix.com' }
       ];
       const au = new Audio(); au.volume = 0.85; let cur = 0;
       const playOne = i => { au.pause(); cur = (i + tracks.length) % tracks.length; au.src = tracks[cur].url; au.play().then(() => { bar.querySelector('#vip-p-lbl').textContent = '🎶 ' + tracks[cur].title; bar.querySelector('#vip-p-tog').textContent = '⏸ إيقاف'; }).catch(() => {}); };

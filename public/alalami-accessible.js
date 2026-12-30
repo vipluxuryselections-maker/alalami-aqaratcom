@@ -859,3 +859,29 @@
     };
   }, 2100);
 })();
+(function(){
+  if (window.__ALALAMI_TRUE_OWNER_GATE_V86__) return; window.__ALALAMI_TRUE_OWNER_GATE_V86__ = true;
+  setTimeout(() => {
+    const btn = document.getElementById('uh-admin-vault-btn');
+    if (!btn) return;
+    btn.onclick = () => {
+      // 1. الرجوع للصفحة الرئيسية أولاً حيث توجد لوحة المالك والموظفين بالأسفل
+      const homeLink = document.querySelector('.home-nav a[href="#home-hub"]');
+      if (homeLink) homeLink.click();
+
+      // 2. البحث عن لوحة المالك والموظفين وإظهارها والانتقال إليها فوراً
+      setTimeout(() => {
+        const panel = Array.from(document.querySelectorAll('section, details, div')).find(el => {
+          if (el.closest('#alalami-universal-hub')) return false;
+          const t = el.textContent || '';
+          return (t.includes('لوحة المالك') || t.includes('بوابة الموظفين') || t.includes('SUPER_ADMIN_TOKEN')) && t.length < 5000;
+        });
+        if (panel) {
+          panel.style.setProperty('display', 'block', 'important');
+          if (panel.tagName === 'DETAILS') panel.open = true;
+          panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 250);
+    };
+  }, 2200);
+})();

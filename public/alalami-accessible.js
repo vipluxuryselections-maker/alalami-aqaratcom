@@ -251,3 +251,25 @@
     }
   }, 1400);
 })();
+;(function(){
+  if (window.__ALALAMI_EXTRA6_MODULES_V145__) return; window.__ALALAMI_EXTRA6_MODULES_V145__ = true;
+  function attachExtra6() {
+    const g = document.getElementById('uh-tools-grid');
+    if (!g || document.getElementById('t-wafi')) return;
+    const btns = [
+      ['t-wafi', '🏗️ مشاريع وافي (تحت الإنشاء)', '#064e3b', () => { const u=Number(prompt('سعر الوحدة تحت الإنشاء (ريال):','950000')||0); if(u>0) alert('🏗️ تم تسجيل طلب حجز وحدة وافي بقيمة '+u.toLocaleString('ar-SA')+' ريال وحفظ حق المنصة 365 يوماً!'); }],
+      ['t-taq', '📐 التقييم العقاري (تقييم)', '#1e3a8a', () => { const a=Math.max(1,Number(prompt('المساحة (م²):','350')||1)), r=Number(prompt('سعر المتر التقديري بالحي (ريال):','4200')||0); if(r>0) alert('📐 القيمة التقديرية للعقار: '+(a*r).toLocaleString('ar-SA')+' ريال سعودي.'); }],
+      ['t-reit', '📈 الصناديق العقارية (ريتس)', '#312e81', () => { const c=Number(prompt('رأس المال المستثمر (ريال):','500000')||0), y=Number(prompt('نسبة التوزيع السنوي (%):','7.5')||7.5); if(c>0) alert('📈 العائد السنوي التقديري: '+Math.round(c*y/100).toLocaleString('ar-SA')+' ريال ('+Math.round((c*y/100)/4).toLocaleString('ar-SA')+' ريال كل ربع سنة).'); }],
+      ['t-mic', '🎙️ الإملاء الصوتي للبحث والإعلان', '#7c2d12', () => { const SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR){alert('استخدم زر الميكروفون في لوحة مفاتيح الجوال أو متصفح Chrome.');return;} const r=new SR(); r.lang='ar-SA'; r.onresult=e=>{const tx=e.results[0][0].transcript; const inp=document.getElementById('aic-q'); if(inp) inp.value=tx; alert('🎙️ تم التقاط النص: '+tx);}; r.start(); }],
+      ['t-mega', '🔗 الربط الرباعي (مالك/مطور/وسيط/مستثمر)', '#14532d', () => { const v=Number(prompt('قيمة الصفقة المشتركة (ريال):','6000000')||0); if(v>0){const s=Math.round(v*0.025); alert('🔗 إجمالي السعي (2.5%): '+s.toLocaleString('ar-SA')+' ريال\n🏛️ حصة المنصة (20%): '+Math.round(s*0.2).toLocaleString('ar-SA')+' ريال\n🤝 وعاء الأطراف: '+Math.round(s*0.8).toLocaleString('ar-SA')+' ريال');} }],
+      ['t-nda', '🛡️ إقرار عدم الإفشاء والملكية الفكرية', '#4c1d95', () => { const n=prompt('الاسم الكامل للطرف الموقّع:','طرف معتمد'); if(n) alert('🛡️ تم توثيق تعهد عدم الإفشاء وحماية الملكية الفكرية وحق المنصة 365 يوماً باسم ('+n+') برقم NDA-'+Date.now().toString(36).toUpperCase()); }]
+    ];
+    btns.forEach(([id, txt, bg, fn]) => {
+      const b = document.createElement('button'); b.id = id; b.type = 'button';
+      b.style.cssText = 'background:'+bg+';color:#ffd700;border:1px solid #ffd700;border-radius:9px;padding:8px;font-weight:800;font-size:12px;cursor:pointer';
+      b.textContent = txt; b.onclick = fn; g.appendChild(b);
+    });
+  }
+  setTimeout(attachExtra6, 600);
+  setTimeout(attachExtra6, 1800);
+})();

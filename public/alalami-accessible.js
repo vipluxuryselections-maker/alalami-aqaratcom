@@ -434,3 +434,77 @@
     }
   }, true);
 })();
+(function(){
+  if (window.__VIP_ALL10_MUSIC_GENRES_V360__) return; window.__VIP_ALL10_MUSIC_GENRES_V360__ = true;
+
+  const fullLibrary = [
+    { id: 'ar',   title: '🇸🇦 موسيقى عربية شرقية (عود وإيقاع عربي)', url: 'https://pixabay.com' },
+    { id: 'tr',   title: '🇹🇷 موسيقى تركية عاطفية (كمان وعود تركي)', url: 'https://pixabay.com' },
+    { id: 'rom',  title: '💖 موسيقى رومانسية حالمة (Romantic Piano)', url: 'https://pixabay.com' },
+    { id: 'mot',  title: '🚀 موسيقى تحفيزية للإنجاز (Motivational Epic)', url: 'https://pixabay.com' },
+    { id: 'eng',  title: '🌍 موسيقى أجنبية عالمية (International Pop)', url: 'https://pixabay.com' },
+    { id: 'cls',  title: '🎻 موسيقى كلاسيكية ملكية (Royal Classical)', url: 'https://pixabay.com' },
+    { id: 'jazz', title: '☕ موسيقى جاز ولاونج راقٍ (Smooth Jazz)', url: 'https://pixabay.com' },
+    { id: 'rel',  title: '🌿 موسيقى استرخاء وتأمل (Calm & Nature)', url: 'https://pixabay.com' },
+    { id: 'chill',title: '⚡ موسيقى إلكترونية عصرية (Modern Chill)', url: 'https://pixabay.com' }
+  ];
+
+  const bgAudio = new Audio();
+  bgAudio.volume = 0.85;
+  let idx = 0;
+
+  function playTrackAt(i) {
+    idx = (i + fullLibrary.length) % fullLibrary.length;
+    const tr = fullLibrary[idx];
+    player.src = tr.url;
+    player.play().then(() => {
+      const lbl = document.getElementById('mp-lbl');
+      const tog = document.getElementById('mp-tog');
+      const st  = document.getElementById('sm-st');
+      if (lbl) lbl.textContent = '🎶 ' + tr.title;
+      if (tog) tog.textContent = '⏸ إيقاف';
+      if (st)  st.innerHTML = '🔊 <b>تُعزف الآن في الخلفية:</b> ' + tr.title;
+    }).catch(() => {});
+  }
+
+  bgAudio.addEventListener('ended', () => playTrackAt(idx + 1));
+
+  function openFullLibrary() {
+    const old = document.getElementById('vip-songs-modal'); if (old) old.remove();
+    const ov = document.createElement('div'); ov.id = 'vip-songs-modal'; ov.dir = 'rtl';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(5,10,20,.96);display:flex;align-items:center;justify-content:center;padding:14px';
+    ov.innerHTML = '<div style="background:linear-gradient(145deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:20px;padding:18px;width:100%;max-width:600px;max-height:92vh;overflow-y:auto;color:#fff;box-shadow:0 20px 50px rgba(0,0,0,.9)">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3 style="margin:0;color:#ffd700">🎶 مكتبة الموسيقى الشاملة VIP (عربية • تركية • رومانسية • تحفيزية • أجنبية • كلاسيكية • جاز)</h3><button id="sm-x" type="button" style="background:#dc2626;color:#fff;border:none;border-radius:8px;padding:4px 10px;cursor:pointer">✕</button></div>'
+      + '<div id="sm-st" style="background:#050811;border:1px solid #4ade80;border-radius:10px;padding:9px;margin-bottom:10px;font-size:13px;color:#4ade80">🎧 اختاري أي نوع موسيقى من القائمة أدناه وسيعمل بالتتابع في الخلفية:</div>'
+      + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px;margin-bottom:12px">'
+      + fullLibrary.map((t, i) => '<div style="display:flex;gap:6px;align-items:center;background:#111c33;border:1.5px solid #ffd700;border-radius:11px;padding:9px"><span style="flex:1;font-size:12.5px;font-weight:bold">' + t.title + '</span><button data-fidx="' + i + '" type="button" style="background:#146c43;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-weight:800;cursor:pointer">▶ تشغيل</button></div>').join('')
+      + '</div>'
+      + '<div style="display:flex;flex-wrap:wrap;gap:8px">'
+      + '<button id="sm-myfiles" type="button" style="flex:1;background:#d4af37;color:#000;border:none;border-radius:9px;padding:10px;font-weight:800;cursor:pointer">📂 اختيار أغاني أو قرآن من جهازي (MP3/WAV)</button>'
+      + '<button id="sm-stopall" type="button" style="background:#dc2626;color:#fff;border:none;border-radius:9px;padding:10px 16px;font-weight:800;cursor:pointer">⏹ إيقاف</button>'
+      + '</div></div>';
+    document.body.appendChild(ov);
+
+    ov.querySelector('#sm-x').onclick = () => ov.remove();
+    ov.querySelector('#sm-stopall').onclick = () => { bgAudio.pause(); const tog = document.getElementById('mp-tog'); if (tog) tog.textContent = '▶ تشغيل'; };
+    ov.querySelectorAll('button[data-fidx]').forEach(b => b.onclick = () => playTrackAt(Number(b.dataset.fidx)));
+    ov.querySelector('#sm-myfiles').onclick = () => {
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'audio/*'; inp.multiple = true;
+      inp.onchange = () => {
+        if (!inp.files || !inp.files.length) return;
+        Array.from(inp.files).forEach(f => fullLibrary.unshift({ id: 'u' + Date.now(), title: '🎵 ' + f.name, url: URL.createObjectURL(f) }));
+        playTrackAt(0);
+        openFullLibrary();
+      };
+      inp.click();
+    };
+  }
+
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (b && (b.id === 'mp-list' || (b.textContent || '').includes('استوديو القرآن') || (b.textContent || '').includes('موسيقى'))) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      openFullLibrary();
+    }
+  }, true);
+})();

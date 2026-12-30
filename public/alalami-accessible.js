@@ -1212,3 +1212,33 @@
     }
   }, true);
 })();
+(function(){
+  if (window.__ALALAMI_UNIFIED_PAGER_V97__) return; window.__ALALAMI_UNIFIED_PAGER_V97__ = true;
+  let cur = 1;
+  function goNum(n) {
+    cur = Math.max(1, Math.min(6, Number(n) || 1));
+    document.body.classList.remove('flipbook-mode');
+    const pages = document.querySelectorAll('.flipbook-page');
+    pages.forEach((p, i) => {
+      const ok = (i + 1 === cur);
+      p.hidden = !ok; p.inert = !ok;
+      p.style.setProperty('display', ok ? 'block' : 'none', 'important');
+      p.style.setProperty('opacity', '1', 'important');
+      p.style.setProperty('transform', 'none', 'important');
+    });
+    const inp = document.querySelector('input[aria-label*="رقم الصفحة"], input[type="number"][min="1"][max="6"]');
+    if (inp) inp.value = String(cur);
+    const rng = document.querySelector('input[type="range"][min="1"][max="6"]');
+    if (rng) rng.value = String(cur);
+    if (pages[cur - 1]) pages[cur - 1].scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  document.addEventListener('click', function(e) {
+    const b = e.target.closest('button');
+    if (!b || b.closest('#alalami-universal-hub')) return;
+    const t = (b.textContent || '').trim();
+    if (/^[1-6]$/.test(t)) { e.preventDefault(); e.stopImmediatePropagation(); goNum(Number(t)); }
+    else if (t === 'التالي') { e.preventDefault(); e.stopImmediatePropagation(); goNum(cur + 1); }
+    else if (t === 'السابق') { e.preventDefault(); e.stopImmediatePropagation(); goNum(cur - 1); }
+  }, true);
+})();

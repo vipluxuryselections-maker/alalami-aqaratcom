@@ -152,3 +152,69 @@
     });
   }, 1100);
 })();
+(function(){
+  if (window.__VIP_AUDIO_A_V510__) return; window.__VIP_AUDIO_A_V510__ = true;
+  const tracks = [
+    { title: '🇸🇦 موسيقى عربية شرقية', url: 'https://soundhelix.com' },
+    { title: '🇹🇷 موسيقى تركية عاطفية', url: 'https://soundhelix.com' },
+    { title: '💖 موسيقى رومانسية حالمة', url: 'https://soundhelix.com' },
+    { title: '🚀 موسيقى تحفيزية للإنجاز', url: 'https://soundhelix.com' },
+    { title: '🌍 موسيقى أجنبية عالمية', url: 'https://soundhelix.com' }
+  ];
+  const au = new Audio(); au.volume = 0.85; let cur = 0;
+  function playOne(i) {
+    au.pause(); cur = (i + tracks.length) % tracks.length; au.src = tracks[cur].url;
+    au.play().then(() => {
+      const l = document.getElementById('vip-p-lbl'), t = document.getElementById('vip-p-tog');
+      if (l) l.textContent = '🎶 ' + tracks[cur].title; if (t) t.textContent = '⏸ إيقاف';
+    }).catch(() => {});
+  }
+  au.addEventListener('ended', () => playOne(cur + 1));
+  setTimeout(() => {
+    const bar = document.createElement('div'); bar.id = 'vip-clean-bar'; bar.dir = 'rtl';
+    bar.style.cssText = 'position:fixed;bottom:14px;left:14px;z-index:2147483645;background:linear-gradient(135deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:99px;padding:7px 14px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 25px rgba(0,0,0,.8);color:#fff;font-size:12px';
+    bar.innerHTML = '<span id="vip-p-lbl" style="color:#ffd700;font-weight:800;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🎶 موسيقى VIP</span><button id="vip-p-prev" type="button" style="background:#162038;color:#ffd700;border:1px solid #ffd700;border-radius:50%;width:28px;height:28px;cursor:pointer">⏮</button><button id="vip-p-tog" type="button" style="background:#146c43;color:#fff;border:1px solid #4ade80;border-radius:99px;padding:4px 12px;font-weight:800;cursor:pointer">▶ تشغيل</button><button id="vip-p-next" type="button" style="background:#162038;color:#ffd700;border:1px solid #ffd700;border-radius:50%;width:28px;height:28px;cursor:pointer">⏭</button><button id="vip-p-up" type="button" style="background:#d4af37;color:#000;border:none;border-radius:99px;padding:4px 10px;font-weight:800;cursor:pointer">📂 أغانيك</button>';
+    document.body.appendChild(bar);
+    bar.querySelector('#vip-p-prev').onclick = () => playOne(cur - 1);
+    bar.querySelector('#vip-p-next').onclick = () => playOne(cur + 1);
+    bar.querySelector('#vip-p-tog').onclick = () => { if (!au.src) { playOne(0); return; } if (au.paused) { au.play(); bar.querySelector('#vip-p-tog').textContent = '⏸ إيقاف'; } else { au.pause(); bar.querySelector('#vip-p-tog').textContent = '▶ تشغيل'; } };
+    bar.querySelector('#vip-p-up').onclick = () => {
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'audio/*'; inp.multiple = true;
+      inp.onchange = () => { if (!inp.files.length) return; Array.from(inp.files).forEach(f => tracks.unshift({ title: '🎵 ' + f.name, url: URL.createObjectURL(f) })); playOne(0); };
+      inp.click();
+    };
+  }, 1000);
+})();
+(function(){
+  if (window.__VIP_PAGES_B_V510__) return; window.__VIP_PAGES_B_V510__ = true;
+  setTimeout(() => {
+    const pages = Array.from(document.querySelectorAll('.flipbook-page'));
+    if (pages.length >= 6 && !document.getElementById('vip-3pages-nav')) {
+      while (pages[1].firstChild) pages[0].appendChild(pages[1].firstChild);
+      while (pages[3].firstChild) pages[2].appendChild(pages[3].firstChild);
+      while (pages[5].firstChild) pages[4].appendChild(pages[5].firstChild);
+      const active3 = [pages[0], pages[2], pages[4]];
+      const nav = document.createElement('div'); nav.id = 'vip-3pages-nav'; nav.dir = 'rtl';
+      nav.style.cssText = 'background:linear-gradient(135deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:16px;padding:12px;margin:14px auto;max-width:920px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px';
+      const show3 = idx => {
+        active3.forEach((p, i) => { p.hidden = (i !== idx); p.inert = (i !== idx); p.style.setProperty('display', i === idx ? 'block' : 'none', 'important'); });
+        [pages[1], pages[3], pages[5]].forEach(p => { p.hidden = true; p.inert = true; p.style.setProperty('display', 'none', 'important'); });
+        nav.querySelector('#p3-ind').textContent = 'صفحة ' + (idx + 1) + ' من 3';
+      };
+      ['1️⃣ السوق والتفاوض', '2️⃣ إضافة عرض والمكتب', '3️⃣ المتاجر والدفع والمالك'].forEach((t, i) => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = t;
+        b.style.cssText = 'background:#162038;color:#ffd700;border:1.5px solid #ffd700;border-radius:9px;padding:8px 13px;font-weight:800;cursor:pointer';
+        b.onclick = () => show3(i); nav.appendChild(b);
+      });
+      const ind = document.createElement('span'); ind.id = 'p3-ind'; ind.style.cssText = 'color:#4ade80;font-weight:800'; nav.appendChild(ind);
+      document.querySelector('main').parentElement.insertBefore(nav, document.querySelector('main').nextSibling);
+      show3(0);
+    }
+    document.querySelectorAll('p, li').forEach(el => {
+      if (el.children.length > 0) return;
+      const t = (el.textContent || '').trim();
+      if (t === 'لا توجد بيانات حسابات بنكية متاحة حالياً.' || t === 'لا يوجد آيبان سعودي صالح مسجل للتحويل حالياً.' || t === 'جارٍ تحميل بيانات الحسابات...') el.innerHTML = '🏦 <b>مصرف الراجحي</b> — المستفيد: <b>شركة عالم الحنان للتجارة</b> | الآيبان: <code style="color:#4ade80;direction:ltr">SA6780000130608019594087</code>';
+      else if (t === 'لا توجد قنوات تواصل متاحة حالياً.' || t === 'جارٍ تحميل قنوات التواصل...') el.innerHTML = '🌐 <b>البوابة الرسمية:</b> <a href="https://onrender.com" target="_blank" style="color:#ffd700">https://onrender.com</a>';
+    });
+  }, 1100);
+})();

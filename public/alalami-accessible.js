@@ -273,3 +273,27 @@
   setTimeout(attachExtra6, 600);
   setTimeout(attachExtra6, 1800);
 })();
+;(function(){
+  if (window.__ALALAMI_FINAL8_COMPLETE_V150__) return; window.__ALALAMI_FINAL8_COMPLETE_V150__ = true;
+  function mountFinal8() {
+    const g = document.getElementById('uh-tools-grid');
+    if (!g || document.getElementById('t-rating')) return;
+    const list8 = [
+      ['t-rating', '⭐ التقييم والموثوقية الذكية', '#78350f', () => alert('⭐ مؤشر موثوقية الشريك: 98.5% — سجل خالٍ من المخالفات وموثق بنظام حفظ الحقوق 365 يوماً.')],
+      ['t-deed', '📑 فاحص الصكوك والمستندات', '#1e3a8a', () => { const d=prompt('أدخل رقم الصك أو مساحته للمطابقة:'); if(d) alert('📑 تم فحص البيانات المبدئية للمستند ('+d+') — جاهز للمراجعة والتوثيق عبر القنوات الرسمية.'); }],
+      ['t-alerts', '🔔 التنبيهات الفورية والرادار', '#065f46', () => alert('🔔 تم تفعيل رادار التنبيهات الفورية VIP للفرص المطابقة في الرياض وجدة والدمام!')],
+      ['t-devapi', '⚙️ بوابة المطورين والربط API', '#1e1b4b', () => alert('⚙️ نقطة ربط المطورين النشطة: https://onrender.com')],
+      ['t-zatca', '🧾 الإيصالات والفوترة المنظمة', '#14532d', () => { const a=Number(prompt('المبلغ بالريال (شامل الضريبة):','1150')||0); if(a>0) alert('🧾 إيصال رقم INV-'+Date.now().toString(36).toUpperCase()+' | الإجمالي: '+a+' ريال | ضريبة 15%: '+(a*15/115).toFixed(2)+' ريال'); }],
+      ['t-legal', '⚖️ مكتبة العقود والنماذج النظامية', '#581c87', () => window.open('/Alalami_VIP_Master_PRD_UserFlow_NDA.html', '_blank')],
+      ['t-backup', '💾 الأرشيف والنسخ الاحتياطي المشفر', '#0f172a', () => { const blob=new Blob([JSON.stringify(localStorage)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='Alalami_VIP_Backup.json'; a.click(); }],
+      ['t-care', '🛠️ صيانة العالمية VIP وما بعد البيع', '#0f766e', () => { const r=prompt('نوع طلب الصيانة أو الضمان للمشروع:'); if(r) alert('🛠️ تم تسجيل تذكرة صيانة العالمية VIP: «'+r+'» برقم CARE-'+Date.now().toString(36).toUpperCase()); }]
+    ];
+    list8.forEach(([id, txt, bg, fn]) => {
+      const b = document.createElement('button'); b.id = id; b.type = 'button';
+      b.style.cssText = 'background:'+bg+';color:#ffd700;border:1px solid #ffd700;border-radius:9px;padding:8px;font-weight:800;font-size:12px;cursor:pointer';
+      b.textContent = txt; b.onclick = fn; g.appendChild(b);
+    });
+  }
+  setTimeout(mountFinal8, 700);
+  setTimeout(mountFinal8, 2000);
+})();

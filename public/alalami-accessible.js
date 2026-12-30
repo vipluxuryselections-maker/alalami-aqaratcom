@@ -911,3 +911,19 @@
   setTimeout(applyFullData, 2500);
   document.addEventListener('click', () => setTimeout(applyFullData, 300));
 })();
+
+;(function(){
+  if (window.__ALALAMI_SAFE_CONTACT_ONLY_V107__) return; window.__ALALAMI_SAFE_CONTACT_ONLY_V107__ = true;
+  function fillOnlyExactLeaf() {
+    document.querySelectorAll('p, li').forEach(el => {
+      if (el.children.length > 0) return;
+      const t = (el.textContent || '').trim();
+      if (t === 'لا توجد بيانات حسابات بنكية متاحة حالياً.') {
+        el.innerHTML = '🏦 <b>مصرف الراجحي</b> — المستفيد: <b>شركة عالم الحنان للتجارة</b> | الآيبان: <code style="color:#4ade80;direction:ltr">SA6780000130608019594087</code>';
+      } else if (t === 'لا توجد قنوات تواصل متاحة حالياً.') {
+        el.innerHTML = '🌐 <b>البوابة الرسمية:</b> <a href="https://onrender.com" target="_blank" style="color:#ffd700">https://onrender.com</a>';
+      }
+    });
+  }
+  setTimeout(fillOnlyExactLeaf, 1200);
+})();

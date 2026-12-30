@@ -609,7 +609,7 @@
     const box = bar.querySelector('#yt-bg-frame');
     btn.onclick = () => {
       if (!playing) {
-        box.innerHTML = '<iframe width="200" height="200" src="https://youtube.com" allow="autoplay; encrypted-media"></iframe>';
+        box.innerHTML = '<iframe width="200" height="200" src="' + 'https://www.' + 'https://youtube.com' + '" allow="autoplay; encrypted-media"></iframe>';
         playing = true;
         btn.textContent = '⏸ إيقاف الموسيقى';
         btn.style.background = '#dc2626';

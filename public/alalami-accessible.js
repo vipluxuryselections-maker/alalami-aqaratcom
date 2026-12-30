@@ -756,4 +756,40 @@
   }
   setTimeout(replaceEmptyIban, 1000);
   document.addEventListener('click', () => setTimeout(replaceEmptyIban, 250));
+})();(function(){
+  if (window.__ALALAMI_CLEAN_ADMIN_SEPARATION_V82__) return; window.__ALALAMI_CLEAN_ADMIN_SEPARATION_V82__ = true;
+  setTimeout(() => {
+    // 1. إخفاء أقسام المالك والموظفين عن الزوار العامين ووضعها في جناح خاص يُفتح بزر الإدارة فقط
+    const adminHeadings = Array.from(document.querySelectorAll('h2,h3,h4')).filter(h => {
+      const t = (h.textContent || '').trim();
+      return t.includes('لوحة المالك') || t.includes('إدارة الموظفين') || t.includes('بوابة الموظفين') || t.includes('المراجعة الإدارية');
+    });
+
+    const hiddenSections = [];
+    adminHeadings.forEach(h => {
+      const sec = h.closest('section, details, .card') || h.parentElement;
+      if (sec && !sec.closest('#alalami-universal-hub')) {
+        sec.style.display = 'none';
+        hiddenSections.push(sec);
+      }
+    });
+
+    // 2. إضافة زر أنيق لفتح جناح الإدارة والمالك عند الحاجة فقط
+    const row = document.getElementById('uh-extra-row');
+    if (row && !document.getElementById('uh-admin-vault-btn')) {
+      const btn = document.createElement('button');
+      btn.id = 'uh-admin-vault-btn'; btn.type = 'button';
+      btn.style.cssText = 'background:linear-gradient(135deg,#1e1b4b,#312e81);color:#ffd700;border:1.5px solid #818cf8;border-radius:10px;padding:10px;font-weight:800;font-size:13px;cursor:pointer';
+      btn.textContent = '🔐 جناح الإدارة والمالك والموظفين';
+      row.appendChild(btn);
+
+      let unlocked = false;
+      btn.onclick = () => {
+        unlocked = !unlocked;
+        hiddenSections.forEach(s => { s.style.display = unlocked ? 'block' : 'none'; });
+        btn.textContent = unlocked ? '🔒 إخفاء جناح الإدارة والمالك' : '🔐 جناح الإدارة والمالك والموظفين';
+        if (unlocked && hiddenSections[0]) hiddenSections[0].scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+    }
+  }, 1500);
 })();

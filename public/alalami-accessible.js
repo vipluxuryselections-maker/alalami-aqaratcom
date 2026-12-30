@@ -1056,3 +1056,52 @@
     }
   }, true);
 })();
+(function(){
+  if (window.__ALALAMI_EXACT_FLIPBOOK_V92__) return; window.__ALALAMI_EXACT_FLIPBOOK_V92__ = true;
+  const idxMap = {
+    '#home-hub': 0,
+    '#market-section': 1,
+    '#listing-section': 2,
+    '#office-section': 3,
+    '#affiliate-section': 4,
+    '#stories-section': 4,
+    '#partners-section': 5
+  };
+
+  function switchFlipbookPage(href) {
+    const pageIndex = idxMap[href];
+    if (pageIndex === undefined) return;
+    // 1. الضغط المباشر على زر الدفتر الحقيقي data-flipbook-page
+    const fbBtn = document.querySelector('[data-flipbook-page="' + pageIndex + '"]');
+    if (fbBtn) {
+      fbBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    }
+    // 2. إظهار الصفحة المطلوبة وإخفاء البقية كضمان إضافي
+    const pages = document.querySelectorAll('.flipbook-page');
+    if (pages.length) {
+      pages.forEach((p, i) => {
+        p.hidden = (i !== pageIndex);
+        p.style.display = (i === pageIndex) ? 'block' : 'none';
+      });
+    }
+    setTimeout(() => {
+      const target = document.querySelector(href) || pages[pageIndex];
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
+  }
+
+  document.addEventListener('click', function(e) {
+    const navA = e.target.closest('.home-nav a[href^="#"]');
+    if (navA) {
+      e.preventDefault();
+      switchFlipbookPage(navA.getAttribute('href'));
+      return;
+    }
+    const hubBtn = e.target.closest('#alalami-universal-hub button[data-i]');
+    if (hubBtn) {
+      const hrefs = ['#market-section','#listing-section','#office-section','#home-hub','#affiliate-section','#partners-section'];
+      const h = hrefs[Number(hubBtn.dataset.i)];
+      if (h) switchFlipbookPage(h);
+    }
+  }, true);
+})();

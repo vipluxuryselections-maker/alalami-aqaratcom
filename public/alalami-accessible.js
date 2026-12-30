@@ -228,3 +228,114 @@
     }
   }, true);
 })();
+(function(){
+  if (window.__VIP_RICH_POLYPHONIC_MUSIC_V330__) return; window.__VIP_RICH_POLYPHONIC_MUSIC_V330__ = true;
+
+  let richCtx = null, richTimer = null, activePads = [];
+  const richSongs = {
+    calm:      { name: '🌿 سكينة العالمي VIP (موسيقى استرخاء متصلة)', chords: [[261.63,329.63,392.00],[220.00,261.63,329.63],[174.61,220.00,261.63],[196.00,246.94,293.66]], lead: [523.25,493.88,440.00,392.00,440.00,392.00,349.23,392.00], ms: 900 },
+    romantic:  { name: '💖 همس الأفق VIP (موسيقى رومانسية دافئة)', chords: [[220.00,261.63,329.63,392.00],[174.61,220.00,261.63,349.23],[261.63,329.63,392.00,493.88],[196.00,246.94,293.66,392.00]], lead: [659.25,587.33,523.25,493.88,523.25,587.33,659.25,587.33], ms: 850 },
+    motivate:  { name: '🚀 قمة الإنجاز VIP (موسيقى تحفيزية ملهمة)', chords: [[261.63,329.63,392.00],[196.00,246.94,293.66],[220.00,261.63,329.63],[174.61,220.00,261.63]], lead: [523.25,659.25,783.99,659.25,587.33,659.25,783.99,1046.50], ms: 480 },
+    classical: { name: '🎻 جناح الملوك VIP (سيمفونية كلاسيكية ملكية)', chords: [[293.66,369.99,440.00],[196.00,246.94,293.66],[220.00,277.18,329.63],[293.66,369.99,440.00]], lead: [587.33,659.25,739.99,880.00,739.99,659.25,587.33,554.37], ms: 650 },
+    nature:    { name: '🌊 نسيم جدة والطبيعة VIP (أمواج وتأمل)', chords: [[196.00,246.94,293.66,369.99],[164.81,196.00,246.94,329.63]], lead: [392.00,440.00,493.88,587.33,493.88,440.00], ms: 1100 },
+    focus:     { name: '🧠 تركيز المستثمر الذكي VIP (تدفق إبداعي)', chords: [[261.63,392.00,493.88],[220.00,329.63,440.00]], lead: [523.25,587.33,659.25,783.99,659.25,587.33], ms: 700 }
+  };
+
+  function stopRichMusic() {
+    if (richTimer) { clearInterval(richTimer); richTimer = null; }
+    activePads.forEach(o => { try { o.stop(); } catch(_) {} }); activePads = [];
+    if (richCtx) { try { richCtx.close(); } catch(_) {} richCtx = null; }
+  }
+
+  function startRichMusic(key) {
+    stopRichMusic();
+    const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
+    richCtx = new Ctx();
+    if (richCtx.state === 'suspended') richCtx.resume();
+    const song = richSongs[key] || richSongs.calm;
+    let step = 0;
+
+    const tick = () => {
+      if (!richCtx) return;
+      const now = richCtx.currentTime;
+      const dur = (song.ms / 1000) * 2.2;
+
+      // 1. طبقة الأوتار المتصلة الدافئة (Warm Chord Pad)
+      if (step % 2 === 0) {
+        const chord = song.chords[Math.floor(step / 2) % song.chords.length];
+        chord.forEach(freq => {
+          const osc = richCtx.createOscillator(), flt = richCtx.createBiquadFilter(), g = richCtx.createGain();
+          osc.type = 'sawtooth'; osc.frequency.value = freq;
+          flt.type = 'lowpass'; flt.frequency.value = 650;
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(0.045, now + 0.35);
+          g.gain.exponentialRampToValueAtTime(0.0008, now + dur * 1.6);
+          osc.connect(flt); flt.connect(g); g.connect(richCtx.destination);
+          osc.start(now); osc.stop(now + dur * 1.65);
+          activePads.push(osc);
+        });
+      }
+
+      // 2. طبقة اللحن الانسيابي الناعم (Smooth String/Flute Lead)
+      const leadFreq = song.lead[step % song.lead.length];
+      const lOsc = richCtx.createOscillator(), lGain = richCtx.createGain();
+      lOsc.type = 'triangle'; lOsc.frequency.value = leadFreq;
+      lGain.gain.setValueAtTime(0.001, now);
+      lGain.gain.linearRampToValueAtTime(0.085, now + 0.12);
+      lGain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+      lOsc.connect(lGain); lGain.connect(richCtx.destination);
+      lOsc.start(now); lOsc.stop(now + dur + 0.05);
+
+      step++;
+    };
+
+    tick();
+    richTimer = setInterval(tick, song.ms);
+  }
+
+  function downloadRichWav(key) {
+    const song = richSongs[key] || richSongs.calm;
+    const sr = 22050, sec = 20, len = sr * sec, stepSec = song.ms / 1000;
+    const buf = new ArrayBuffer(44 + len * 2), v = new DataView(buf);
+    const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    ws(0,'RIFF'); v.setUint32(4,36+len*2,true); ws(8,'WAVE'); ws(12,'fmt '); v.setUint32(16,16,true);
+    v.setUint16(20,1,true); v.setUint16(22,1,true); v.setUint32(24,sr,true); v.setUint32(28,sr*2,true);
+    v.setUint16(32,2,true); v.setUint16(34,16,true); ws(36,'data'); v.setUint32(40,len*2,true);
+    for (let i = 0; i < len; i++) {
+      const tm = i / sr, stIdx = Math.floor(tm / stepSec), loc = (tm % stepSec) / stepSec;
+      const chord = song.chords[Math.floor(stIdx / 2) % song.chords.length];
+      const leadF = song.lead[stIdx % song.lead.length];
+      let pad = 0; chord.forEach(f => { pad += Math.sin(2 * Math.PI * f * tm) * 0.12; });
+      const env = Math.sin(Math.min(1, loc) * Math.PI);
+      const mel = (Math.sin(2 * Math.PI * leadF * tm) + 0.3 * Math.sin(4 * Math.PI * leadF * tm)) * 0.22 * env;
+      const smp = Math.max(-0.95, Math.min(0.95, pad + mel));
+      v.setInt16(44 + i * 2, smp * 32767, true);
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+    a.download = 'Alalami_VIP_Music_' + key + '.wav';
+    a.click();
+  }
+
+  document.addEventListener('click', (e) => {
+    const playBtn = e.target.closest('button[data-play]');
+    if (playBtn) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      const k = playBtn.dataset.play;
+      startRichMusic(k);
+      const st = document.getElementById('au-st');
+      if (st) st.innerHTML = '🎶 <b>تُعزف الآن موسيقى متصلة متعددة الطبقات (بدون نت وبالخلفية):</b> ' + (richSongs[k] ? richSongs[k].name : k);
+      return;
+    }
+    const dlBtn = e.target.closest('button[data-dl]');
+    if (dlBtn) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      downloadRichWav(dlBtn.dataset.dl);
+      const st = document.getElementById('au-st');
+      if (st) st.innerHTML = '⬇️ <b>تم تحميل المقطوعة الموسيقية الكاملة (20 ثانية WAV):</b> Alalami_VIP_Music_' + dlBtn.dataset.dl + '.wav';
+      return;
+    }
+    const stopBtn = e.target.closest('#au-stp, #au-x');
+    if (stopBtn && stopBtn.id === 'au-stp') stopRichMusic();
+  }, true);
+})();

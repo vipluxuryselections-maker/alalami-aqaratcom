@@ -722,3 +722,13 @@
   setTimeout(cleanDuplicatesAndLegacyPager, 900);
   setInterval(cleanDuplicatesAndLegacyPager, 800);
 })();
+(function(){
+  if (window.__VIP_TOP_LOGO_CROWN_V285__) return; window.__VIP_TOP_LOGO_CROWN_V285__ = true;
+  setTimeout(() => {
+    const hdr = document.querySelector('header');
+    if (hdr) {
+      hdr.style.setProperty('display', 'block', 'important');
+      hdr.style.setProperty('border-bottom', '2px solid #ffd700', 'important');
+    }
+  }, 500);
+})();

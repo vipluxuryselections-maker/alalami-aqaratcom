@@ -339,3 +339,98 @@
     if (stopBtn && stopBtn.id === 'au-stp') stopRichMusic();
   }, true);
 })();
+(function(){
+  if (window.__VIP_REAL_SONGS_PLAYER_V340__) return; window.__VIP_REAL_SONGS_PLAYER_V340__ = true;
+
+  const realTracks = [
+    { id: 's1', title: '🌿 موسيقى هادئة للاسترخاء (Relaxing Lounge)', url: 'https://soundhelix.com' },
+    { id: 's2', title: '💖 موسيقى رومانسية ناعمة (Romantic Strings)', url: 'https://soundhelix.com' },
+    { id: 's3', title: '🚀 موسيقى تحفيزية للإنجاز (Motivational Beat)', url: 'https://soundhelix.com' },
+    { id: 's4', title: '🎻 موسيقى كلاسيكية ملكية (Royal Symphony)', url: 'https://soundhelix.com' },
+    { id: 's5', title: '🌴 إيقاع شرقي عصري (Modern Chill Groove)', url: 'https://soundhelix.com' }
+  ];
+
+  const bgAudio = new Audio();
+  bgAudio.loop = true;
+  bgAudio.volume = 0.7;
+  let currentTitle = realTracks[0].title;
+
+  // شريط تحكم عائم مصغر في أسفل الشاشة للتشغيل والإيقاف في الخلفية
+  function ensureMiniBar() {
+    if (document.getElementById('vip-mini-player')) return;
+    const bar = document.createElement('div');
+    bar.id = 'vip-mini-player';
+    bar.dir = 'rtl';
+    bar.style.cssText = 'position:fixed;bottom:14px;left:14px;z-index:2147483640;background:linear-gradient(135deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:99px;padding:7px 14px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 25px rgba(0,0,0,.75);color:#fff;font-size:12px';
+    bar.innerHTML = '<span id="mp-lbl" style="color:#ffd700;font-weight:800;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🎵 موسيقى الخلفية VIP</span>'
+      + '<button id="mp-tog" type="button" style="background:#146c43;color:#fff;border:1px solid #4ade80;border-radius:99px;padding:4px 11px;font-weight:800;cursor:pointer">▶ تشغيل</button>'
+      + '<button id="mp-open" type="button" style="background:#d4af37;color:#000;border:none;border-radius:99px;padding:4px 10px;font-weight:800;cursor:pointer">🎶 القائمة</button>';
+    document.body.appendChild(bar);
+
+    bar.querySelector('#mp-tog').onclick = () => {
+      if (!bgAudio.src) { bgAudio.src = realTracks[0].url; currentTitle = realTracks[0].title; }
+      if (bgAudio.paused) {
+        bgAudio.play().then(() => { bar.querySelector('#mp-tog').textContent = '⏸ إيقاف'; bar.querySelector('#mp-lbl').textContent = '🔊 ' + currentTitle; }).catch(() => {});
+      } else {
+        bgAudio.pause();
+        bar.querySelector('#mp-tog').textContent = '▶ تشغيل';
+      }
+    };
+    bar.querySelector('#mp-open').onclick = openSongsModal;
+  }
+
+  function openSongsModal() {
+    if (document.getElementById('vip-songs-modal')) return;
+    const ov = document.createElement('div'); ov.id = 'vip-songs-modal'; ov.dir = 'rtl';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(5,10,20,.96);display:flex;align-items:center;justify-content:center;padding:14px';
+    ov.innerHTML = '<div style="background:linear-gradient(145deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:20px;padding:18px;width:100%;max-width:560px;max-height:92vh;overflow-y:auto;color:#fff;box-shadow:0 20px 50px rgba(0,0,0,.9)">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3 style="margin:0;color:#ffd700">🎶 مكتبة الموسيقى والأغاني الآلية (تشغيل وإيقاف في الخلفية)</h3><button id="sm-x" type="button" style="background:#dc2626;color:#fff;border:none;border-radius:8px;padding:4px 10px;cursor:pointer">✕</button></div>'
+      + '<div id="sm-st" style="background:#050811;border:1px solid #4ade80;border-radius:10px;padding:9px;margin-bottom:10px;font-size:12.5px;color:#4ade80">🎧 اختر مقطوعة موسيقية أو أدرج أغنية/تلاوة من جهازك لتعمل في الخلفية:</div>'
+      + '<div style="display:grid;gap:7px;margin-bottom:12px">'
+      + realTracks.map(t => '<div style="display:flex;gap:6px;align-items:center;background:#111c33;border:1px solid #38bdf8;border-radius:10px;padding:9px"><span style="flex:1;font-size:13px;font-weight:bold">' + t.title + '</span><button data-trk="' + t.id + '" type="button" style="background:#146c43;color:#fff;border:none;border-radius:8px;padding:6px 14px;font-weight:bold;cursor:pointer">▶ تشغيل</button><a href="' + t.url + '" download target="_blank" style="background:#d4af37;color:#000;border-radius:8px;padding:6px 10px;font-weight:bold;text-decoration:none;font-size:12px">⬇️ تنزيل</a></div>').join('')
+      + '</div>'
+      + '<div style="display:flex;flex-wrap:wrap;gap:8px">'
+      + '<button id="sm-file" type="button" style="flex:1;background:#14532d;color:#ffd700;border:1px solid #ffd700;border-radius:9px;padding:10px;font-weight:800;cursor:pointer">📂 إدراج أغنية أو قرآن من جهازي (MP3/WAV)</button>'
+      + '<button id="sm-pause" type="button" style="background:#dc2626;color:#fff;border:none;border-radius:9px;padding:10px 16px;font-weight:800;cursor:pointer">⏸ إيقاف مؤقت</button>'
+      + '</div></div>';
+    document.body.appendChild(ov);
+
+    const st = ov.querySelector('#sm-st');
+    ov.querySelector('#sm-x').onclick = () => ov.remove();
+    ov.querySelector('#sm-pause').onclick = () => {
+      bgAudio.pause();
+      st.innerHTML = '⏸ تم إيقاف التشغيل مؤقتاً (يمكنك الاستئناف في أي وقت).';
+      const tog = document.getElementById('mp-tog'); if (tog) tog.textContent = '▶ تشغيل';
+    };
+    ov.querySelectorAll('button[data-trk]').forEach(b => b.onclick = () => {
+      const tr = realTracks.find(x => x.id === b.dataset.trk); if (!tr) return;
+      bgAudio.src = tr.url; currentTitle = tr.title;
+      bgAudio.play().then(() => {
+        st.innerHTML = '🔊 <b>تعمل الآن في الخلفية:</b> ' + tr.title;
+        const tog = document.getElementById('mp-tog'); if (tog) tog.textContent = '⏸ إيقاف';
+        const lbl = document.getElementById('mp-lbl'); if (lbl) lbl.textContent = '🔊 ' + tr.title;
+      }).catch(() => { st.innerHTML = '⚠️ اضغط مرة أخرى للسماح بالصوت في المتصفح.'; });
+    });
+    ov.querySelector('#sm-file').onclick = () => {
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'audio/*';
+      inp.onchange = () => {
+        if (!inp.files || !inp.files[0]) return;
+        bgAudio.src = URL.createObjectURL(inp.files[0]); currentTitle = inp.files[0].name;
+        bgAudio.play();
+        st.innerHTML = '🔊 <b>تعمل الآن في الخلفية من جهازك:</b> ' + currentTitle;
+        const tog = document.getElementById('mp-tog'); if (tog) tog.textContent = '⏸ إيقاف';
+        const lbl = document.getElementById('mp-lbl'); if (lbl) lbl.textContent = '🔊 ' + currentTitle;
+      };
+      inp.click();
+    };
+  }
+
+  setTimeout(ensureMiniBar, 1000);
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (b && ((b.textContent || '').includes('استوديو القرآن') || (b.textContent || '').includes('موسيقى'))) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      openSongsModal();
+    }
+  }, true);
+})();

@@ -526,3 +526,16 @@
   setTimeout(organizeHub, 1300);
   setTimeout(organizeHub, 2600);
 })();
+(function(){
+  if (window.__VIP_GRID_POLISH_V240__) return; window.__VIP_GRID_POLISH_V240__ = true;
+  function polishGrid() {
+    const g = document.getElementById('uh-tools-grid'); if (!g) return;
+    g.querySelectorAll('details').forEach((d, idx) => {
+      if (idx > 0) d.open = false;
+      const box = d.querySelector('div');
+      if (box) box.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:7px;padding:10px 4px 6px';
+    });
+  }
+  setTimeout(polishGrid, 1500);
+  setTimeout(polishGrid, 3000);
+})();

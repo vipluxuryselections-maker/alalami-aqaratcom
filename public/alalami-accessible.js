@@ -674,3 +674,51 @@
 
   setInterval(enforce3Only, 500);
 })();
+(function(){
+  if (window.__VIP_LUXURY_UNIFY_3P_V280__) return; window.__VIP_LUXURY_UNIFY_3P_V280__ = true;
+
+  const luxCss = document.createElement('style');
+  luxCss.textContent = `
+    body, main, .flipbook-shell, .flipbook-page { background: #070d19 !important; color: #f8fafc !important; }
+    .flipbook-page > section, .flipbook-page > div, .card, details {
+      background: linear-gradient(145deg, #0b1324 0%, #09261b 100%) !important;
+      border: 1.5px solid rgba(255, 215, 0, 0.55) !important;
+      border-radius: 18px !important; color: #f8fafc !important;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55) !important;
+    }
+    h1, h2, h3, h4, label, legend { color: #ffd700 !important; }
+    p, span, li, td, th { color: #e2e8f0; }
+    input, select, textarea {
+      background: #111c33 !important; color: #ffffff !important;
+      border: 1.5px solid rgba(255, 215, 0, 0.5) !important; border-radius: 10px !important;
+    }
+    button {
+      background: linear-gradient(135deg, #111c33, #0b3b2c) !important;
+      color: #ffd700 !important; border: 1.5px solid #ffd700 !important;
+      border-radius: 10px !important; font-weight: 800 !important;
+    }
+    button:hover { background: #ffd700 !important; color: #000000 !important; }
+    #flipbook-page-indicator, #flipbook-page-range, [data-flipbook-page] { display: none !important; }
+  `;
+  document.head.appendChild(luxCss);
+
+  function cleanDuplicatesAndLegacyPager() {
+    // 1. إخفاء شريط الصفحات القديم (من 1 إلى 6) نهائياً أينما كان
+    document.querySelectorAll('div, nav, section').forEach(el => {
+      if (el.id === 'vip-3pages-nav') return;
+      const t = (el.textContent || '').trim();
+      if ((t.includes('من 6') || (t.includes('السابق') && t.includes('التالي') && t.includes('رقم الصفحة'))) && t.length < 180) {
+        el.style.setProperty('display', 'none', 'important');
+      }
+      // 2. إخفاء تكرار اللوقو واسم البورصة وأزرار الترجمة داخل منتصف الصفحة (تبقى في الرأس فقط)
+      if (!el.closest('header') && el.closest('main')) {
+        if ((t.startsWith('بورصة العالمي الدولية للأصول والعقارات') && t.includes('لغة الواجهة') && t.length < 320)) {
+          el.style.setProperty('display', 'none', 'important');
+        }
+      }
+    });
+  }
+
+  setTimeout(cleanDuplicatesAndLegacyPager, 900);
+  setInterval(cleanDuplicatesAndLegacyPager, 800);
+})();

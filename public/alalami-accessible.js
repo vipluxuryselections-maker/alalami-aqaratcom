@@ -996,3 +996,18 @@
     };
   }, true);
 })();
+(function(){
+  if (window.__ALALAMI_MODAL_CLOSE_V90__) return; window.__ALALAMI_MODAL_CLOSE_V90__ = true;
+  document.addEventListener('click', function(e){
+    if (e.target && (e.target.id === 'adm-x' || e.target.id === 'alalami-admin-suite-modal')) {
+      const m = document.getElementById('alalami-admin-suite-modal');
+      if (m) m.remove();
+    }
+  }, true);
+  setTimeout(() => {
+    document.querySelectorAll('div').forEach(d => {
+      const t = (d.textContent || '').trim();
+      if (t.includes('رقم الصفحة') && t.includes('السابق') && t.includes('التالي') && t.length < 100) d.style.display = 'none';
+    });
+  }, 900);
+})();

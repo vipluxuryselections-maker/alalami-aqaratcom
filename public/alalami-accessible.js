@@ -478,3 +478,51 @@
     }
   }, true);
 })();
+(function(){
+  if (window.__VIP_ORGANIZED_5GROUPS_V230__) return; window.__VIP_ORGANIZED_5GROUPS_V230__ = true;
+
+  function organizeHub() {
+    const g = document.getElementById('uh-tools-grid');
+    if (!g || g.dataset.organized === '1') return;
+    const btns = Array.from(g.querySelectorAll('button'));
+    if (btns.length < 15) return;
+    g.dataset.organized = '1';
+
+    const groups = [
+      { title: '🏠 1. العقار والتطوير والمشاريع (وافي • تقييم • ريتس • الخرائط)', keys: ['وافي','التقييم','ريتس','الخريطة','الفندقي','السكني','تقسيم','البناء','الهندسية','الأراضي البيضاء','البيانات'], items: [] },
+      { title: '💰 2. الاستثمار والتمويل والضرائب (التمويل • الجدوى • ضريبة 5%)', keys: ['جدوى','التمويل','الآجل','المحافظ','ضريبة','الملاءة','الدفعات','التحالفات','مقارنة'], items: [] },
+      { title: '📜 3. العقود وحفظ السعي والحقوق (365 يوماً • الصكوك • الختم الرقمي)', keys: ['العربون','حفظ حق','الختم','الإفشاء','الصكوك','إيجار','بطاقة الوسيط','السجل الذهبي','درع منع','سجل العملاء'], items: [] },
+      { title: '🔨 4. البورصات والمزادات والتسويق بالعمولة (ذهب • سكراب • أسهم • 12 متجراً)', keys: ['المزادات','الذهب','السكراب','الأسهم','التسويق','المشاهير','التوظيف','الأراضي الخام'], items: [] },
+      { title: '🎧 5. الاستوديو الصوتي والألعاب والوثيقة التقنية والأدوات الذكية', keys: ['الوثيقة','موسيقى','قرآن','الألعاب','بوستر','وسام','المعاينات','الإملاء','الصفة','الربط الرباعي','الموثوقية','التنبيهات','المطورين','الإيصالات','الأرشيف','صيانة','QR','التباين','حالة الخادم','المعاينة','قصص','الدفع','الدعم','رادار الفرص'], items: [] }
+    ];
+
+    btns.forEach(b => {
+      const t = b.textContent || '';
+      const target = groups.find(gr => gr.keys.some(k => t.includes(k))) || groups[4];
+      target.items.push(b);
+    });
+
+    g.style.display = 'flex';
+    g.style.flexDirection = 'column';
+    g.style.gap = '8px';
+    g.innerHTML = '';
+
+    groups.forEach((gr, idx) => {
+      if (!gr.items.length) return;
+      const det = document.createElement('details');
+      if (idx === 0) det.open = true;
+      det.style.cssText = 'background:#0b1324;border:1.5px solid #ffd700;border-radius:14px;padding:6px 10px';
+      const sum = document.createElement('summary');
+      sum.textContent = gr.title + ' (' + gr.items.length + ' أداة)';
+      const box = document.createElement('div');
+      box.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:7px;padding:10px 4px 6px';
+      gr.items.forEach(btn => box.appendChild(btn));
+      det.appendChild(sum);
+      det.appendChild(box);
+      g.appendChild(det);
+    });
+  }
+
+  setTimeout(organizeHub, 1300);
+  setTimeout(organizeHub, 2600);
+})();

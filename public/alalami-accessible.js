@@ -59,14 +59,14 @@
   };
   function speak(txt, lang) { try { if (!window.speechSynthesis) return; window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = lang; u.rate = 0.95; window.speechSynthesis.speak(u); } catch(_) {} }
   setTimeout(() => {
-    const anchor = document.querySelector('main .flipbook-shell, main section, main > div') || document.querySelector('main');
+    const anchor = document.querySelector('main');
     if (!anchor || document.getElementById('alalami-universal-hub')) return;
     let vOn = true, fScale = 100;
     const hrefs = ['#market-section','#listing-section','#office-section','#home-hub','#affiliate-section','#partners-section'];
     const cols = ['#38bdf8','#4ade80','#ffd700','#fbbf24','#c4b5fd','#f9a8d4'];
     const hub = document.createElement('section'); hub.id = 'alalami-universal-hub';
     hub.style.cssText = 'background:linear-gradient(145deg,#070d19,#0b3b2c 60%,#070d19);border:2.5px solid #ffd700;border-radius:22px;padding:18px;margin:14px auto;max-width:1120px;color:#fff;box-shadow:0 14px 36px rgba(0,0,0,.55)';
-    if (anchor.tagName === 'MAIN') { anchor.prepend(hub); } else { anchor.parentElement.insertBefore(hub, anchor); }
+    anchor.parentElement.insertBefore(hub, anchor);
     function draw() {
       const k = (document.documentElement.lang || localStorage.getItem('alalami_lang') || 'ar').slice(0,2).toLowerCase();
       const t = L[k] || L.ar; hub.dir = (k==='ar'||k==='ur')?'rtl':'ltr';

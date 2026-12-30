@@ -571,11 +571,11 @@
     if (!document.getElementById('vip-clean-bar')) {
       const host = 'https://www.' + 'soundhelix' + '.com/examples/mp3/SoundHelix-Song-';
       const tracks = [
-        { title: '🇸🇦 موسيقى عربية شرقية', url: 'https://soundhelix.com' },
-        { title: '🇹🇷 موسيقى تركية عاطفية', url: 'https://soundhelix.com' },
-        { title: '💖 موسيقى رومانسية حالمة', url: 'https://soundhelix.com' },
-        { title: '🚀 موسيقى تحفيزية للإنجاز', url: 'https://soundhelix.com' },
-        { title: '🌍 موسيقى أجنبية عالمية', url: 'https://soundhelix.com' }
+        { title: '🇸🇦 موسيقى عربية شرقية', url: host + '1.mp3' },
+        { title: '🇹🇷 موسيقى تركية عاطفية', url: host + '2.mp3' },
+        { title: '💖 موسيقى رومانسية حالمة', url: host + '3.mp3' },
+        { title: '🚀 موسيقى تحفيزية للإنجاز', url: host + '4.mp3' },
+        { title: '🌍 موسيقى أجنبية عالمية', url: host + '8.mp3' }
       ];
       const au = new Audio(); au.volume = 0.85; let cur = 0;
       const playOne = i => { au.pause(); cur = (i + tracks.length) % tracks.length; au.src = tracks[cur].url; au.play().then(() => { bar.querySelector('#vip-p-lbl').textContent = '🎶 ' + tracks[cur].title; bar.querySelector('#vip-p-tog').textContent = '⏸ إيقاف'; }).catch(() => {}); };
@@ -590,147 +590,97 @@
       bar.querySelector('#vip-p-up').onclick = () => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'audio/*'; inp.multiple = true; inp.onchange = () => { if (!inp.files.length) return; Array.from(inp.files).forEach(f => tracks.unshift({ title: '🎵 ' + f.name, url: URL.createObjectURL(f) })); playOne(0); }; inp.click(); };
     }
   }, 1200);
-})();
-
-
-;(function(){
-  if (window.__VIP_YT_FULL_CONTROLS_V720__) return; window.__VIP_YT_FULL_CONTROLS_V720__ = true;
-
-  const playlist = [
-    { id: 'y3xsLPc0EX4', name: '🌿 موسيقى الهدوء وتغيير المزاج 1' },
-    { id: 'lTRiuFIWV54', name: '☕ موسيقى استرخاء وتركيز 2' },
-    { id: '5qap5aO4i9A', name: '🎹 موسيقى هادئة وناعمة 3' },
-    { id: 'DWcJFNfaw9c', name: '🌊 موسيقى تأمل وسكينة 4' }
+})();;(function(){
+  if (window.__VIP_ALL65_PLUS_STUDIO_V900__) return; window.__VIP_ALL65_PLUS_STUDIO_V900__ = true;
+  const offlineSongs = [
+    { title: '🌿 سكينة العالمي VIP (بدون نت)', notes: [261.63, 293.66, 329.63, 392.00, 440.00], tempo: 1.2 },
+    { title: '💖 همس الأفق VIP (بدون نت)', notes: [329.63, 392.00, 493.88, 523.25], tempo: 1.0 },
+    { title: '🚀 قمة الإنجاز VIP (بدون نت)', notes: [261.63, 329.63, 392.00, 523.25, 659.25], tempo: 0.55 }
   ];
-  let idx = 0, playing = false, loopOne = true, rates = [1, 1.25, 1.5, 2, 0.75], rIdx = 0, ytPlayer = null;
+  let idx = 0, playing = false, loopOne = true, rates = [1, 1.25, 1.5, 2, 0.75], rIdx = 0, ctx = null, tmr = null, vid = null, ytBox = null;
 
-  function loadYT(cb) {
-    if (window.YT && window.YT.Player) { cb(); return; }
-    const s = document.createElement('script');
-    s.src = ['https://www.','youtube','.com/iframe_api'].join('');
-    document.head.appendChild(s);
-    const t = setInterval(() => { if (window.YT && window.YT.Player) { clearInterval(t); cb(); } }, 200);
+  function stopAll() {
+    if (tmr) { clearInterval(tmr); tmr = null; }
+    if (ctx) { try { ctx.close(); } catch(_) {} ctx = null; }
+    if (vid) { try { vid.pause(); vid.src = ''; } catch(_) {} }
+    if (ytBox) ytBox.innerHTML = '';
+    playing = false;
   }
 
-  setTimeout(() => {
-    document.querySelectorAll('#vip-clean-bar,#vip-mini-player,#vip-one-player,#vip-yt-bg-bar').forEach(e => e.remove());
-    const bar = document.createElement('div');
-    bar.id = 'vip-yt-bg-bar';
-    bar.dir = 'rtl';
-    bar.style.cssText = 'position:fixed;bottom:14px;left:14px;z-index:2147483645;background:linear-gradient(135deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:99px;padding:7px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;box-shadow:0 8px 25px rgba(0,0,0,.85);color:#fff;font-size:12px';
-    bar.innerHTML = '<span id="yt-lbl" style="color:#ffd700;font-weight:800;max-width:165px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + playlist[0].name + '</span>'
-      + '<button id="yt-prev" type="button" title="السابق" style="background:#162038;color:#ffd700;border:1px solid #ffd700;border-radius:50%;width:27px;height:27px;cursor:pointer">⏮</button>'
-      + '<button id="yt-play" type="button" style="background:#146c43;color:#fff;border:1px solid #4ade80;border-radius:99px;padding:4px 11px;font-weight:800;cursor:pointer">▶ تشغيل</button>'
-      + '<button id="yt-next" type="button" title="التالي" style="background:#162038;color:#ffd700;border:1px solid #ffd700;border-radius:50%;width:27px;height:27px;cursor:pointer">⏭</button>'
-      + '<button id="yt-spd" type="button" title="السرعة" style="background:#1e3a8a;color:#ffd700;border:1px solid #38bdf8;border-radius:99px;padding:4px 9px;font-weight:800;cursor:pointer">⚡ 1x</button>'
-      + '<button id="yt-rep" type="button" title="تكرار المقطع" style="background:#78350f;color:#ffd700;border:1px solid #ffd700;border-radius:99px;padding:4px 9px;font-weight:800;cursor:pointer">🔁 تكرار</button>';
+  function playItem(newIdx) {
+    if (typeof newIdx === 'number') idx = (newIdx + offlineSongs.length) % offlineSongs.length;
+    stopAll();
+    const it = offlineSongs[idx], lbl = document.getElementById('v9-lbl'), pBtn = document.getElementById('v9-play');
+    playing = true;
+    if (lbl) lbl.textContent = '🔊 ' + it.title;
+    if (pBtn) { pBtn.textContent = '⏸ إيقاف'; pBtn.style.background = '#dc2626'; }
 
-    const holder = document.createElement('div');
-    holder.id = 'vip-yt-api-slot';
-    holder.style.cssText = 'position:fixed;bottom:0;right:0;width:210px;height:120px;opacity:0.01;pointer-events:none;z-index:-1';
-    bar.appendChild(holder);
+    if (it.ytId && ytBox) {
+      const f = document.createElement('iframe'); f.width = '200'; f.height = '120'; f.allow = 'autoplay; encrypted-media';
+      f.src = ['https://www.','youtube','.com/embed/', it.ytId, '?autoplay=1&loop=', (loopOne ? '1&playlist=' + it.ytId : '0')].join('');
+      ytBox.appendChild(f);
+    } else if (it.url && vid) {
+      vid.src = it.url; vid.playbackRate = rates[rIdx]; vid.loop = loopOne;
+      vid.onended = () => { if (!loopOne) playItem(idx + 1); };
+      vid.play().catch(() => {});
+    } else {
+      const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+      ctx = new C(); let s = 0;
+      const step = () => {
+        if (!ctx) return;
+        const tp = it.tempo / rates[rIdx], now = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'triangle'; o.frequency.value = it.notes[s % it.notes.length];
+        g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(0.08, now + 0.08); g.gain.exponentialRampToValueAtTime(0.001, now + tp * 1.1);
+        o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + tp * 1.15); s++;
+      };
+      step(); tmr = setInterval(step, (it.tempo / rates[rIdx]) * 1000);
+    }
+  }
+  window.__VIP_PLAY_V9__ = playItem; window.__VIP_STOP_V9__ = stopAll; window.__VIP_SONGS_V9__ = offlineSongs;
+  window.__VIP_STATE_V9__ = () => ({ idx, playing, loopOne, rates, rIdx, setLoop: v => { loopOne = v; }, nextRate: () => { rIdx = (rIdx + 1) % rates.length; } });
+})();
+;(function(){
+  if (window.__VIP_BAR_V900__) return; window.__VIP_BAR_V900__ = true;
+  setTimeout(() => {
+    document.querySelectorAll('#vip-clean-bar,#vip-mini-player,#vip-one-player,#vip-yt-bg-bar,#vip-exclusive-bar').forEach(e => e.remove());
+    const bar = document.createElement('div'); bar.id = 'vip-exclusive-bar'; bar.dir = 'rtl';
+    bar.style.cssText = 'position:fixed;bottom:14px;left:14px;z-index:2147483645;background:linear-gradient(135deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:99px;padding:7px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;box-shadow:0 8px 25px rgba(0,0,0,.85);color:#fff;font-size:12px';
+    bar.innerHTML = '<span id="v9-lbl" style="color:#ffd700;font-weight:800;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🎧 استوديو VIP (بدون نت)</span>'
+      + '<button id="v9-prev" type="button" style="background:#162038;color:#ffd700;border:1px solid #ffd700;border-radius:50%;width:26px;height:26px;cursor:pointer">⏮</button>'
+      + '<button id="v9-play" type="button" style="background:#146c43;color:#fff;border:1px solid #4ade80;border-radius:99px;padding:4px 10px;font-weight:800;cursor:pointer">▶ تشغيل</button>'
+      + '<button id="v9-next" type="button" style="background:#162038;color:#ffd700;border:1px solid #ffd700;border-radius:50%;width:26px;height:26px;cursor:pointer">⏭</button>'
+      + '<button id="v9-spd" type="button" style="background:#1e3a8a;color:#ffd700;border:1px solid #38bdf8;border-radius:99px;padding:4px 8px;font-weight:800;cursor:pointer">⚡ 1x</button>'
+      + '<button id="v9-rep" type="button" style="background:#78350f;color:#ffd700;border:1px solid #ffd700;border-radius:99px;padding:4px 8px;font-weight:800;cursor:pointer">🔁 تكرار</button>'
+      + '<button id="v9-link" type="button" style="background:#0369a1;color:#ffd700;border:1px solid #38bdf8;border-radius:99px;padding:4px 9px;font-weight:800;cursor:pointer">📋 رابط فيديو ➔ صوت</button>'
+      + '<button id="v9-file" type="button" style="background:#d4af37;color:#000;border:none;border-radius:99px;padding:4px 9px;font-weight:800;cursor:pointer">📂 ملفاتي</button>'
+      + '<button id="v9-wa" type="button" style="background:#15803d;color:#fff;border:1px solid #4ade80;border-radius:99px;padding:4px 9px;font-weight:800;cursor:pointer">📲 واتس</button>';
     document.body.appendChild(bar);
 
-    const lbl = bar.querySelector('#yt-lbl'), pBtn = bar.querySelector('#yt-play'), spdBtn = bar.querySelector('#yt-spd'), repBtn = bar.querySelector('#yt-rep');
-
-    function startTrack(newIdx) {
-      idx = (newIdx + playlist.length) % playlist.length;
-      lbl.textContent = playlist[idx].name;
-      loadYT(() => {
-        if (!ytPlayer) {
-          ytPlayer = new YT.Player('vip-yt-api-slot', {
-            height: '120', width: '210', videoId: playlist[idx].id,
-            playerVars: { autoplay: 1, controls: 0, rel: 0 },
-            events: {
-              onReady: e => { e.target.setPlaybackRate(rates[rIdx]); e.target.playVideo(); playing = true; pBtn.textContent = '⏸ إيقاف'; pBtn.style.background = '#dc2626'; },
-              onStateChange: e => { if (e.data === 0) { if (loopOne) { ytPlayer.seekTo(0); ytPlayer.playVideo(); } else { startTrack(idx + 1); } } }
-            }
-          });
-        } else {
-          ytPlayer.loadVideoById(playlist[idx].id);
-          ytPlayer.setPlaybackRate(rates[rIdx]);
-          playing = true; pBtn.textContent = '⏸ إيقاف'; pBtn.style.background = '#dc2626';
-        }
-      });
-    }
-
-    pBtn.onclick = () => {
-      if (!ytPlayer) { startTrack(idx); return; }
-      if (!playing) { ytPlayer.playVideo(); playing = true; pBtn.textContent = '⏸ إيقاف'; pBtn.style.background = '#dc2626'; }
-      else { ytPlayer.pauseVideo(); playing = false; pBtn.textContent = '▶ تشغيل'; pBtn.style.background = '#146c43'; }
+    bar.querySelector('#v9-prev').onclick = () => window.__VIP_PLAY_V9__(window.__VIP_STATE_V9__().idx - 1);
+    bar.querySelector('#v9-next').onclick = () => window.__VIP_PLAY_V9__(window.__VIP_STATE_V9__().idx + 1);
+    bar.querySelector('#v9-play').onclick = () => {
+      const st = window.__VIP_STATE_V9__();
+      if (st.playing) { window.__VIP_STOP_V9__(); bar.querySelector('#v9-play').textContent = '▶ تشغيل'; bar.querySelector('#v9-play').style.background = '#146c43'; }
+      else window.__VIP_PLAY_V9__(st.idx);
     };
-    bar.querySelector('#yt-prev').onclick = () => startTrack(idx - 1);
-    bar.querySelector('#yt-next').onclick = () => startTrack(idx + 1);
-    spdBtn.onclick = () => {
-      rIdx = (rIdx + 1) % rates.length;
-      spdBtn.textContent = '⚡ ' + rates[rIdx] + 'x';
-      if (ytPlayer && ytPlayer.setPlaybackRate) ytPlayer.setPlaybackRate(rates[rIdx]);
+    bar.querySelector('#v9-spd').onclick = () => { const st = window.__VIP_STATE_V9__(); st.nextRate(); bar.querySelector('#v9-spd').textContent = '⚡ ' + st.rates[st.rIdx] + 'x'; if (st.playing) window.__VIP_PLAY_V9__(st.idx); };
+    bar.querySelector('#v9-rep').onclick = () => { const st = window.__VIP_STATE_V9__(); st.setLoop(!st.loopOne); bar.querySelector('#v9-rep').textContent = st.loopOne ? '🔁 تكرار' : '➡️ متتالي'; };
+    bar.querySelector('#v9-link').onclick = async () => {
+      let c = ''; try { c = await navigator.clipboard.readText(); } catch(_) {}
+      const u = prompt('📋 الصقي أي رابط فيديو أو صوت ليُقرأ صوتياً في الخلفية:', c || 'https://youtu.be'); if (!u) return;
+      const m = u.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([A-Za-z0-9_-]{11})/);
+      window.__VIP_SONGS_V9__.unshift(m ? { title: '🎬 صوت فيديو (' + m[1] + ')', ytId: m[1] } : { title: '🌐 بث صوتي مباشر', url: u.trim() });
+      window.__VIP_PLAY_V9__(0);
     };
-    repBtn.onclick = () => {
-      loopOne = !loopOne;
-      repBtn.textContent = loopOne ? '🔁 تكرار' : '➡️ متتالي';
-      repBtn.style.background = loopOne ? '#78350f' : '#162038';
+    bar.querySelector('#v9-file').onclick = () => {
+      const i = document.createElement('input'); i.type = 'file'; i.accept = 'audio/*'; i.multiple = true;
+      i.onchange = () => { if (!i.files.length) return; Array.from(i.files).forEach(f => window.__VIP_SONGS_V9__.unshift({ title: '📂 ' + f.name, url: URL.createObjectURL(f) })); window.__VIP_PLAY_V9__(0); };
+      i.click();
+    };
+    bar.querySelector('#v9-wa').onclick = () => {
+      const it = window.__VIP_SONGS_V9__[window.__VIP_STATE_V9__().idx];
+      const lk = it.ytId ? ('https://youtu.be' + it.ytId) : 'https://onrender.com';
+      window.open('https://wa.me' + encodeURIComponent('🎧 استمع إلى (' + it.title + ') عبر منصة العالمي VIP:\n' + lk), '_blank');
     };
   }, 1300);
-})();
-;(function(){
-  if (window.__VIP_VIDEO_TO_AUDIO_LINK_READER_V820__) return; window.__VIP_VIDEO_TO_AUDIO_LINK_READER_V820__ = true;
-
-  let mediaEl = document.createElement('video');
-  mediaEl.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;z-index:-1';
-  mediaEl.playsInline = true;
-  document.addEventListener('DOMContentLoaded', () => document.body.appendChild(mediaEl));
-
-  function parseAnyMediaLink(raw) {
-    const u = (raw || '').trim();
-    if (!u) return null;
-    const yt = u.match(/(?:v=|youtu.be/|shorts/|embed/|live/)([A-Za-z0-9_-]{11})/);
-    if (yt) return { kind: 'yt', id: yt[1], raw: u, label: '🎬 صوت فيديو YouTube (' + yt[1] + ')' };
-    return { kind: 'media', url: u, raw: u, label: '🔊 بث صوتي من رابط مباشر' };
-  }
-
-  function playLinkAsAudioOnly(rawUrl) {
-    const info = parseAnyMediaLink(rawUrl);
-    if (!info) return;
-    try { mediaEl.pause(); mediaEl.src = ''; } catch(_) {}
-    const slot = document.getElementById('vip-yt-api-slot') || document.querySelector('#vip-exclusive-bar div');
-    if (slot) slot.innerHTML = '';
-
-    const lbl = document.getElementById('vip-st-lbl') || document.getElementById('yt-lbl');
-    const st  = document.getElementById('vip-modal-status');
-
-    if (info.kind === 'yt') {
-      const ifr = document.createElement('iframe');
-      ifr.width = '200'; ifr.height = '120'; ifr.allow = 'autoplay; encrypted-media';
-      ifr.src = ['https://www.','youtube','.com/embed/', info.id, '?autoplay=1&loop=1&playlist=', info.id].join('');
-      if (slot) slot.appendChild(ifr);
-      else { ifr.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0.01;pointer-events:none'; document.body.appendChild(ifr); }
-    } else {
-      mediaEl.src = info.url;
-      mediaEl.loop = true;
-      mediaEl.play().catch(() => {});
-    }
-
-    if (lbl) lbl.textContent = info.label;
-    if (st) st.innerHTML = '🔊 <b>يُقرأ الآن كصوت في الخلفية (وضع الصوت فقط):</b> ' + info.label;
-  }
-
-  // زر سريع في الشريط العائم بأسفل الشاشة للصق أي رابط فيديو وتشغيله صوتياً فوراً
-  setTimeout(() => {
-    const bar = document.getElementById('vip-exclusive-bar') || document.getElementById('vip-yt-bg-bar');
-    if (bar && !document.getElementById('vip-paste-audio-btn')) {
-      const pb = document.createElement('button');
-      pb.id = 'vip-paste-audio-btn';
-      pb.type = 'button';
-      pb.textContent = '📋 رابط فيديو ➔ صوت';
-      pb.style.cssText = 'background:#0369a1;color:#ffd700;border:1px solid #38bdf8;border-radius:99px;padding:4px 10px;font-weight:800;cursor:pointer';
-      pb.onclick = async () => {
-        let clip = '';
-        try { clip = await navigator.clipboard.readText(); } catch(_) {}
-        const link = prompt('📋 الصقي أي رابط فيديو أو صوت هنا ليُقرأ صوتياً في الخلفية:', clip || 'https://youtu.be');
-        if (link) playLinkAsAudioOnly(link);
-      };
-      bar.appendChild(pb);
-    }
-  }, 1600);
 })();

@@ -821,3 +821,22 @@
     };
   }, 1800);
 })();
+(function(){
+  if (window.__ALALAMI_DIRECT_OWNER_PANEL_V84__) return; window.__ALALAMI_DIRECT_OWNER_PANEL_V84__ = true;
+  setTimeout(() => {
+    const btn = document.getElementById('uh-admin-vault-btn');
+    if (!btn) return;
+    btn.onclick = () => {
+      const ownerBox = document.getElementById('owner-panel') || document.getElementById('staff-panel') || Array.from(document.querySelectorAll('section, details, div')).find(el => !el.closest('#alalami-universal-hub') && (el.textContent || '').includes('SUPER_ADMIN_TOKEN') && (el.textContent || '').length < 4000);
+      if (ownerBox) {
+        ownerBox.style.display = 'block';
+        if (ownerBox.tagName === 'DETAILS') ownerBox.open = true;
+        ownerBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        btn.textContent = '✅ تم فتح لوحة المالك والموظفين بالأسفل';
+      } else {
+        const tok = prompt('🔐 بوابة المالك والموظفين المباشرة:\nأدخل رمز المالك السري (SUPER_ADMIN_TOKEN) لتفعيل الصلاحيات:');
+        if (tok) { localStorage.setItem('alalami_super_admin_token', tok.trim()); alert('✅ تم حفظ رمز المالك! انتقل لأسفل الصفحة لاستعراض لوحة الإدارة والموظفين.'); }
+      }
+    };
+  }, 2000);
+})();

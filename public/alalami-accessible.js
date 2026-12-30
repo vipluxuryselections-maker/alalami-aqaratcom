@@ -591,3 +591,34 @@
     }
   }, 1200);
 })();
+;(function(){
+  if (window.__VIP_YT_AMBIENT_PLAYER_V700__) return; window.__VIP_YT_AMBIENT_PLAYER_V700__ = true;
+  setTimeout(() => {
+    document.querySelectorAll('#vip-clean-bar,#vip-mini-player,#vip-one-player').forEach(e => e.remove());
+    let playing = false;
+    const bar = document.createElement('div');
+    bar.id = 'vip-yt-bg-bar';
+    bar.dir = 'rtl';
+    bar.style.cssText = 'position:fixed;bottom:14px;left:14px;z-index:2147483645;background:linear-gradient(135deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:99px;padding:7px 14px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 25px rgba(0,0,0,.85);color:#fff;font-size:12px';
+    bar.innerHTML = '<span style="color:#ffd700;font-weight:800">🎶 موسيقى الهدوء وتغيير المزاج VIP</span>'
+      + '<button id="yt-bg-btn" type="button" style="background:#146c43;color:#fff;border:1px solid #4ade80;border-radius:99px;padding:4px 12px;font-weight:800;cursor:pointer">▶ تشغيل بالخلفية</button>'
+      + '<div id="yt-bg-frame" style="width:1px;height:1px;overflow:hidden;opacity:0.01;pointer-events:none"></div>';
+    document.body.appendChild(bar);
+
+    const btn = bar.querySelector('#yt-bg-btn');
+    const box = bar.querySelector('#yt-bg-frame');
+    btn.onclick = () => {
+      if (!playing) {
+        box.innerHTML = '<iframe width="200" height="200" src="https://youtube.com" allow="autoplay; encrypted-media"></iframe>';
+        playing = true;
+        btn.textContent = '⏸ إيقاف الموسيقى';
+        btn.style.background = '#dc2626';
+      } else {
+        box.innerHTML = '';
+        playing = false;
+        btn.textContent = '▶ تشغيل بالخلفية';
+        btn.style.background = '#146c43';
+      }
+    };
+  }, 1300);
+})();

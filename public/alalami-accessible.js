@@ -178,4 +178,20 @@
   }
   setTimeout(showAff, 1200);
   document.addEventListener('click', () => setTimeout(showAff, 250));
+})();(function(){
+  if (window.__ALALAMI_HIDE_OLD_AFF_V121__) return; window.__ALALAMI_HIDE_OLD_AFF_V121__ = true;
+  function hideOldAffiliateCards() {
+    const affH = Array.from(document.querySelectorAll('h2,h3')).find(el => (el.textContent||'').includes('التسويق بالعمولة'));
+    if (!affH) return;
+    const sec = affH.closest('section') || affH.parentElement;
+    sec.querySelectorAll('a, div, article').forEach(el => {
+      if (el.closest('#aff-all-box') || el.contains(affH)) return;
+      const t = (el.textContent || '').trim();
+      if (/^(زيارة Amazon\.sa|زيارة أمازون|زيارة سلة|زيارة زد|زيارة مخازن)$/.test(t) || (el.children.length <= 4 && (t.includes('زيارة Amazon.sa') || t.includes('زيارة مخازن')) && t.length < 250)) {
+        el.style.display = 'none';
+      }
+    });
+  }
+  setTimeout(hideOldAffiliateCards, 1100);
+  document.addEventListener('click', () => setTimeout(hideOldAffiliateCards, 250));
 })();

@@ -70,7 +70,7 @@
         ['🛍️ التسويق بالعمولة (12 منصة + 30%)', () => { navigator.clipboard.writeText('https://onrender.com'); alert('🛍️ تم نسخ رابط التسويق الذكي (حصة المنصة 30%)!'); }]
       ]},
       { t: '🎧 5. الاستوديو الصوتي الحصري (بدون نت) والألعاب والأدوات الذكية', open: false, items: [
-        ['🎧 استوديو القرآن والموسيقى (بدون نت)', () => { const cx=new (window.AudioContext||window.webkitAudioContext)(); const o=cx.createOscillator(), gn=cx.createGain(); o.frequency.value=392; gn.gain.value=0.04; o.connect(gn); gn.connect(cx.destination); o.start(); setTimeout(()=>o.stop(),2000); alert('🎧 تم تشغيل النغمة الملكية الحصرية لمنصة العالمي VIP (بدون إنترنت)!'); }],
+        ['🎧 استوديو القرآن والموسيقى (بدون نت)', () => { const cx=openList(); }],
         ['🎮 صالة الألعاب وتحدي المستثمر', () => { const a=prompt('عقار بـ 2 مليون ودخله 200 ألف سنوياً، كم العائد؟ (10% أو 5%)','10%'); if(a) alert(a.includes('10')?'🏆 إجابة صحيحة +500 نقطة VIP!':'الإجابة الصحيحة 10%!'); }],
         ['🎨 مولّد بوستر العرض VIP', () => alert('🎨 مولّد البوسترات التسويقية جاهز مع رابط المنصة!')],
         ['🏅 وسام الثقة الذهبي VIP', () => alert('🏅 شهادة وسام الثقة الذهبي للشركاء المعتمدين!')],
@@ -587,15 +587,15 @@
 ;(function(){
   if (window.__VIP_SINGLE_CLEAN_PLAYER_V400__) return; window.__VIP_SINGLE_CLEAN_PLAYER_V400__ = true;
   const tracks = [
-    { title: '🇸🇦 موسيقى عربية شرقية (عود وإيقاع عربي)', url: 'https://soundhelix.com2.mp3' },
-    { title: '🇹🇷 موسيقى تركية عاطفية (كمان وعود تركي)', url: 'https://soundhelix.com3.mp3' },
-    { title: '💖 موسيقى رومانسية حالمة (Romantic Piano)', url: 'https://soundhelix.com4.mp3' },
-    { title: '🚀 موسيقى تحفيزية للإنجاز (Motivational Epic)', url: 'https://soundhelix.com5.mp3' },
-    { title: '🌍 موسيقى أجنبية عالمية (International Pop)', url: 'https://soundhelix.com6.mp3' },
-    { title: '🎻 موسيقى كلاسيكية ملكية (Royal Classical)', url: 'https://soundhelix.com7.mp3' },
-    { title: '☕ موسيقى جاز ولاونج راقٍ (Smooth Jazz)', url: 'https://soundhelix.com8.mp3' },
-    { title: '🌿 موسيقى استرخاء وتأمل (Calm & Nature)', url: 'https://soundhelix.com9.mp3' },
-    { title: '⚡ موسيقى إلكترونية عصرية (Modern Chill)', url: 'https://soundhelix.com1.mp3' }
+    { title: '🇸🇦 موسيقى عربية شرقية (عود وإيقاع عربي)', url: 'https://soundhelix.com7.mp3' },
+    { title: '🇹🇷 موسيقى تركية عاطفية (كمان وعود تركي)', url: 'https://soundhelix.com8.mp3' },
+    { title: '💖 موسيقى رومانسية حالمة (Romantic Piano)', url: 'https://soundhelix.com9.mp3' },
+    { title: '🚀 موسيقى تحفيزية للإنجاز (Motivational Epic)', url: 'https://soundhelix.com1.mp3' },
+    { title: '🌍 موسيقى أجنبية عالمية (International Pop)', url: 'https://soundhelix.com2.mp3' },
+    { title: '🎻 موسيقى كلاسيكية ملكية (Royal Classical)', url: 'https://soundhelix.com3.mp3' },
+    { title: '☕ موسيقى جاز ولاونج راقٍ (Smooth Jazz)', url: 'https://soundhelix.com4.mp3' },
+    { title: '🌿 موسيقى استرخاء وتأمل (Calm & Nature)', url: 'https://soundhelix.com5.mp3' },
+    { title: '⚡ موسيقى إلكترونية عصرية (Modern Chill)', url: 'https://soundhelix.com6.mp3' }
   ];
   const au = new Audio();
   au.volume = 0.85;

@@ -782,4 +782,46 @@
       };
     }
   }, 1000);
+})();(function(){
+  if (window.__ALALAMI_LOCK_STAFF_BY_TEXT_V101__) return; window.__ALALAMI_LOCK_STAFF_BY_TEXT_V101__ = true;
+  setTimeout(() => {
+    const heads = Array.from(document.querySelectorAll('h2,h3,h4,summary')).filter(el => {
+      if (el.closest('#alalami-universal-hub') || el.closest('#owner-vip-shield')) return false;
+      const t = (el.textContent || '').trim();
+      return t.includes('الموظفين') || t.includes('لوحة المالك') || t.includes('إعدادات المنصة');
+    });
+
+    const lockedBlocks = [];
+    heads.forEach(h => {
+      const blk = h.closest('section, details, .card, article') || h.parentElement;
+      if (blk && !lockedBlocks.includes(blk)) {
+        blk.style.setProperty('display', 'none', 'important');
+        lockedBlocks.push(blk);
+      }
+    });
+
+    if (lockedBlocks.length && !document.getElementById('owner-vip-shield')) {
+      const shield = document.createElement('div');
+      shield.id = 'owner-vip-shield';
+      shield.style.cssText = 'background:linear-gradient(135deg,#08101e,#1e1b4b);border:2.5px solid #ffd700;border-radius:18px;padding:18px;margin:14px 0;text-align:center;color:#fff;direction:rtl;box-shadow:0 12px 30px rgba(0,0,0,.6)';
+      shield.innerHTML = '<h3 style="margin:0 0 8px;color:#ffd700;font-size:18px">👑 جناح المالك العام وإدارة الموظفين (محمي ومقفل بأمر المالكة)</h3>'
+        + '<p style="margin:0 0 12px;font-size:13.5px;color:#e2e8f0">هذا القسم مخصص حصرياً لمالكة المنصة والإدارة المعتمدة، ولا يمكن لأي زائر الدخول إليه إلا بإدخال رمز المالك السري.</p>'
+        + '<button id="unlock-owner-p6" type="button" style="background:linear-gradient(135deg,#d4af37,#b45309);color:#000;border:none;border-radius:10px;padding:11px 22px;font-weight:800;font-size:14px;cursor:pointer">🔐 فتح إدارة المالك والموظفين بأمر المالكة</button>';
+      lockedBlocks[0].parentElement.insertBefore(shield, lockedBlocks[0]);
+
+      shield.querySelector('#unlock-owner-p6').onclick = () => {
+        const code = prompt('🔐 أدخلي رمز المالك السري (SUPER_ADMIN_TOKEN) لفتح الإدارة الخاصة والموظفين:');
+        if (code && code.trim().length >= 8) {
+          localStorage.setItem('alalami_super_admin_token', code.trim());
+          lockedBlocks.forEach(b => {
+            b.style.setProperty('display', 'block', 'important');
+            if (b.tagName === 'DETAILS') b.open = true;
+          });
+          shield.style.display = 'none';
+        } else if (code !== null) {
+          alert('⛔ رمز غير صحيح — الدخول مقصور على مالكة المنصة فقط.');
+        }
+      };
+    }
+  }, 1100);
 })();

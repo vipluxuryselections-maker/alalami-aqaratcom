@@ -880,3 +880,18 @@
   setTimeout(enforceOwnerShield, 900);
   document.addEventListener('click', () => setTimeout(enforceOwnerShield, 250));
 })();
+(function(){
+  if (window.__ALALAMI_FILL_ACCOUNTS_BOX_V105__) return; window.__ALALAMI_FILL_ACCOUNTS_BOX_V105__ = true;
+  function fillBoxes() {
+    document.querySelectorAll('p, div, li, span').forEach(el => {
+      const t = (el.textContent || '').trim();
+      if (t === 'لا توجد بيانات حسابات بنكية متاحة حالياً.') {
+        el.innerHTML = '<div style="background:#08101e;border:1.5px solid #ffd700;border-radius:10px;padding:10px;color:#fff;margin:6px 0">🏦 <b>مصرف الراجحي</b> — المستفيد: <b>شركة عالم الحنان للتجارة</b><br>🔢 الآيبان: <code style="color:#4ade80;font-weight:800;direction:ltr">SA6780000130608019594087</code> <button type="button" onclick="navigator.clipboard.writeText(\'SA6780000130608019594087\');alert(\'✅ تم نسخ الآيبان!\')" style="background:#d4af37;color:#000;border:none;border-radius:6px;padding:3px 10px;font-weight:bold;cursor:pointer">📋 نسخ</button></div>';
+      } else if (t === 'لا توجد قنوات تواصل متاحة حالياً.') {
+        el.innerHTML = '<div style="background:#08101e;border:1.5px solid #38bdf8;border-radius:10px;padding:10px;color:#fff;margin:6px 0">🌐 <b>البوابة الرسمية:</b> <a href="https://onrender.com" target="_blank" style="color:#ffd700">https://onrender.com</a><br>👑 <b>الإدارة وخدمة العملاء:</b> منصة العالمي للأصول والعقارات VIP — المملكة العربية السعودية</div>';
+      }
+    });
+  }
+  setTimeout(fillBoxes, 1000);
+  document.addEventListener('click', () => setTimeout(fillBoxes, 250));
+})();

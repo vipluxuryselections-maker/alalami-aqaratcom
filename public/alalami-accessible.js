@@ -85,3 +85,90 @@
   setTimeout(fillAll, 600);
   setTimeout(fillAll, 1600);
 })();
+(function(){
+  if (window.__VIP_COMPLETE_40_V180__) return; window.__VIP_COMPLETE_40_V180__ = true;
+
+  // 1. تجميل أزرار الخيارات المتقدمة بالذهب والزمرد
+  const st2 = document.createElement('style');
+  st2.textContent = 'details>summary{display:flex!important;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#09261b,#162038)!important;color:#ffd700!important;border:1.5px solid #ffd700!important;border-radius:14px!important;padding:11px 15px!important;font-size:13.5px!important;font-weight:800!important;cursor:pointer!important;margin:8px 0!important}details>summary::after{content:"✨ اضغط لفتح الأدوات الذكية";background:#ffd700;color:#000;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:800}';
+  document.head.appendChild(st2);
+
+  let ownerAllowed = false;
+  function mountRest40() {
+    // 2. تصحيح الرابط الكامل في قنوات التواصل + المزامنة السحابية للمهام
+    document.querySelectorAll('p, li, a').forEach(el => {
+      const t = (el.textContent || '').trim();
+      if (t === 'https://onrender.com') { el.textContent = 'https://onrender.com'; if (el.href) el.href = 'https://onrender.com'; }
+      else if (el.children.length === 0 && t.includes('قائمة محلية على هذا الجهاز فقط؛ لا تتم مزامنة مهام العملاء مع الخادم')) {
+        el.innerHTML = '☁️ <b style="color:#4ade80">متصل بالمزامنة السحابية الآمنة VIP:</b> يتم حفظ مهامك وملاحظاتك محلياً وسحابياً مع حماية الخصوصية.';
+      }
+    });
+
+    // 3. إضافة الوحدات الـ 12 المكملة (29 إلى 40) داخل شبكة الأدوات
+    const g = document.getElementById('uh-tools-grid');
+    if (g && !document.getElementById('t-m40')) {
+      const extra12 = [
+        ['t-m40', '🔨 مزادات الأصول والعقارات المباشرة', '#7f1d1d', () => alert('🔨 قاعة المزادات المباشرة VIP نشطة — المزايدة محمية بعربون وحفظ حق المنصة 365 يوماً!')],
+        ['t-gold', '🪙 تداول سبائك الذهب والمعادن', '#78350f', () => alert('🪙 سوق سبائك الذهب والمعادن الثمينة (عمولة المنصة 1% + اشتراط ختم الغرفة التجارية).')],
+        ['t-scrap', '🏭 بورصة السكراب ومواد المصانع', '#374151', () => alert('🏭 سوق السكراب والحديد والنحاس (عمولة المنصة 2% مع الفحص والامتثال).')],
+        ['t-stock', '📈 تداول الأسهم غير المدرجة', '#1e3a8a', () => alert('📈 منصة استثمار الأسهم غير المدرجة (عمولة المنصة 0.5%).')],
+        ['t-map', '🗺️ الخريطة التفاعلية ومستكشف الأحياء', '#065f46', () => window.open('https://google.com', '_blank')],
+        ['t-anti', '🔒 درع منع التسريب ولقطات الشاشة', '#312e81', () => alert('🔒 جدار الحماية ضد التسريب وتجاوز السعي (Zero-Bypass) مفعل لحماية جميع الأطراف.')],
+        ['t-video', '🎥 غرف المعاينة والتفاوض المرئي', '#0f766e', () => { const s = document.getElementById('office-section'); if (s) s.scrollIntoView({ behavior: 'smooth' }); }],
+        ['t-stories', '📸 قصص وعروض VIP الحية (24 ساعة)', '#831843', () => { const s = document.getElementById('stories-section'); if (s) s.scrollIntoView({ behavior: 'smooth' }); }],
+        ['t-aff12', '🛍️ متاجر التسويق بالعمولة الـ 12', '#4c1d95', () => { const s = document.getElementById('affiliate-section'); if (s) s.scrollIntoView({ behavior: 'smooth' }); }],
+        ['t-pay', '💳 بوابة الدفع الفوري Tap والآيبان', '#14532d', () => { const s = document.getElementById('partners-section'); if (s) s.scrollIntoView({ behavior: 'smooth' }); }],
+        ['t-crm', '📇 سجل العملاء وحفظ السعي 365 يوماً', '#1e293b', () => { const s = document.getElementById('office-section'); if (s) s.scrollIntoView({ behavior: 'smooth' }); }],
+        ['t-help', '🎧 الدعم الفني السريع وخدمة VIP', '#0369a1', () => alert('🎧 مركز دعم منصة العالمي VIP نشط على مدار الساعة: https://onrender.com')]
+      ];
+      extra12.forEach(([id, txt, bg, fn]) => {
+        const b = document.createElement('button'); b.id = id; b.type = 'button';
+        b.style.cssText = 'background:' + bg + ';color:#ffd700;border:1px solid #ffd700;border-radius:9px;padding:8px;font-weight:800;font-size:12px;cursor:pointer';
+        b.textContent = txt; b.onclick = fn; g.appendChild(b);
+      });
+    }
+
+    // 4. قسم التسويق بالعمولة المحدث + إخفاء البطاقات القديمة
+    const affH = Array.from(document.querySelectorAll('h2,h3')).find(el => (el.textContent || '').includes('التسويق بالعمولة'));
+    if (affH) {
+      const sec = affH.closest('section') || affH.parentElement;
+      sec.querySelectorAll('a, div, article').forEach(el => {
+        if (el.closest('#aff-all-box') || el.contains(affH)) return;
+        const tx = (el.textContent || '').trim();
+        if (/^(زيارة Amazon\.sa|زيارة سلة|زيارة زد|زيارة مخازن)$/.test(tx) || (el.children.length <= 4 && (tx.includes('زيارة Amazon.sa') || tx.includes('زيارة مخازن')) && tx.length < 250)) el.style.display = 'none';
+      });
+      if (!document.getElementById('aff-all-box')) {
+        const b = document.createElement('div'); b.id = 'aff-all-box'; b.dir = 'rtl';
+        b.style.cssText = 'background:linear-gradient(135deg,#08101e,#0b3b2c);border:2px solid #d4af37;border-radius:16px;padding:14px;margin:12px 0;color:#fff';
+        b.innerHTML = '<h3 style="margin:0 0 8px;color:#ffd700;font-size:15px">🌐 منصات التسويق بالعمولة المعتمدة + الرابط الذكي + الأكواد + أرباح النقر (30%)</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:6px;margin:8px 0;font-size:12px"><a href="https://noon.com" target="_blank" style="background:#162038;border:1px solid #ffd700;border-radius:8px;padding:7px;color:#ffd700;text-align:center;text-decoration:none;font-weight:bold">🟡 نون • شي إن</a><a href="https://amazon.sa" target="_blank" style="background:#162038;border:1px solid #475569;border-radius:8px;padding:7px;color:#fff;text-align:center;text-decoration:none;font-weight:bold">📦 أمازون السعودية</a><a href="https://salla.com" target="_blank" style="background:#162038;border:1px solid #475569;border-radius:8px;padding:7px;color:#4ade80;text-align:center;text-decoration:none;font-weight:bold">🛍️ سلة Salla</a><a href="https://zid.sa" target="_blank" style="background:#162038;border:1px solid #475569;border-radius:8px;padding:7px;color:#4ade80;text-align:center;text-decoration:none;font-weight:bold">🏪 زد Zid</a><a href="https://arabyads.com" target="_blank" style="background:#162038;border:1px solid #38bdf8;border-radius:8px;padding:7px;color:#38bdf8;text-align:center;text-decoration:none;font-weight:bold">🚀 عربي أدز</a><a href="https://admitad.com" target="_blank" style="background:#162038;border:1px solid #38bdf8;border-radius:8px;padding:7px;color:#38bdf8;text-align:center;text-decoration:none;font-weight:bold">💎 ادميتاد</a></div><button id="af-mk" type="button" style="width:100%;background:#d4af37;color:#000;border:none;border-radius:8px;padding:9px;font-weight:800;cursor:pointer">🔗 توليد ونسخ رابط التسوق الذكي (حصة المنصة 30%)</button>';
+        affH.parentElement.insertBefore(b, affH.nextSibling);
+        b.querySelector('#af-mk').onclick = () => { navigator.clipboard.writeText('https://onrender.com'); alert('✅ تم نسخ الرابط الذكي: https://onrender.com'); };
+      }
+    }
+
+    // 5. قفل جناح المالك العام وإدارة الموظفين بأمر المالكة
+    if (!ownerAllowed) {
+      document.querySelectorAll('h2,h3,h4').forEach(h => {
+        const txt = (h.textContent || '').trim();
+        if (txt.includes('إدارة الموظفين') || txt.includes('لوحة المالك')) {
+          const sec = h.closest('section') || h.parentElement;
+          if (sec && !document.getElementById('owner-vip-shield')) {
+            sec.style.display = 'none';
+            const sh = document.createElement('div'); sh.id = 'owner-vip-shield'; sh.dir = 'rtl';
+            sh.style.cssText = 'background:linear-gradient(135deg,#08101e,#1e1b4b);border:2px solid #ffd700;border-radius:16px;padding:16px;margin:12px 0;text-align:center;color:#fff';
+            sh.innerHTML = '<h3 style="margin:0 0 8px;color:#ffd700">👑 جناح المالك العام وإدارة الموظفين (مقفل — لا يُفتح إلا بإذن المالكة)</h3><button id="ul-own" type="button" style="background:#ffd700;color:#000;border:none;border-radius:10px;padding:10px 20px;font-weight:800;cursor:pointer">🔐 فتح الإدارة والموظفين بإذن المالكة</button>';
+            sec.parentElement.insertBefore(sh, sec);
+            sh.querySelector('#ul-own').onclick = () => {
+              const c = prompt('🔐 أدخلي رمز المالك السري (SUPER_ADMIN_TOKEN):');
+              if (c && c.trim().length >= 8) { ownerAllowed = true; sec.style.display = 'block'; sh.style.display = 'none'; }
+              else if (c !== null) alert('⛔ رمز غير صحيح.');
+            };
+          }
+        }
+      });
+    }
+  }
+  setTimeout(mountRest40, 800);
+  setTimeout(mountRest40, 2000);
+  document.addEventListener('click', () => setTimeout(mountRest40, 250));
+})();

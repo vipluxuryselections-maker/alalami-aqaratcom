@@ -1183,3 +1183,32 @@
     }
   }, true);
 })();
+(function(){
+  if (window.__ALALAMI_DIRECT_PAGE_SHOW_V96__) return; window.__ALALAMI_DIRECT_PAGE_SHOW_V96__ = true;
+  const pageNumMap = { '#home-hub': 1, '#market-section': 2, '#listing-section': 3, '#office-section': 4, '#affiliate-section': 5, '#stories-section': 5, '#partners-section': 6 };
+  function showExactPage(href) {
+    const num = pageNumMap[href];
+    if (!num) return;
+    document.body.classList.remove('flipbook-mode');
+    const pages = document.querySelectorAll('.flipbook-page');
+    pages.forEach((p, i) => {
+      const ok = (i + 1 === num);
+      p.hidden = !ok; p.inert = !ok;
+      p.style.setProperty('display', ok ? 'block' : 'none', 'important');
+      p.style.setProperty('opacity', '1', 'important');
+      p.style.setProperty('transform', 'none', 'important');
+    });
+    const sec = document.querySelector(href) || pages[num - 1];
+    if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  document.addEventListener('click', function(e) {
+    const navA = e.target.closest('.home-nav a[href^="#"]');
+    if (navA) { e.preventDefault(); e.stopImmediatePropagation(); showExactPage(navA.getAttribute('href')); return; }
+    const hubBtn = e.target.closest('#alalami-universal-hub button[data-i]');
+    if (hubBtn) {
+      e.stopImmediatePropagation();
+      const hrefs = ['#market-section','#listing-section','#office-section','#home-hub','#affiliate-section','#partners-section'];
+      showExactPage(hrefs[Number(hubBtn.dataset.i)]);
+    }
+  }, true);
+})();

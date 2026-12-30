@@ -153,3 +153,15 @@
   setTimeout(refreshSafeUI, 1000);
   document.addEventListener('click', () => setTimeout(refreshSafeUI, 250));
 })();
+
+;(function(){
+  if (window.__ALALAMI_CROWN_AND_7LANG_V130__) return; window.__ALALAMI_CROWN_AND_7LANG_V130__ = true;
+  setTimeout(() => {
+    document.querySelectorAll('header div, div, span').forEach(el => {
+      if (el.children.length === 0 && (el.textContent || '').trim() === '🏠') {
+        el.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:radial-gradient(circle,#1e6b4b,#09261b);border:2px solid #ffd700;box-shadow:0 4px 12px rgba(212,175,55,.4)';
+        el.innerHTML = '<svg width="24" height="24" viewBox="0 0 64 64" fill="none"><path d="M10 46L6 20L21 31L32 14L43 31L58 20L54 46H10Z" fill="#FFD700"/><rect x="10" y="48" width="44" height="5" rx="2.5" fill="#FFD700"/></svg>';
+      }
+    });
+  }, 700);
+})();

@@ -583,7 +583,7 @@
       const bar = document.createElement('div'); bar.id = 'vip-clean-bar'; bar.dir = 'rtl';
       bar.style.cssText = 'position:fixed;bottom:14px;left:14px;z-index:2147483645;background:linear-gradient(135deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:99px;padding:7px 14px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 25px rgba(0,0,0,.8);color:#fff;font-size:12px';
       bar.innerHTML = '<span id="vip-p-lbl" style="color:#ffd700;font-weight:800;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🎶 موسيقى VIP</span><button id="vip-p-prev" type="button" style="background:#162038;color:#ffd700;border:1px solid #ffd700;border-radius:50%;width:28px;height:28px;cursor:pointer">⏮</button><button id="vip-p-tog" type="button" style="background:#146c43;color:#fff;border:1px solid #4ade80;border-radius:99px;padding:4px 12px;font-weight:800;cursor:pointer">▶ تشغيل</button><button id="vip-p-next" type="button" style="background:#162038;color:#ffd700;border:1px solid #ffd700;border-radius:50%;width:28px;height:28px;cursor:pointer">⏭</button><button id="vip-p-up" type="button" style="background:#d4af37;color:#000;border:none;border-radius:99px;padding:4px 10px;font-weight:800;cursor:pointer">📂 أغانيك</button>';
-      document.body.appendChild(bar);
+      ytBox.style.cssText='position:fixed;width:200px;height:120px;opacity:0.01;pointer-events:none;z-index:-1';vid.style.cssText='position:fixed;width:1px;height:1px;opacity:0;pointer-events:none';bar.appendChild(ytBox);bar.appendChild(vid);document.body.appendChild(bar);
       bar.querySelector('#vip-p-prev').onclick = () => playOne(cur - 1);
       bar.querySelector('#vip-p-next').onclick = () => playOne(cur + 1);
       bar.querySelector('#vip-p-tog').onclick = () => { if (!au.src) { playOne(0); return; } if (au.paused) { au.play(); bar.querySelector('#vip-p-tog').textContent = '⏸ إيقاف'; } else { au.pause(); bar.querySelector('#vip-p-tog').textContent = '▶ تشغيل'; } };
@@ -597,7 +597,7 @@
     { title: '💖 همس الأفق VIP (بدون نت)', notes: [329.63, 392.00, 493.88, 523.25], tempo: 1.0 },
     { title: '🚀 قمة الإنجاز VIP (بدون نت)', notes: [261.63, 329.63, 392.00, 523.25, 659.25], tempo: 0.55 }
   ];
-  let idx = 0, playing = false, loopOne = true, rates = [1, 1.25, 1.5, 2, 0.75], rIdx = 0, ctx = null, tmr = null, vid = null, ytBox = null;
+  let idx = 0, playing = false, loopOne = true, rates = [1, 1.25, 1.5, 2, 0.75], rIdx = 0, ctx = null, tmr = null, vid = document.createElement('video'), ytBox = document.createElement('div');
 
   function stopAll() {
     if (tmr) { clearInterval(tmr); tmr = null; }

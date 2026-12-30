@@ -732,3 +732,48 @@
     }
   }, 500);
 })();
+(function(){
+  if (window.__VIP_FINAL_LOGO_AND_3P_FIX_V290__) return; window.__VIP_FINAL_LOGO_AND_3P_FIX_V290__ = true;
+
+  function applyExactVisuals() {
+    // 1. تثبيت اللوقو الملكي والرسمة المضيئة في أعلى الصفحة (Header) بشكل صريح
+    const hdr = document.querySelector('header');
+    if (hdr && !document.getElementById('vip-official-crest')) {
+      const crest = document.createElement('div');
+      crest.id = 'vip-official-crest';
+      crest.dir = 'rtl';
+      crest.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 16px;margin:8px auto 12px;max-width:780px;background:linear-gradient(135deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:18px;box-shadow:0 8px 25px rgba(255,215,0,0.28)';
+      crest.innerHTML = '<div style="width:54px;height:54px;border-radius:14px;background:radial-gradient(circle,#1e6b4b,#060b14);border:2px solid #ffd700;display:flex;align-items:center;justify-content:center;flex-shrink:0">'
+        + '<svg width="34" height="34" viewBox="0 0 64 64" fill="none"><path d="M10 46L6 20L21 31L32 14L43 31L58 20L54 46H10Z" fill="#FFD700"/><rect x="10" y="48" width="44" height="5" rx="2.5" fill="#FFD700"/><circle cx="32" cy="10" r="3" fill="#4ADE80"/></svg></div>'
+        + '<div style="text-align:right"><div style="font-size:18px;font-weight:900;color:#ffd700">👑 بورصة العالمي الدولية للأصول والعقارات VIP</div><div style="font-size:12.5px;color:#4ade80;font-weight:700">المنصة الموحدة للعقار والاستثمار وتداول الأصول المتعددة • المملكة العربية السعودية</div></div>';
+      hdr.prepend(crest);
+    }
+
+    // 2. حذف شريط الصفحات القديم (1-6) من جذوره نهائياً
+    const ind = document.getElementById('flipbook-page-indicator');
+    if (ind) {
+      let box = ind.parentElement;
+      if (box && box.parentElement && (box.parentElement.textContent || '').includes('السابق')) box = box.parentElement;
+      if (box) box.style.setProperty('display', 'none', 'important');
+    }
+    document.querySelectorAll('div, nav, section').forEach(el => {
+      if (el.id === 'vip-3pages-nav' || el.closest('#vip-3pages-nav')) return;
+      const t = (el.textContent || '').trim();
+      if ((t.includes('صفحة 1 من 6') || t.includes('من 6') || (t.includes('رقم الصفحة') && t.includes('التالي'))) && t.length < 220) {
+        el.style.setProperty('display', 'none', 'important');
+      }
+    });
+
+    // 3. ترتيب الصفحات الثلاث وإخفاء أي تكرار لعنوان البورصة في المنتصف
+    document.querySelectorAll('main h1, main h2').forEach(h => {
+      if (h.closest('#alalami-universal-hub') || h.closest('#vip-atoz-roadmap')) return;
+      if ((h.textContent || '').trim() === 'بورصة العالمي الدولية للأصول والعقارات') {
+        const blk = h.closest('div, section');
+        if (blk && (blk.textContent || '').includes('لغة الواجهة')) blk.style.setProperty('display', 'none', 'important');
+      }
+    });
+  }
+
+  setTimeout(applyExactVisuals, 700);
+  setInterval(applyExactVisuals, 700);
+})();

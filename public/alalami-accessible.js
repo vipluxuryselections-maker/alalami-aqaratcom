@@ -1,123 +1,54 @@
-(function(){
-  if (window.__VIP_MASTER_GITHUB_V1200__) return;
-  window.__VIP_MASTER_GITHUB_V1200__ = true;
-
-  function makeDraggable(el) {
-    let sx = 0, sy = 0, ox = 0, oy = 0, moved = false;
-    el.onpointerdown = function(e) {
-      if (['BUTTON', 'INPUT'].indexOf(e.target.tagName) !== -1) return;
-      sx = e.clientX; sy = e.clientY;
-      const r = el.getBoundingClientRect();
-      ox = r.left; oy = r.top; moved = false;
-      el.setPointerCapture(e.pointerId);
-    };
-    el.onpointermove = function(e) {
-      if (!el.hasPointerCapture || !el.hasPointerCapture(e.pointerId)) return;
-      const dx = e.clientX - sx, dy = e.clientY - sy;
-      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
-      el.style.left = Math.max(4, Math.min(window.innerWidth - el.offsetWidth - 4, ox + dx)) + 'px';
-      el.style.top = Math.max(4, Math.min(window.innerHeight - el.offsetHeight - 4, oy + dy)) + 'px';
-      el.style.right = 'auto'; el.style.bottom = 'auto';
-    };
-    el.onpointerup = function(e) {
-      if (el.hasPointerCapture && el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
-      if (moved) e.stopPropagation();
-    };
+﻿(function(){
+  if (window.__VIP_V1400__) return; window.__VIP_V1400__ = true;
+  function drag(el){
+    var sx=0,sy=0,ox=0,oy=0;
+    el.onpointerdown=function(e){if(['BUTTON','INPUT'].indexOf(e.target.tagName)!==-1)return;sx=e.clientX;sy=e.clientY;var r=el.getBoundingClientRect();ox=r.left;oy=r.top;el.setPointerCapture(e.pointerId);};
+    el.onpointermove=function(e){if(!el.hasPointerCapture||!el.hasPointerCapture(e.pointerId))return;el.style.left=Math.max(4,Math.min(window.innerWidth-el.offsetWidth-4,ox+(e.clientX-sx)))+'px';el.style.top=Math.max(4,Math.min(window.innerHeight-el.offsetHeight-4,oy+(e.clientY-sy)))+'px';el.style.right='auto';el.style.bottom='auto';};
+    el.onpointerup=function(e){if(el.hasPointerCapture&&el.hasPointerCapture(e.pointerId))el.releasePointerCapture(e.pointerId);};
   }
-
-  function boot() {
-    if (!document.body) { setTimeout(boot, 100); return; }
-
-    // 1. الهوية الملكية الفخمة + الشريط المتحرك
-    const st = document.createElement('style');
-    st.textContent = '@keyframes vMq{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}'
-      + 'body{background:#070d19!important;color:#f8fafc!important;font-family:Tajawal,Cairo,Tahoma,sans-serif!important}'
-      + 'h1,h2,h3,h4{color:#ffd700!important}'
-      + '#v-mq{background:linear-gradient(90deg,#060b14,#0b3b2c,#060b14);border-top:2px solid #ffd700;border-bottom:2px solid #ffd700;padding:8px 0;overflow:hidden;white-space:nowrap;direction:rtl}'
-      + '#v-mq-t{display:inline-block;font-size:13.5px;font-weight:800;color:#ffd700;animation:vMq 28s linear infinite}'
-      + '#flipbook-page-indicator,[data-flipbook-page]{display:none!important}';
+  window.__V_DRAG__ = drag;
+  function boot(){
+    if(!document.body){setTimeout(boot,100);return;}
+    var st=document.createElement('style');
+    st.textContent='@keyframes vMq{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}body{background:#070d19!important;color:#f8fafc!important;font-family:Tajawal,Cairo,Tahoma,sans-serif!important}h1,h2,h3,h4{color:#ffd700!important}#v-mq{background:linear-gradient(90deg,#060b14,#0b3b2c,#060b14);border-top:2px solid #ffd700;border-bottom:2px solid #ffd700;padding:8px 0;overflow:hidden;white-space:nowrap;direction:rtl}#v-mq-t{display:inline-block;font-size:13.5px;font-weight:800;color:#ffd700;animation:vMq 28s linear infinite}#flipbook-page-indicator,[data-flipbook-page]{display:none!important}';
     document.head.appendChild(st);
+    var mq=document.createElement('div');mq.id='v-mq';mq.innerHTML='<div id="v-mq-t">👑 بورصة العالمي الدولية للأصول والعقارات VIP • حماية السعي 365 يوماً</div>';document.body.prepend(mq);
+    setInterval(function(){try{var d=new Date(),h=new Intl.DateTimeFormat('ar-SA-u-ca-islamic',{day:'numeric',month:'long',year:'numeric'}).format(d);document.getElementById('v-mq-t').textContent='🕰️ '+d.toLocaleTimeString('ar-SA')+' | 📅 '+h+' • 📌 '+(window.__CUR_SP||'1️⃣ الزائر والمشتري')+' • 👑 بورصة العالمي VIP • 🔐 حفظ السعي والملكية 365 يوماً';}catch(_){}},1000);
+    var hdr=document.querySelector('header');
+    if(hdr){var cr=document.createElement('div');cr.dir='rtl';cr.style.cssText='display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 16px;margin:8px auto;max-width:860px;background:linear-gradient(135deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:18px;box-shadow:0 8px 25px rgba(255,215,0,.3)';cr.innerHTML='<div style="width:52px;height:52px;border-radius:14px;background:#0b3b2c;border:2px solid #ffd700;display:flex;align-items:center;justify-content:center;font-size:28px">👑</div><div><div style="font-size:18px;font-weight:900;color:#ffd700">بورصة العالمي الدولية للأصول والعقارات VIP</div><div style="font-size:12px;color:#4ade80;font-weight:700">المنصة الموحدة للعقار والاستثمار والمعادن • https://onrender.com</div></div>';hdr.prepend(cr);}
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+})();
+(function(){
+  setTimeout(function(){
+    var pages=Array.from(document.querySelectorAll('.flipbook-page'));
+    if(pages.length<6)return;
+    var specs=[
+      {t:'1️⃣ الزائر والمشتري',b:'🧭 بوابة الزائر والمشتري — استكشف السوق واطلب عقارك أو اشترك فوراً',s:'1️⃣ تصفح الفرص ➔ 2️⃣ عاين 360° ➔ 3️⃣ احسب التمويل والضريبة ➔ 4️⃣ اطلب أو اشترك',tools:[['🏦 حاسبة التمويل العقاري',function(){var p=Number(prompt('سعر العقار:','1400000')||0);if(p>0)alert('🏦 الدفعة الأولى (10%): '+Math.round(p*0.1).toLocaleString('ar-SA')+' ريال');}],['🧮 ضريبة التصرفات (5%)',function(){var v=Number(prompt('قيمة العقار:','2000000')||0);if(v>0)alert('🧮 الضريبة: '+Math.round(v*0.05).toLocaleString('ar-SA')+' ريال');}]]},
+      {t:'2️⃣ الوسيط العقاري (فال)',b:'🤝 جناح الوسيط (فال) — إدارة العملاء وحفظ السعي وحق المنصة 365 يوماً',s:'1️⃣ وثّق بطاقة فال ➔ 2️⃣ أدرج عروضك ➔ 3️⃣ تفاوض بأمان ➔ 4️⃣ سند العربون وحفظ السعي 365 يوماً',tools:[['🛡️ حاسبة السعي وحق المنصة',function(){var v=Number(prompt('قيمة الصفقة:','4000000')||0);if(v>0)alert('🛡️ السعي (2.5%): '+Math.round(v*0.025).toLocaleString('ar-SA')+' | حق المنصة: '+Math.round(v*0.005).toLocaleString('ar-SA')+' ريال');}],['📜 سند العربون (365 يوماً)',function(){alert('📜 تم إصدار مسودة سند عربون لحفظ حقوق الوسيط والمنصة 365 يوماً!');}]]},
+      {t:'3️⃣ المطور العقاري (وافي)',b:'🏗️ جناح المطور (وافي) — المشاريع والمخططات والبيع الآجل',s:'1️⃣ أدرج مشروعك أو أرضك ➔ 2️⃣ حدد نسب المسوقين ➔ 3️⃣ البيع الآجل ➔ 4️⃣ الحجوزات',tools:[['🗺️ تقسيم الأراضي والمخططات',function(){var a=Number(prompt('المساحة م²:','10000')||0);if(a>0)alert('🗺️ صافي المساحة (65%): '+(a*0.65).toLocaleString('ar-SA')+' م²');}],['📆 البيع الآجل (5 و10 دفعات)',function(){var v=Number(prompt('قيمة الصفقة:','1000000')||0);if(v>0)alert('📆 5 دفعات: '+Math.round(v/5).toLocaleString('ar-SA')+' | 10 دفعات: '+Math.round(v/10).toLocaleString('ar-SA')+' ريال');}]]},
+      {t:'4️⃣ المستثمر والمعادن',b:'💰 جناح المستثمر وبورصة المعادن — ذهب • نحاس (كيابل/مجروش/صفائح/قوالب) • ألمنيوم • حديد',s:'1️⃣ اختر المعدن وشكله ➔ 2️⃣ احسب الجدوى ➔ 3️⃣ خطاب LOI/FCO ➔ 4️⃣ ختم الغرفة التجارية',tools:[['🪙 الذهب (سبائك • قوالب • صفائح — 1%)',function(){var v=Number(prompt('قيمة الذهب:','5000000')||0);if(v>0)alert('🪙 عمولة الذهب (1%): '+Math.round(v*0.01).toLocaleString('ar-SA')+' ريال');}],['🟫 النحاس (كيابل مقشرة • مجروش • صفائح/قوالب — 2%)',function(){var v=Number(prompt('قيمة النحاس:','3000000')||0);if(v>0)alert('🟫 عمولة النحاس (2%): '+Math.round(v*0.02).toLocaleString('ar-SA')+' ريال');}],['⬜ الألمنيوم والحديد (صفائح • قوالب • سكراب — 2%)',function(){var v=Number(prompt('قيمة الصفقة:','2000000')||0);if(v>0)alert('⬜ عمولة الألمنيوم/الحديد (2%): '+Math.round(v*0.02).toLocaleString('ar-SA')+' ريال');}],['📄 خطابات المعادن (LOI / FCO / محضر فحص)',function(){alert('📄 خطاب رغبة شراء (LOI) + عرض بيع (FCO) + محضر فحص + ختم الغرفة التجارية وحفظ حق المنصة 365 يوماً جاهزة.');}]]},
+      {t:'5️⃣ المشتركين والتسويق بالعمولة',b:'💳 بوابة المشتركين والمدفوعات والتسويق بالعمولة (12 منصة + 30%)',s:'1️⃣ اختر باقتك ➔ 2️⃣ سدّد عبر Tap Payments أو الآيبان ➔ 3️⃣ رابطك الذكي ➔ 4️⃣ أرباح 30%',tools:[['🔗 نسخ رابط التسويق (30%)',function(){var u='https://onrender.com('🔗 تم نسخ الرابط: '+u);}],['🏦 نسخ الآيبان الرسمي',function(){navigator.clipboard.writeText('SA6780000130608019594087');alert('🏦 تم نسخ الآيبان: SA6780000130608019594087');}]]},
+      {t:'6️⃣ المالك والوثيقة والسياسات',b:'👑 جناح المالك العام والوثيقة التقنية الشاملة والسياسات وحماية الملكية الفكرية',s:'1️⃣ الهوية (نبذة عنا • الرؤية • الهدف) ➔ 2️⃣ الوثيقة الشاملة PDF ➔ 3️⃣ الملكية الفكرية ➔ 4️⃣ الإدارة',tools:[['📄 فتح الوثيقة التقنية الشاملة (PDF)',function(){window.open('/Alalami_VIP_Master_PRD_UserFlow_NDA.html','_blank');}],['🔐 فتح جناح المالك والموظفين',function(){var b=document.getElementById('ul-own');if(b)b.click();}]]}
+    ];
+    var sc=document.createElement('div');sc.dir='rtl';sc.style.cssText='background:linear-gradient(135deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:14px;padding:12px;margin:10px 0';
+    sc.innerHTML='<b style="color:#ffd700">💎 باقات الاشتراك:</b> 🆓 المجانية (0) • ⚡ الأسبوعية (29 ريال) • 🌟 الشهرية (99 ريال) • 👑 السنوية (799 ريال) <button id="go-p5" type="button" style="background:#ffd700;color:#000;border:none;border-radius:8px;padding:5px 12px;font-weight:800;margin-right:8px;cursor:pointer">💳 اشترك الآن ➔</button>';
+    pages[0].prepend(sc);
 
-    const mq = document.createElement('div');
-    mq.id = 'v-mq';
-    mq.innerHTML = '<div id="v-mq-t">👑 بورصة العالمي الدولية للأصول والعقارات VIP • حماية السعي 365 يوماً</div>';
-    document.body.prepend(mq);
+    var mt=document.createElement('div');mt.dir='rtl';mt.style.cssText='background:linear-gradient(135deg,#08101e,#1e1b4b);border:2px solid #ffd700;border-radius:14px;padding:12px;margin:10px 0;font-size:13px';
+    mt.innerHTML='<b style="color:#ffd700">🪙 بورصة المعادن والذهب والخطابات الرسمية (365 يوماً):</b><br>• <b>الذهب (1%):</b> سبائك ذهب • قوالب ذهب • صفائح ذهب.<br>• <b>النحاس (2%):</b> كيابل نحاس مقشرة • نحاس مجروش • صفائح وقوالب نحاس.<br>• <b>الألمنيوم والحديد (2%):</b> صفائح • قوالب • سكراب صناعي.<br>• <b>الخطابات المعتمدة:</b> خطاب رغبة شراء (LOI) • عرض بيع (FCO) • محضر فحص • ختم الغرفة التجارية وحفظ حق المنصة.';
+    pages[3].prepend(mt);
 
-    setInterval(function() {
-      try {
-        const d = new Date();
-        const h = new Intl.DateTimeFormat('ar-SA-u-ca-islamic', { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
-        const tEl = document.getElementById('v-mq-t');
-        if (tEl) tEl.textContent = '🕰️ ' + d.toLocaleTimeString('ar-SA') + ' | 📅 ' + h + ' • 📌 القسم النشط: ' + (window.__CUR_SP || '1️⃣ الزائر والمشتري') + ' • 👑 بورصة العالمي VIP • 📈 الرياض 4,890 | جدة 3,950 | الدمام 3,420 ريال/م² • 🔐 حفظ السعي والملكية 365 يوماً';
-      } catch (_) {}
-    }, 1000);
+    var nav=document.createElement('div');nav.id='v6-nav';nav.dir='rtl';nav.style.cssText='background:linear-gradient(135deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:16px;padding:10px;margin:10px auto;max-width:1140px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px';
+    var crw=document.createElement('div');crw.dir='rtl';crw.style.cssText='position:fixed;top:140px;right:14px;z-index:2147483646;cursor:grab';
+    crw.innerHTML='<button id="cb" type="button" style="background:linear-gradient(135deg,#d4af37,#fef08a);color:#000;border:2px solid #fff;border-radius:99px;padding:9px 15px;font-weight:900;box-shadow:0 8px 25px rgba(255,215,0,.5);cursor:pointer">👑 خدمات التاج السريعة</button><div id="cm" style="display:none;margin-top:8px;background:rgba(8,16,30,.97);border:2px solid #ffd700;border-radius:14px;padding:10px;width:265px"></div>';
+    document.body.appendChild(crw);if(window.__V_DRAG__)window.__V_DRAG__(crw);
+    var cm=crw.querySelector('#cm');crw.querySelector('#cb').onclick=function(){cm.style.display=cm.style.display==='none'?'block':'none';};
 
-    // 2. اللوقو الملكي الرسمي في أعلى الصفحة (Header)
-    const hdr = document.querySelector('header');
-    if (hdr && !document.getElementById('vip-official-crest')) {
-      const cr = document.createElement('div');
-      cr.id = 'vip-official-crest';
-      cr.dir = 'rtl';
-      cr.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 16px;margin:8px auto;max-width:860px;background:linear-gradient(135deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:18px;box-shadow:0 8px 25px rgba(255,215,0,.3)';
-      cr.innerHTML = '<div style="width:52px;height:52px;border-radius:14px;background:radial-gradient(circle,#1e6b4b,#060b14);border:2px solid #ffd700;display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0">👑</div>'
-        + '<div style="text-align:right"><div style="font-size:18px;font-weight:900;color:#ffd700">بورصة العالمي الدولية للأصول والعقارات VIP</div>'
-        + '<div style="font-size:12px;color:#4ade80;font-weight:700">المنصة الموحدة للعقار والاستثمار وتداول الأصول والمعادن • https://onrender.com</div></div>';
-      hdr.prepend(cr);
-    }
-
-    // 3. تقسيم الصفحات الـ 6 المتخصصة + زر التاج السحري العائم القابل للتحريك
-    setTimeout(function() {
-      const pages = Array.from(document.querySelectorAll('.flipbook-page'));
-      const specs = [
-        {
-          t: '1️⃣ الزائر والمشتري',
-          b: '🧭 بوابة الزائر والمشتري — استكشف السوق واطلب عقارك أو اشترك فوراً',
-          s: '1️⃣ تصفح الفرص والخريطة ➔ 2️⃣ عاين بتقنية 360° ➔ 3️⃣ احسب التمويل والضريبة ➔ 4️⃣ اطلب أو اشترك',
-          tools: [
-            ['🏦 حاسبة التمويل العقاري السعودي', function() { const p = Number(prompt('سعر العقار (ريال):', '1400000') || 0); if (p > 0) alert('🏦 الدفعة الأولى (10%): ' + Math.round(p * 0.1).toLocaleString('ar-SA') + ' ريال'); }],
-            ['🧮 ضريبة التصرفات العقارية (5%)', function() { const v = Number(prompt('قيمة العقار (ريال):', '2000000') || 0); if (v > 0) alert('🧮 الضريبة المستحقة (5%): ' + Math.round(v * 0.05).toLocaleString('ar-SA') + ' ريال'); }],
-            ['⚖️ مقارنة عقارين جنباً إلى جنب', function() { const a = Number(prompt('سعر الأول:', '1500000') || 0), b = Number(prompt('سعر الثاني:', '1800000') || 0); if (a && b) alert('⚖️ الفرق السعري: ' + Math.abs(a - b).toLocaleString('ar-SA') + ' ريال'); }],
-            ['🏨 حاسبة الإيجار الفندقي', function() { alert('🏨 متوسط العائد الفندقي اليومي: 11.4% سنوياً.'); }],
-            ['🚀 الاشتراك السريع بالباقات', function() { const btn = document.querySelector('#v6-nav button[data-sp="4"]'); if (btn) btn.click(); }]
-          ]
-        },
-        {
-          t: '2️⃣ الوسيط العقاري (فال)',
-          b: '🤝 جناح الوسيط (فال) — إدارة العملاء وحفظ السعي وحق المنصة 365 يوماً',
-          s: '1️⃣ وثّق بطاقة فال ➔ 2️⃣ أدرج عروضك ➔ 3️⃣ تفاوض بأمان ➔ 4️⃣ أصدر سند العربون وحفظ السعي 365 يوماً',
-          tools: [
-            ['🛡️ حاسبة السعي ونصيب المنصة (365 يوماً)', function() { const v = Number(prompt('قيمة الصفقة:', '4000000') || 0); if (v > 0) alert('🛡️ السعي (2.5%): ' + Math.round(v * 0.025).toLocaleString('ar-SA') + ' ريال | حق المنصة المحفوظ: ' + Math.round(v * 0.005).toLocaleString('ar-SA') + ' ريال'); }],
-            ['📜 سند العربون وحفظ السعي (PDF)', function() { alert('📜 تم إصدار مسودة سند عربون لحفظ حقوق الوسيط والمنصة 365 يوماً!'); }],
-            ['🪪 بطاقة الوسيط الرقمية (فال)', function() { const f = prompt('أدخل رقم رخصة فال:'); if (f) alert('🪪 بطاقة الوسيط برخصة فال (' + f + ') جاهزة للمشاركة!'); }],
-            ['✍️ الختم والتوقيع الرقمي المرقّم', function() { alert('✍️ ختم اعتماد رقمي: VIP-SIGN-' + Date.now().toString(36).toUpperCase()); }],
-            ['📑 فاحص الصكوك والمستندات', function() { const d = prompt('أدخل رقم الصك:'); if (d) alert('📑 تم فحص البيانات المبدئية للصك (' + d + ') بنجاح.'); }]
-          ]
-        },
-        {
-          t: '3️⃣ المطور العقاري (وافي)',
-          b: '🏗️ جناح المطور (وافي) — المشاريع والمخططات والبيع الآجل',
-          s: '1️⃣ أدرج مشروعك أو أرضك ➔ 2️⃣ حدد نسب المسوقين ➔ 3️⃣ جدول دفعات البيع الآجل ➔ 4️⃣ تابع الحجوزات',
-          tools: [
-            ['🗺️ حاسبة تقسيم الأراضي والمخططات', function() { const a = Number(prompt('المساحة الخام م²:', '10000') || 0); if (a > 0) alert('🗺️ صافي المساحة القابلة للبيع (65%): ' + (a * 0.65).toLocaleString('ar-SA') + ' م²'); }],
-            ['🧱 تكلفة البناء والتشطيب بالمتر', function() { const a = Number(prompt('مسطح البناء م²:', '500') || 0); if (a > 0) alert('🧱 التكلفة التقديرية (تسليم مفتاح): ' + (a * 2200).toLocaleString('ar-SA') + ' ريال'); }],
-            ['📆 البيع الآجل (5 و10 دفعات + 5%)', function() { const v = Number(prompt('قيمة الصفقة:', '1000000') || 0); if (v > 0) alert('📆 5 دفعات: ' + Math.round(v / 5).toLocaleString('ar-SA') + ' ريال | 10 دفعات: ' + Math.round(v / 10).toLocaleString('ar-SA') + ' ريال'); }],
-            ['🏜️ رسوم الأراضي البيضاء (2.5%)', function() { const v = Number(prompt('قيمة الأرض:', '5000000') || 0); if (v > 0) alert('🏜️ الرسم السنوي (2.5%): ' + Math.round(v * 0.025).toLocaleString('ar-SA') + ' ريال'); }]
-          ]
-        },
-        {
-          t: '4️⃣ المستثمر والمعادن',
-          b: '💰 جناح المستثمر وبورصة المعادن — ذهب • نحاس (كيابل/مجروش/صفائح/قوالب) • ألمنيوم • حديد',
-          s: '1️⃣ اختر المعدن وشكله ➔ 2️⃣ احسب الجدوى ونصيب المنصة ➔ 3️⃣ أصدر خطاب LOI/FCO ➔ 4️⃣ ختم الغرفة التجارية',
-          tools: [
-            ['🪙 الذهب (سبائك • قوالب • صفائح — 1%)', function() { const v = Number(prompt('قيمة الذهب:', '5000000') || 0); if (v > 0) alert('🪙 الذهب (سبائك/قوالب/صفائح): عمولة المنصة 1% = ' + Math.round(v * 0.01).toLocaleString('ar-SA') + ' ريال.'); }],
-            ['🟫 النحاس (كيابل مقشرة • مجروش • صفائح/قوالب — 2%)', function() { const v = Number(prompt('قيمة النحاس:', '3000000') || 0); if (v > 0) alert('🟫 النحاس (كيابل مقشرة/نحاس مجروش/صفائح وقوالب): عمولة المنصة 2% = ' + Math.round(v * 0.02).toLocaleString('ar-SA') + ' ريال.'); }],
-            ['⬜ الألمنيوم والحديد (صفائح • قوالب • سكراب — 2%)', function() { const v = Number(prompt('قيمة الصفقة:', '2000000') || 0); if (v > 0) alert('⬜ الألمنيوم والحديد (صفائح/قوالب/سكراب): عمولة المنصة 2% = ' + Math.round(v * 0.02).toLocaleString('ar-SA') + ' ريال.'); }],
-            ['📄 خطابات المعادن (LOI / FCO / محضر فحص)', function() { alert('📄 حزمة الخطابات الرسمية (خطاب رغبة شراء LOI + عرض بيع FCO + محضر فحص + ختم الغرفة التجارية وحفظ السعي 365 يوماً) جاهزة.'); }],
-            ['📊 جدوى الاستثمار والريتس والأسهم (0.5%)', function() { const p = Number(prompt('الاستثمار:', '2500000') || 0), r = Number(prompt('العائد:', '225000') || 0); if (p > 0) alert('📊 العائد السنوي: ' + ((r / p) * 100).toFixed(2) + '% | عمولة الأسهم: 0.5%.'); }]
-          ]
-        },
-        {
-          t: '5️⃣ المشتركين والتسويق بالعمولة',
-          b: '💳 بوابة المشتركين والمدفوعات والتسويق بالعمولة (12 منصة + 30%)',
-          s: '1️⃣ اختر باقتك ➔ 2️⃣ سدّد عبر Tap Payments أو الآيبان ➔ 3️⃣ انسخ رابطك وأكوادك ➔ 4️⃣ أرباح 30%',
-          tools: [
+    var go=function(i){var sp=specs[i];window.__CUR_SP=sp.t;pages.forEach(function(p,k){var on=k===i;p.hidden=!on;p.inert=!on;p.style.setProperty('display',on?'block':'none','important');if(on&&!p.querySelector('.shd')){var d=document.createElement('div');d.className='shd';d.dir='rtl';d.style.cssText='background:linear-gradient(135deg,#070d19,#0d3b2e);border:2px solid #ffd700;border-radius:14px;padding:10px;margin-bottom:10px';d.innerHTML='<b style="color:#ffd700;font-size:15px">'+sp.b+'</b><div style="color:#4ade80;font-size:12px;margin-top:3px">'+sp.s+'</div>';p.prepend(d);}});nav.querySelectorAll('button').forEach(function(b,k){b.style.background=k===i?'#ffd700':'#162038';b.style.color=k===i?'#000':'#ffd700';});cm.innerHTML='<div style="color:#ffd700;font-weight:900;margin-bottom:6px">👑 خدمات: '+sp.t+'</div>';sp.tools.forEach(function(pr){var b=document.createElement('button');b.type='button';b.textContent=pr[0];b.style.cssText='display:block;width:100%;text-align:right;background:#111c33;color:#ffd700;border:1px solid #ffd700;border-radius:8px;padding:7px;margin-bottom:5px;font-weight:800;font-size:12px;cursor:pointer';b.onclick=function(){cm.style.display='none';pr[1]();};cm.appendChild(b);});};
+    specs.forEach(function(sp,i){var b=document.createElement('button');b.type='button';b.textContent=sp.t;b.style.cssText='border:1.5px solid #ffd700;border-radius:10px;padding:8px 12px;font-weight:800;font-size:12.5px;cursor:pointer';b.onclick=function(){go(i);};nav.appendChild(b);});
+    sc.querySelector('#go-p5').onclick=function(){go(4);};
+    document.querySelector('main').parentElement.insertBefore(nav,document.querySelector('main'));
+    go(0);
+  },1000);
+})();

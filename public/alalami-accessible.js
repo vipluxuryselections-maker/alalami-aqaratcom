@@ -89,11 +89,11 @@
 (function(){
   if (window.__VIP_AUDIO_A_V510__) return; window.__VIP_AUDIO_A_V510__ = true;
   const tracks = [
-    { title: '🇸🇦 موسيقى عربية شرقية', url: 'https://soundhelix.com2.mp3' },
-    { title: '🇹🇷 موسيقى تركية عاطفية', url: 'https://soundhelix.com3.mp3' },
-    { title: '💖 موسيقى رومانسية حالمة', url: 'https://soundhelix.com4.mp3' },
-    { title: '🚀 موسيقى تحفيزية للإنجاز', url: 'https://soundhelix.com5.mp3' },
-    { title: '🌍 موسيقى أجنبية عالمية', url: 'https://soundhelix.com6.mp3' }
+    { title: '🇸🇦 موسيقى عربية شرقية', url: 'https://soundhelix.com' },
+    { title: '🇹🇷 موسيقى تركية عاطفية', url: 'https://soundhelix.com' },
+    { title: '💖 موسيقى رومانسية حالمة', url: 'https://soundhelix.com' },
+    { title: '🚀 موسيقى تحفيزية للإنجاز', url: 'https://soundhelix.com' },
+    { title: '🌍 موسيقى أجنبية عالمية', url: 'https://soundhelix.com' }
   ];
   const au = new Audio(); au.volume = 0.85; let cur = 0;
   function playOne(i) {
@@ -155,11 +155,11 @@
 (function(){
   if (window.__VIP_AUDIO_A_V510__) return; window.__VIP_AUDIO_A_V510__ = true;
   const tracks = [
-    { title: '🇸🇦 موسيقى عربية شرقية', url: 'https://soundhelix.com7.mp3' },
-    { title: '🇹🇷 موسيقى تركية عاطفية', url: 'https://soundhelix.com8.mp3' },
-    { title: '💖 موسيقى رومانسية حالمة', url: 'https://soundhelix.com9.mp3' },
-    { title: '🚀 موسيقى تحفيزية للإنجاز', url: 'https://soundhelix.com1.mp3' },
-    { title: '🌍 موسيقى أجنبية عالمية', url: 'https://soundhelix.com2.mp3' }
+    { title: '🇸🇦 موسيقى عربية شرقية', url: 'https://soundhelix.com' },
+    { title: '🇹🇷 موسيقى تركية عاطفية', url: 'https://soundhelix.com' },
+    { title: '💖 موسيقى رومانسية حالمة', url: 'https://soundhelix.com' },
+    { title: '🚀 موسيقى تحفيزية للإنجاز', url: 'https://soundhelix.com' },
+    { title: '🌍 موسيقى أجنبية عالمية', url: 'https://soundhelix.com' }
   ];
   const au = new Audio(); au.volume = 0.85; let cur = 0;
   function playOne(i) {

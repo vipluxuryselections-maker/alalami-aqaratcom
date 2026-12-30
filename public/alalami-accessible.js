@@ -905,3 +905,32 @@
     };
   }, 2300);
 })();
+(function(){
+  if (window.__ALALAMI_CAPTURE_ADMIN_V88__) return; window.__ALALAMI_CAPTURE_ADMIN_V88__ = true;
+  document.addEventListener('click', function(e){
+    const btn = e.target.closest('#uh-admin-vault-btn');
+    if (!btn) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    // 1. فتح التبويب السادس (حسابي / الإدارة) إن كان هناك تبويبات
+    const tab6 = document.querySelector('.home-nav a[href="#partners-section"]');
+    if (tab6) tab6.click();
+
+    // 2. إظهار لوحة المالك والموظفين والنزول إليها مباشرةً
+    setTimeout(() => {
+      const target = document.getElementById('owner-panel') || document.getElementById('staff-panel') || Array.from(document.querySelectorAll('h2,h3,h4,summary')).find(el => {
+        const t = (el.textContent || '').trim();
+        return t.includes('لوحة المالك') || t.includes('الموظفين') || t.includes('صلاحيات الموظفين');
+      });
+      if (target) {
+        const box = target.closest('section, details, .card') || target;
+        box.style.setProperty('display', 'block', 'important');
+        if (box.tagName === 'DETAILS') box.open = true;
+        box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+      }
+    }, 150);
+  }, true);
+})();

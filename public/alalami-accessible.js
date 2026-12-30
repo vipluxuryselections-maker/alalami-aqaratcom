@@ -343,11 +343,11 @@
   if (window.__VIP_REAL_SONGS_PLAYER_V340__) return; window.__VIP_REAL_SONGS_PLAYER_V340__ = true;
 
   const realTracks = [
-    { id: 's1', title: '🌿 موسيقى هادئة للاسترخاء (Relaxing Lounge)', url: 'https://soundhelix.com' },
-    { id: 's2', title: '💖 موسيقى رومانسية ناعمة (Romantic Strings)', url: 'https://soundhelix.com' },
-    { id: 's3', title: '🚀 موسيقى تحفيزية للإنجاز (Motivational Beat)', url: 'https://soundhelix.com' },
-    { id: 's4', title: '🎻 موسيقى كلاسيكية ملكية (Royal Symphony)', url: 'https://soundhelix.com' },
-    { id: 's5', title: '🌴 إيقاع شرقي عصري (Modern Chill Groove)', url: 'https://soundhelix.com' }
+    { id: 's1', title: '🌿 موسيقى هادئة للاسترخاء (Relaxing Lounge)', url: 'https://soundhelix.com2.mp3' },
+    { id: 's2', title: '💖 موسيقى رومانسية ناعمة (Romantic Strings)', url: 'https://soundhelix.com3.mp3' },
+    { id: 's3', title: '🚀 موسيقى تحفيزية للإنجاز (Motivational Beat)', url: 'https://soundhelix.com4.mp3' },
+    { id: 's4', title: '🎻 موسيقى كلاسيكية ملكية (Royal Symphony)', url: 'https://soundhelix.com5.mp3' },
+    { id: 's5', title: '🌴 إيقاع شرقي عصري (Modern Chill Groove)', url: 'https://soundhelix.com6.mp3' }
   ];
 
   const bgAudio = new Audio();
@@ -438,15 +438,15 @@
   if (window.__VIP_ALL10_MUSIC_GENRES_V360__) return; window.__VIP_ALL10_MUSIC_GENRES_V360__ = true;
 
   const fullLibrary = [
-    { id: 'ar',   title: '🇸🇦 موسيقى عربية شرقية (عود وإيقاع عربي)', url: 'https://soundhelix.com' },
-    { id: 'tr',   title: '🇹🇷 موسيقى تركية عاطفية (كمان وعود تركي)', url: 'https://soundhelix.com' },
-    { id: 'rom',  title: '💖 موسيقى رومانسية حالمة (Romantic Piano)', url: 'https://soundhelix.com' },
-    { id: 'mot',  title: '🚀 موسيقى تحفيزية للإنجاز (Motivational Epic)', url: 'https://soundhelix.com' },
-    { id: 'eng',  title: '🌍 موسيقى أجنبية عالمية (International Pop)', url: 'https://soundhelix.com' },
-    { id: 'cls',  title: '🎻 موسيقى كلاسيكية ملكية (Royal Classical)', url: 'https://soundhelix.com' },
-    { id: 'jazz', title: '☕ موسيقى جاز ولاونج راقٍ (Smooth Jazz)', url: 'https://soundhelix.com' },
-    { id: 'rel',  title: '🌿 موسيقى استرخاء وتأمل (Calm & Nature)', url: 'https://soundhelix.com' },
-    { id: 'chill',title: '⚡ موسيقى إلكترونية عصرية (Modern Chill)', url: 'https://soundhelix.com' }
+    { id: 'ar',   title: '🇸🇦 موسيقى عربية شرقية (عود وإيقاع عربي)', url: 'https://soundhelix.com7.mp3' },
+    { id: 'tr',   title: '🇹🇷 موسيقى تركية عاطفية (كمان وعود تركي)', url: 'https://soundhelix.com8.mp3' },
+    { id: 'rom',  title: '💖 موسيقى رومانسية حالمة (Romantic Piano)', url: 'https://soundhelix.com9.mp3' },
+    { id: 'mot',  title: '🚀 موسيقى تحفيزية للإنجاز (Motivational Epic)', url: 'https://soundhelix.com1.mp3' },
+    { id: 'eng',  title: '🌍 موسيقى أجنبية عالمية (International Pop)', url: 'https://soundhelix.com2.mp3' },
+    { id: 'cls',  title: '🎻 موسيقى كلاسيكية ملكية (Royal Classical)', url: 'https://soundhelix.com3.mp3' },
+    { id: 'jazz', title: '☕ موسيقى جاز ولاونج راقٍ (Smooth Jazz)', url: 'https://soundhelix.com4.mp3' },
+    { id: 'rel',  title: '🌿 موسيقى استرخاء وتأمل (Calm & Nature)', url: 'https://soundhelix.com5.mp3' },
+    { id: 'chill',title: '⚡ موسيقى إلكترونية عصرية (Modern Chill)', url: 'https://soundhelix.com6.mp3' }
   ];
 
   const bgAudio = new Audio();
@@ -513,15 +513,15 @@
   if (window.__VIP_DEDUP_AND_PLAY_REAL_V370__) return; window.__VIP_DEDUP_AND_PLAY_REAL_V370__ = true;
 
   const songs = [
-    { title: '🇸🇦 موسيقى عربية شرقية (عود وإيقاع عربي)', url: 'https://soundhelix.com' },
-    { title: '🇹🇷 موسيقى تركية عاطفية (كمان وعود تركي)', url: 'https://soundhelix.com' },
-    { title: '💖 موسيقى رومانسية حالمة (Romantic Piano)', url: 'https://soundhelix.com' },
-    { title: '🚀 موسيقى تحفيزية للإنجاز (Motivational Epic)', url: 'https://soundhelix.com' },
-    { title: '🌍 موسيقى أجنبية عالمية (International Pop)', url: 'https://soundhelix.com' },
-    { title: '🎻 موسيقى كلاسيكية ملكية (Royal Classical)', url: 'https://soundhelix.com' },
-    { title: '☕ موسيقى جاز ولاونج راقٍ (Smooth Jazz)', url: 'https://soundhelix.com' },
-    { title: '🌿 موسيقى استرخاء وتأمل (Calm & Nature)', url: 'https://soundhelix.com' },
-    { title: '⚡ موسيقى إلكترونية عصرية (Modern Chill)', url: 'https://soundhelix.com' }
+    { title: '🇸🇦 موسيقى عربية شرقية (عود وإيقاع عربي)', url: 'https://soundhelix.com7.mp3' },
+    { title: '🇹🇷 موسيقى تركية عاطفية (كمان وعود تركي)', url: 'https://soundhelix.com8.mp3' },
+    { title: '💖 موسيقى رومانسية حالمة (Romantic Piano)', url: 'https://soundhelix.com9.mp3' },
+    { title: '🚀 موسيقى تحفيزية للإنجاز (Motivational Epic)', url: 'https://soundhelix.com1.mp3' },
+    { title: '🌍 موسيقى أجنبية عالمية (International Pop)', url: 'https://soundhelix.com2.mp3' },
+    { title: '🎻 موسيقى كلاسيكية ملكية (Royal Classical)', url: 'https://soundhelix.com3.mp3' },
+    { title: '☕ موسيقى جاز ولاونج راقٍ (Smooth Jazz)', url: 'https://soundhelix.com4.mp3' },
+    { title: '🌿 موسيقى استرخاء وتأمل (Calm & Nature)', url: 'https://soundhelix.com5.mp3' },
+    { title: '⚡ موسيقى إلكترونية عصرية (Modern Chill)', url: 'https://soundhelix.com6.mp3' }
   ];
 
   const audio = new Audio();
@@ -587,15 +587,15 @@
 ;(function(){
   if (window.__VIP_SINGLE_CLEAN_PLAYER_V400__) return; window.__VIP_SINGLE_CLEAN_PLAYER_V400__ = true;
   const tracks = [
-    { title: '🇸🇦 موسيقى عربية شرقية (عود وإيقاع عربي)', url: 'https://soundhelix.com' },
-    { title: '🇹🇷 موسيقى تركية عاطفية (كمان وعود تركي)', url: 'https://soundhelix.com' },
-    { title: '💖 موسيقى رومانسية حالمة (Romantic Piano)', url: 'https://soundhelix.com' },
-    { title: '🚀 موسيقى تحفيزية للإنجاز (Motivational Epic)', url: 'https://soundhelix.com' },
-    { title: '🌍 موسيقى أجنبية عالمية (International Pop)', url: 'https://soundhelix.com' },
-    { title: '🎻 موسيقى كلاسيكية ملكية (Royal Classical)', url: 'https://soundhelix.com' },
-    { title: '☕ موسيقى جاز ولاونج راقٍ (Smooth Jazz)', url: 'https://soundhelix.com' },
-    { title: '🌿 موسيقى استرخاء وتأمل (Calm & Nature)', url: 'https://soundhelix.com' },
-    { title: '⚡ موسيقى إلكترونية عصرية (Modern Chill)', url: 'https://soundhelix.com' }
+    { title: '🇸🇦 موسيقى عربية شرقية (عود وإيقاع عربي)', url: 'https://soundhelix.com7.mp3' },
+    { title: '🇹🇷 موسيقى تركية عاطفية (كمان وعود تركي)', url: 'https://soundhelix.com8.mp3' },
+    { title: '💖 موسيقى رومانسية حالمة (Romantic Piano)', url: 'https://soundhelix.com9.mp3' },
+    { title: '🚀 موسيقى تحفيزية للإنجاز (Motivational Epic)', url: 'https://soundhelix.com1.mp3' },
+    { title: '🌍 موسيقى أجنبية عالمية (International Pop)', url: 'https://soundhelix.com2.mp3' },
+    { title: '🎻 موسيقى كلاسيكية ملكية (Royal Classical)', url: 'https://soundhelix.com3.mp3' },
+    { title: '☕ موسيقى جاز ولاونج راقٍ (Smooth Jazz)', url: 'https://soundhelix.com4.mp3' },
+    { title: '🌿 موسيقى استرخاء وتأمل (Calm & Nature)', url: 'https://soundhelix.com5.mp3' },
+    { title: '⚡ موسيقى إلكترونية عصرية (Modern Chill)', url: 'https://soundhelix.com6.mp3' }
   ];
   const au = new Audio();
   au.volume = 0.85;

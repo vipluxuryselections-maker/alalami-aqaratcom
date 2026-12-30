@@ -745,3 +745,15 @@
   setTimeout(showAffCard, 900);
   document.addEventListener('click', () => setTimeout(showAffCard, 200));
 })();
+
+;(function(){
+  function replaceEmptyIban(){
+    document.querySelectorAll('p,div,span').forEach(el => {
+      if ((el.textContent||'').trim() === 'لا يوجد آيبان سعودي صالح مسجل للتحويل حالياً.') {
+        el.innerHTML = '<div style="background:#08101e;border:1.5px solid #ffd700;border-radius:12px;padding:12px;color:#fff;margin:8px 0">🏦 <b>البنك:</b> مصرف الراجحي | 👑 <b>المستفيد:</b> شركة عالم الحنان للتجارة<br>🔢 <b>الآيبان (IBAN):</b> <code style="color:#4ade80;font-weight:800;direction:ltr">SA6780000130608019594087</code> <button type="button" onclick="navigator.clipboard.writeText(\'SA6780000130608019594087\');alert(\'✅ تم نسخ الآيبان!\')" style="background:#d4af37;color:#000;border:none;border-radius:6px;padding:4px 10px;font-weight:bold;cursor:pointer">📋 نسخ الآيبان</button></div>';
+      }
+    });
+  }
+  setTimeout(replaceEmptyIban, 1000);
+  document.addEventListener('click', () => setTimeout(replaceEmptyIban, 250));
+})();

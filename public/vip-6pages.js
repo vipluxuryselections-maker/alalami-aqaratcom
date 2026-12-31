@@ -51,3 +51,24 @@
     if (e.target && e.target.closest && e.target.closest('#v6-spec-bar')) setTimeout(pinTopEverywhere, 60);
   });
 })();
+(function(){
+  function cleanTop() {
+    var st = document.getElementById('vip-clean-top-css') || document.createElement('style');
+    st.id = 'vip-clean-top-css';
+    st.textContent = '#vip-grouped-hub,#vip-3pages-nav,#vip-official-crest,#flipbook-page-indicator,[data-flipbook-page]{display:none!important}';
+    if (!st.parentElement) document.head.appendChild(st);
+    var hdr = document.querySelector('header');
+    var mq = document.getElementById('vip-marquee-bar');
+    var bar6 = document.getElementById('v6-spec-bar');
+    if (hdr && document.body) {
+      hdr.style.setProperty('display', 'block', 'important');
+      if (mq) document.body.insertBefore(hdr, mq.nextSibling);
+      else document.body.insertBefore(hdr, document.body.firstChild);
+    }
+    if (bar6 && hdr && hdr.parentElement) {
+      hdr.parentElement.insertBefore(bar6, hdr.nextSibling);
+    }
+  }
+  setTimeout(cleanTop, 2600);
+  setInterval(cleanTop, 3000);
+})();

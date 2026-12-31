@@ -26,7 +26,7 @@
     var hdr=document.querySelector('header');
     if(hdr&&!document.getElementById('vip-creative-banner')){
       var wrap=mk('div','position:relative;overflow:hidden;max-width:1160px;margin:10px auto;padding:20px;border-radius:22px;border:2px solid #ffd700;background:radial-gradient(circle at top,#0e4434,#051512 75%);color:#fff;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.75)','',null);
-      wrap.id='vip-creative-banner';wrap.dir='rtl';
+      wrap.id='vip-creative-banner';wrap.dir='rtl'; var bgB=mk('div','position:absolute;inset:0;background:url(/official-logo.jpg) center/cover no-repeat;opacity:0.12;mix-blend-mode:luminosity;pointer-events:none','',wrap);
       for(var j=0;j<14;j++){var st8=mk('span','position:absolute;color:#ffd700;font-size:14px;pointer-events:none;animation:vStar8 2.8s infinite','✦',wrap);st8.style.left=(Math.random()*95)+'%';st8.style.top=(Math.random()*90)+'%';st8.style.animationDelay=(j*0.25)+'s';}
       var cRing=mk('div','width:170px;height:170px;margin:0 auto 8px;border-radius:50%;border:2.5px solid #ffd700;background:radial-gradient(circle,#0c382c,#04120f);box-shadow:0 0 32px rgba(255,215,0,.45);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px;animation:vBounce 3.2s infinite ease-in-out','',wrap);
       cRing.innerHTML=art+'<div style="color:#ffd700;font-weight:900;font-size:11.5px;line-height:1.25">بورصة العالمي الدولية للأصول والعقارات VIP</div>';
@@ -40,3 +40,4 @@
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',launch);else launch();
 })();
+

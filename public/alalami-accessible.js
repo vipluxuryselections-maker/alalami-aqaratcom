@@ -1,59 +1,68 @@
 (function(){
-  if (window.__VIP_6PAGES_FINAL_V3__) return;
-  window.__VIP_6PAGES_FINAL_V3__ = true;
+  if (window.__VIP_6PAGES_PURE_DOM__) return;
+  window.__VIP_6PAGES_PURE_DOM__ = true;
 
-  function makeDrag(el) {
+  function el(tag, css, text, parent) {
+    var d = document.createElement(tag);
+    if (css) d.style.cssText = css;
+    if (text) d.textContent = text;
+    if (parent) parent.appendChild(d);
+    return d;
+  }
+
+  function makeDrag(box) {
     var sx = 0, sy = 0, ox = 0, oy = 0;
-    el.onpointerdown = function(e) {
+    box.onpointerdown = function(e) {
       if (e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT') return;
       sx = e.clientX; sy = e.clientY;
-      var r = el.getBoundingClientRect(); ox = r.left; oy = r.top;
-      el.setPointerCapture(e.pointerId);
+      var r = box.getBoundingClientRect(); ox = r.left; oy = r.top;
+      box.setPointerCapture(e.pointerId);
     };
-    el.onpointermove = function(e) {
-      if (!el.hasPointerCapture || !el.hasPointerCapture(e.pointerId)) return;
-      el.style.left = Math.max(4, Math.min(window.innerWidth - el.offsetWidth - 4, ox + (e.clientX - sx))) + 'px';
-      el.style.top = Math.max(4, Math.min(window.innerHeight - el.offsetHeight - 4, oy + (e.clientY - sy))) + 'px';
-      el.style.right = 'auto'; el.style.bottom = 'auto';
+    box.onpointermove = function(e) {
+      if (!box.hasPointerCapture || !box.hasPointerCapture(e.pointerId)) return;
+      box.style.left = Math.max(4, Math.min(window.innerWidth - box.offsetWidth - 4, ox + (e.clientX - sx))) + 'px';
+      box.style.top = Math.max(4, Math.min(window.innerHeight - box.offsetHeight - 4, oy + (e.clientY - sy))) + 'px';
+      box.style.right = 'auto'; box.style.bottom = 'auto';
     };
-    el.onpointerup = function(e) {
-      if (el.hasPointerCapture && el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+    box.onpointerup = function(e) {
+      if (box.hasPointerCapture && box.hasPointerCapture(e.pointerId)) box.releasePointerCapture(e.pointerId);
     };
   }
 
-  function init() {
-    if (!document.body) { setTimeout(init, 100); return; }
+  function boot() {
+    if (!document.body) { setTimeout(boot, 100); return; }
 
-    var st = document.createElement('style');
+    var st = el('style', '', '', document.head);
     st.textContent = '@keyframes vMq{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}'
       + 'body{background:#070d19!important;color:#f8fafc!important;font-family:Tajawal,Cairo,Tahoma,sans-serif!important}'
       + 'h1,h2,h3,h4{color:#ffd700!important}'
       + '#v-mq{background:linear-gradient(90deg,#060b14,#0b3b2c,#060b14);border-top:2px solid #ffd700;border-bottom:2px solid #ffd700;padding:8px 0;overflow:hidden;white-space:nowrap;direction:rtl}'
       + '#v-mq-t{display:inline-block;font-size:13.5px;font-weight:800;color:#ffd700;animation:vMq 28s linear infinite}'
       + '#flipbook-page-indicator,[data-flipbook-page]{display:none!important}';
-    document.head.appendChild(st);
 
-    var mq = document.createElement('div');
+    var mq = el('div', '', '', null);
     mq.id = 'v-mq';
-    mq.innerHTML = '<div id="v-mq-t">👑 بورصة العالمي الدولية للأصول والعقارات VIP • حماية السعي 365 يوماً</div>';
-    document.body.prepend(mq);
+    var mqT = el('div', '', '👑 بورصة العالمي الدولية للأصول والعقارات VIP • حماية السعي 365 يوماً', mq);
+    mqT.id = 'v-mq-t';
+    document.body.insertBefore(mq, document.body.firstChild);
 
     setInterval(function() {
       try {
         var d = new Date();
         var h = new Intl.DateTimeFormat('ar-SA-u-ca-islamic', { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
-        var el = document.getElementById('v-mq-t');
-        if (el) el.textContent = '🕰️ ' + d.toLocaleTimeString('ar-SA') + ' | 📅 ' + h + ' • 📌 ' + (window.__CUR_SP || '1️⃣ الزائر والمشتري') + ' • 👑 بورصة العالمي VIP • 🔐 حفظ السعي والملكية 365 يوماً';
+        mqT.textContent = '🕰️ ' + d.toLocaleTimeString('ar-SA') + ' | 📅 ' + h + ' • 📌 ' + (window.__CUR_SP || '1️⃣ الزائر والمشتري') + ' • 👑 بورصة العالمي VIP • 🔐 حفظ السعي والملكية 365 يوماً';
       } catch (_) {}
     }, 1000);
 
     var hdr = document.querySelector('header');
     if (hdr && !document.getElementById('vip-official-crest')) {
-      var cr = document.createElement('div');
+      var cr = el('div', 'display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 16px;margin:8px auto;max-width:860px;background:linear-gradient(135deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:18px;box-shadow:0 8px 25px rgba(255,215,0,.3)', '', null);
       cr.id = 'vip-official-crest'; cr.dir = 'rtl';
-      cr.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 16px;margin:8px auto;max-width:860px;background:linear-gradient(135deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:18px;box-shadow:0 8px 25px rgba(255,215,0,.3)';
-      cr.innerHTML = '<div style="width:52px;height:52px;border-radius:14px;background:#0b3b2c;border:2px solid #ffd700;display:flex;align-items:center;justify-content:center;font-size:28px">👑</div><div><div style="font-size:18px;font-weight:900;color:#ffd700">بورصة العالمي الدولية للأصول والعقارات VIP</div><div style="font-size:12px;color:#4ade80;font-weight:700">المنصة الموحدة للعقار والاستثمار والمعادن • https://onrender.com</div></div>';
-      hdr.prepend(cr);
+      el('div', 'width:52px;height:52px;border-radius:14px;background:#0b3b2c;border:2px solid #ffd700;display:flex;align-items:center;justify-content:center;font-size:28px', '👑', cr);
+      var txtBox = el('div', 'text-align:right', '', cr);
+      el('div', 'font-size:18px;font-weight:900;color:#ffd700', 'بورصة العالمي الدولية للأصول والعقارات VIP', txtBox);
+      el('div', 'font-size:12px;color:#4ade80;font-weight:700', 'المنصة الموحدة للعقار والاستثمار والمعادن • https://onrender.com', txtBox);
+      hdr.insertBefore(cr, hdr.firstChild);
     }
 
     setTimeout(function() {
@@ -92,10 +101,13 @@
       ];
 
       if (pages.length >= 6) {
-        var sc = document.createElement('div'); sc.dir = 'rtl';
-        sc.style.cssText = 'background:linear-gradient(135deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:14px;padding:12px;margin:10px 0';
-        sc.innerHTML = '<b style="color:#ffd700">💎 باقات الاشتراك:</b> 🆓 المجانية (0) • ⚡ الأسبوعية (29 ريال) • 🌟 الشهرية (99 ريال) • 👑 السنوية (799 ريال) <button id="go-p5" type="button" style="background:#ffd700;color:#000;border:none;border-radius:8px;padding:5px 12px;font-weight:800;margin-right:8px;cursor:pointer">💳 اشترك الآن ➔</button>';
+        var sc = el('div', 'background:linear-gradient(135deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:14px;padding:12px;margin:10px 0', '', null);
+        sc.dir = 'rtl';
+        el('span', 'color:#ffd700;font-weight:800', '💎 باقات الاشتراك: 🆓 المجانية (0) • ⚡ الأسبوعية (29 ريال) • 🌟 الشهرية (99 ريال) • 👑 السنوية (799 ريال) ', sc);
+        var goSub = el('button', 'background:#ffd700;color:#000;border:none;border-radius:8px;padding:5px 12px;font-weight:800;margin-right:8px;cursor:pointer', '💳 اشترك الآن ➔', sc);
         pages[0].insertBefore(sc, pages[0].firstChild);
 
-        var mt = document.createElement('div'); mt.dir = 'rtl';
-        mt.style.cssText = 'background:linear-gradient(135deg,#08101e,#1e1b4b);border:2px solid #ffd700;border-radius:14px;padding:12px;margin:10px 0;font-size:13px';
+        var mt = el('div', 'background:linear-gradient(135deg,#08101e,#1e1b4b);border:2px solid #ffd700;border-radius:14px;padding:12px;margin:10px 0;font-size:13px;line-height:1.8', '', null);
+        mt.dir = 'rtl';
+        el('div', 'color:#ffd700;font-weight:900', '🪙 بورصة المعادن والذهب والخطابات الرسمية (365 يوماً):', mt);
+        el('div', '', '• الذهب (1%): سبائك ذهب • قوالب ذهب • صفائح ذهب.', mt);

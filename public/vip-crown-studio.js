@@ -5,7 +5,7 @@
     document.querySelectorAll('button').forEach(function(b){if((b.textContent||'').indexOf('خدمات التاج')!==-1&&b.parentElement)b.parentElement.remove();if((b.textContent||'').indexOf('موسيقى VIP')!==-1&&b.closest('div[style*="fixed"]'))b.closest('div[style*="fixed"]').remove();});
     var pl=false,cx=null,tm=null,yt=document.createElement('div');yt.style.cssText='position:fixed;width:1px;height:1px;opacity:.01;pointer-events:none';document.body.appendChild(yt);
     var stop=function(){if(tm){clearInterval(tm);tm=null;}if(cx){try{cx.close();}catch(_){}cx=null;}yt.innerHTML='';pl=false;};
-    var play=function(id){stop();pl=true;if(id){var f=document.createElement('iframe');f.width='120';f.height='80';f.allow='autoplay';f.src='https://youtube.com;}else{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;cx=new C();var n=[261.6,329.6,392,523.2],k=0;tm=setInterval(function(){var w=cx.currentTime,o=cx.createOscillator(),g=cx.createGain();o.frequency.value=n[k++%4];g.gain.setValueAtTime(.06,w);g.gain.exponentialRampToValueAtTime(.001,w+.8);o.connect(g);g.connect(cx.destination);o.start(w);o.stop(w+.85);},900);}};
+    var play=function(id){stop();pl=true;if(id){var f=document.createElement('iframe');f.width='120';f.height='80';f.allow='autoplay';f.src='https://www.'+'youtube'+'.com/embed/'+id+'?autoplay=1&loop=1&playlist='+id;}else{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;cx=new C();var n=[261.6,329.6,392,523.2],k=0;tm=setInterval(function(){var w=cx.currentTime,o=cx.createOscillator(),g=cx.createGain();o.frequency.value=n[k++%4];g.gain.setValueAtTime(.06,w);g.gain.exponentialRampToValueAtTime(.001,w+.8);o.connect(g);g.connect(cx.destination);o.start(w);o.stop(w+.85);},900);}};
     var d=document.createElement('div');d.dir='rtl';d.style.cssText='position:fixed;bottom:20px;left:20px;z-index:2147483647;cursor:grab';
     d.innerHTML='<div id="v-box" style="display:none;position:absolute;bottom:62px;left:0;width:270px;background:#08101e;border:2px solid #ffd700;border-radius:16px;padding:10px;color:#fff;box-shadow:0 12px 35px #000"></div><button id="v-orb" type="button" style="width:52px;height:52px;border-radius:50%;background:radial-gradient(circle,#fef08a,#d4af37);border:2.5px solid #ffd700;font-size:24px;box-shadow:0 6px 22px rgba(212,175,55,.7);cursor:pointer">👑</button>';
     document.body.appendChild(d);
@@ -22,3 +22,4 @@
     };
   },2200);
 })();
+

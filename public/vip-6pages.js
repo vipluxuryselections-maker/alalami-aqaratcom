@@ -72,3 +72,21 @@
   setTimeout(cleanTop, 2600);
   setInterval(cleanTop, 3000);
 })();
+(function(){
+  setInterval(function(){
+    document.querySelectorAll('div,section').forEach(function(el){
+      var t = (el.textContent||'').trim();
+      if (el.id !== 'v6-spec-bar' && !el.closest('#v6-spec-bar') && !el.closest('#v-box')) {
+        if ((t.indexOf('2. المطور والتطوير والمشاريع') === 0 || t.indexOf('3. المستثمر والتمويل') === 0 || t.indexOf('4. الوسيط وحفظ السعي') === 0 || t.indexOf('5. المبيعات والبورصات') === 0 || t.indexOf('6. المحتوى الصوتي والكتاب') === 0 || t.indexOf('منظومة التسويق بالعمولة الشاملة (12 منصة') === 0) && el.offsetHeight < 500) {
+          el.style.display = 'none';
+        }
+      }
+    });
+    document.querySelectorAll('button').forEach(function(b){
+      var tx = (b.textContent||'').trim();
+      if ((tx === 'السابق' || tx === 'التالي' || tx.indexOf('استوديو ذكي للواتساب') !== -1) && b.parentElement) {
+        b.parentElement.style.display = 'none';
+      }
+    });
+  }, 1500);
+})();

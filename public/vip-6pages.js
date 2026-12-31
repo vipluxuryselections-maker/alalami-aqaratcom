@@ -32,3 +32,22 @@
     }
   }, 2100);
 })();
+(function(){
+  function pinTopEverywhere() {
+    var hdr = document.querySelector('header');
+    var mq = document.getElementById('vip-marquee-bar');
+    var bar6 = document.getElementById('v6-spec-bar');
+    if (hdr && document.body) {
+      hdr.style.display = 'block';
+      if (mq) document.body.insertBefore(hdr, mq.nextSibling);
+      else document.body.insertBefore(hdr, document.body.firstChild);
+    }
+    if (bar6 && hdr && hdr.parentElement) {
+      hdr.parentElement.insertBefore(bar6, hdr.nextSibling);
+    }
+  }
+  setTimeout(pinTopEverywhere, 2500);
+  document.addEventListener('click', function(e) {
+    if (e.target && e.target.closest && e.target.closest('#v6-spec-bar')) setTimeout(pinTopEverywhere, 60);
+  });
+})();

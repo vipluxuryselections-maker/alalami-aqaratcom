@@ -19,3 +19,16 @@
     show(0);
   }, 1500);
 })();
+(function(){
+  setTimeout(function(){
+    var oldGrp = document.getElementById('vip-grouped-hub');
+    if (oldGrp) oldGrp.style.display = 'none';
+    var oldNav3 = document.getElementById('vip-3pages-nav');
+    if (oldNav3) oldNav3.style.display = 'none';
+    var bar6 = document.getElementById('v6-spec-bar');
+    var crest = document.getElementById('vip-official-crest');
+    if (bar6 && crest && crest.parentElement) {
+      crest.parentElement.insertBefore(bar6, crest.nextSibling);
+    }
+  }, 2100);
+})();

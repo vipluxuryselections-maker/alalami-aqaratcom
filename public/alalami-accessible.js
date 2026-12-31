@@ -1,6 +1,6 @@
 (function(){
-  if (window.__VIP_6PAGES_CLEAN_V2000__) return;
-  window.__VIP_6PAGES_CLEAN_V2000__ = true;
+  if (window.__VIP_6PAGES_FINAL_V3__) return;
+  window.__VIP_6PAGES_FINAL_V3__ = true;
 
   function makeDrag(el) {
     var sx = 0, sy = 0, ox = 0, oy = 0;

@@ -49,7 +49,7 @@
         ['🏦 حاسبة التمويل العقاري السعودي', '#065f46', '#fff', () => { const p = Number(prompt('سعر العقار (ريال):', '1400000') || 0); if (p > 0) alert('🏦 الدفعة الأولى (10%): ' + Math.round(p * 0.1).toLocaleString('ar-SA') + ' ريال | القسط التقديري: ' + Math.round((p * 0.9 * 1.78) / 240).toLocaleString('ar-SA') + ' ريال'); }],
         ['📡 رادار الفرص وفاحص السعر', '#991b1b', '#ffd700', () => { const a = Math.max(1, Number(prompt('المساحة م²:', '400') || 1)), p = Number(prompt('السعر ريال:', '1450000') || 0); alert('📡 سعر المتر: ' + Math.round(p / a).toLocaleString('ar-SA') + ' ريال/م²'); }],
         ['📜 سند العربون وحفظ السعي (PDF)', '#581c87', '#fde047', () => { const v = Number(prompt('قيمة الصفقة (ريال):', '2500000') || 0); if (v > 0) alert('📜 تم إصدار سند عربون وحفظ سعي رقم VIP-CNT-' + Date.now().toString(36).toUpperCase() + ' وحفظ حق المنصة 365 يوماً!'); }],
-        ['🎨 مولّد بوستر العرض VIP (PNG)', '#92400e', '#ffd700', () => { const ti = prompt('عنوان البوستر:', 'فرصة حصرية VIP'); if (ti) alert('🎨 تم تجهيز بوستر: ' + ti + ' مع رابط https://onrender.com'); }],
+        ['🎨 مولّد بوستر العرض VIP (PNG)', '#92400e', '#ffd700', () => { const ti = prompt('عنوان البوستر:', 'فرصة حصرية VIP'); if (ti) alert('🎨 تم تجهيز بوستر: ' + ti + ' مع رابط https://railway.app'); }],
         ['🏅 وسام الثقة الذهبي VIP', '#0f172a', '#ffd700', () => { const p = prompt('اسم الشريك / المنشأة:', 'شريك معتمد'); if (p) alert('🏅 تم إصدار شهادة وسام الثقة الذهبي VIP لـ (' + p + ')!'); }],
         ['📅 مجدول المعاينات والاجتماعات', '#0f766e', '#fff', () => { const a = prompt('العقار/المشروع:', 'فيلا شمال جدة'); if (a) alert('✅ تم تثبيت موعد المعاينة لـ (' + a + ') بحفظ حق المنصة 365 يوماً!'); }],
         ['🛡️ حاسبة حفظ حق المنصة والسعي', '#14532d', '#ffd700', () => { const v = Number(prompt('قيمة الصفقة (ريال):', '4000000') || 0); if (v > 0) alert('🛡️ إجمالي السعي (2.5%): ' + Math.round(v * 0.025).toLocaleString('ar-SA') + ' ريال | حق المنصة: ' + Math.round(v * 0.005).toLocaleString('ar-SA') + ' ريال'); }],
@@ -64,7 +64,7 @@
         ['⭐ التقييم والموثوقية الذكية', '#78350f', '#ffd700', () => alert('⭐ مؤشر موثوقية الشريك: 98.5%')],
         ['📑 فاحص الصكوك والمستندات', '#1e3a8a', '#ffd700', () => alert('📑 فاحص بيانات الصكوك والمطابقة المساحية جاهز!')],
         ['🔔 التنبيهات الفورية والرادار', '#065f46', '#ffd700', () => alert('🔔 رادار التنبيهات الفورية VIP مفعل!')],
-        ['⚙️ بوابة المطورين والربط API', '#1e1b4b', '#ffd700', () => alert('⚙️ https://onrender.com')],
+        ['⚙️ بوابة المطورين والربط API', '#1e1b4b', '#ffd700', () => alert('⚙️ https://railway.app')],
         ['🧾 الإيصالات والفوترة المنظمة', '#14532d', '#ffd700', () => alert('🧾 نظام الفوترة والإيصالات الإلكترونية الضريبية (15%) جاهز!')],
         ['💾 الأرشيف والنسخ الاحتياطي المشفر', '#0f172a', '#ffd700', () => alert('💾 النسخ الاحتياطي المشفر للبيانات مفعل!')],
         ['🛠️ صيانة العالمية VIP وما بعد البيع', '#0f766e', '#ffd700', () => alert('🛠️ مركز صيانة العالمية VIP وخدمة ما بعد البيع نشط!')]
@@ -79,7 +79,7 @@
       if (el.children.length > 0) return;
       const t = (el.textContent || '').trim();
       if (t === 'لا توجد بيانات حسابات بنكية متاحة حالياً.' || t === 'لا يوجد آيبان سعودي صالح مسجل للتحويل حالياً.') el.innerHTML = '🏦 <b>مصرف الراجحي</b> — المستفيد: <b>شركة عالم الحنان للتجارة</b> | الآيبان: <code style="color:#4ade80;direction:ltr">SA6780000130608019594087</code>';
-      else if (t === 'لا توجد قنوات تواصل متاحة حالياً.') el.innerHTML = '🌐 <b>البوابة الرسمية:</b> <a href="https://onrender.com" target="_blank" style="color:#ffd700">https://onrender.com</a>';
+      else if (t === 'لا توجد قنوات تواصل متاحة حالياً.') el.innerHTML = '🌐 <b>البوابة الرسمية:</b> <a href="https://railway.app" target="_blank" style="color:#ffd700">https://railway.app</a>';
     });
   }
   setTimeout(fillAll, 600);
@@ -98,7 +98,7 @@
     // 2. تصحيح الرابط الكامل في قنوات التواصل + المزامنة السحابية للمهام
     document.querySelectorAll('p, li, a').forEach(el => {
       const t = (el.textContent || '').trim();
-      if (t === 'https://onrender.com') { el.textContent = 'https://onrender.com'; if (el.href) el.href = 'https://onrender.com'; }
+      if (t === 'https://railway.app') { el.textContent = 'https://railway.app'; if (el.href) el.href = 'https://railway.app'; }
       else if (el.children.length === 0 && t.includes('قائمة محلية على هذا الجهاز فقط؛ لا تتم مزامنة مهام العملاء مع الخادم')) {
         el.innerHTML = '☁️ <b style="color:#4ade80">متصل بالمزامنة السحابية الآمنة VIP:</b> يتم حفظ مهامك وملاحظاتك محلياً وسحابياً مع حماية الخصوصية.';
       }
@@ -119,7 +119,7 @@
         ['t-aff12', '🛍️ متاجر التسويق بالعمولة الـ 12', '#4c1d95', () => { const s = document.getElementById('affiliate-section'); if (s) s.scrollIntoView({ behavior: 'smooth' }); }],
         ['t-pay', '💳 بوابة الدفع الفوري Tap والآيبان', '#14532d', () => { const s = document.getElementById('partners-section'); if (s) s.scrollIntoView({ behavior: 'smooth' }); }],
         ['t-crm', '📇 سجل العملاء وحفظ السعي 365 يوماً', '#1e293b', () => { const s = document.getElementById('office-section'); if (s) s.scrollIntoView({ behavior: 'smooth' }); }],
-        ['t-help', '🎧 الدعم الفني السريع وخدمة VIP', '#0369a1', () => alert('🎧 مركز دعم منصة العالمي VIP نشط على مدار الساعة: https://onrender.com')]
+        ['t-help', '🎧 الدعم الفني السريع وخدمة VIP', '#0369a1', () => alert('🎧 مركز دعم منصة العالمي VIP نشط على مدار الساعة: https://railway.app')]
       ];
       extra12.forEach(([id, txt, bg, fn]) => {
         const b = document.createElement('button'); b.id = id; b.type = 'button';
@@ -142,7 +142,7 @@
         b.style.cssText = 'background:linear-gradient(135deg,#08101e,#0b3b2c);border:2px solid #d4af37;border-radius:16px;padding:14px;margin:12px 0;color:#fff';
         b.innerHTML = '<h3 style="margin:0 0 8px;color:#ffd700;font-size:15px">🌐 منصات التسويق بالعمولة المعتمدة + الرابط الذكي + الأكواد + أرباح النقر (30%)</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:6px;margin:8px 0;font-size:12px"><a href="https://noon.com" target="_blank" style="background:#162038;border:1px solid #ffd700;border-radius:8px;padding:7px;color:#ffd700;text-align:center;text-decoration:none;font-weight:bold">🟡 نون • شي إن</a><a href="https://amazon.sa" target="_blank" style="background:#162038;border:1px solid #475569;border-radius:8px;padding:7px;color:#fff;text-align:center;text-decoration:none;font-weight:bold">📦 أمازون السعودية</a><a href="https://salla.com" target="_blank" style="background:#162038;border:1px solid #475569;border-radius:8px;padding:7px;color:#4ade80;text-align:center;text-decoration:none;font-weight:bold">🛍️ سلة Salla</a><a href="https://zid.sa" target="_blank" style="background:#162038;border:1px solid #475569;border-radius:8px;padding:7px;color:#4ade80;text-align:center;text-decoration:none;font-weight:bold">🏪 زد Zid</a><a href="https://arabyads.com" target="_blank" style="background:#162038;border:1px solid #38bdf8;border-radius:8px;padding:7px;color:#38bdf8;text-align:center;text-decoration:none;font-weight:bold">🚀 عربي أدز</a><a href="https://admitad.com" target="_blank" style="background:#162038;border:1px solid #38bdf8;border-radius:8px;padding:7px;color:#38bdf8;text-align:center;text-decoration:none;font-weight:bold">💎 ادميتاد</a></div><button id="af-mk" type="button" style="width:100%;background:#d4af37;color:#000;border:none;border-radius:8px;padding:9px;font-weight:800;cursor:pointer">🔗 توليد ونسخ رابط التسوق الذكي (حصة المنصة 30%)</button>';
         affH.parentElement.insertBefore(b, affH.nextSibling);
-        b.querySelector('#af-mk').onclick = () => { navigator.clipboard.writeText('https://onrender.com'); alert('✅ تم نسخ الرابط الذكي: https://onrender.com'); };
+        b.querySelector('#af-mk').onclick = () => { navigator.clipboard.writeText('https://railway.app'); alert('✅ تم نسخ الرابط الذكي: https://railway.app'); };
       }
     }
 
@@ -180,7 +180,7 @@
     const final10 = [
       ['t-sign', '✍️ الختم والتوقيع الرقمي المرقّم', '#1e3a8a', () => alert('✍️ تم توليد ختم اعتماد رقمي مرقّم VIP-SIGN-' + Date.now().toString(36).toUpperCase() + ' صالح للمسودات والعروض.')],
       ['t-inst', '📆 حاسبة البيع الآجل (5 و10 دفعات)', '#065f46', () => { const v=Number(prompt('قيمة الصفقة الآجلة (ريال):','1000000')||0); if(v>0) alert('📆 5 دفعات: '+Math.round(v/5).toLocaleString('ar-SA')+' ريال/دفعة | 10 دفعات: '+Math.round(v/10).toLocaleString('ar-SA')+' ريال/دفعة + 5% سعي.'); }],
-      ['t-inv', '📣 مركز دعوة التجار والمشاهير', '#78350f', () => { navigator.clipboard.writeText('https://onrender.com'); alert('📣 تم نسخ رابط الدعوة الرسمي لحفظ حقوق الإحالة 365 يوماً!'); }],
+      ['t-inv', '📣 مركز دعوة التجار والمشاهير', '#78350f', () => { navigator.clipboard.writeText('https://railway.app'); alert('📣 تم نسخ رابط الدعوة الرسمي لحفظ حقوق الإحالة 365 يوماً!'); }],
       ['t-jobs', '💼 بوابة التوظيف والكفاءات العقارية', '#312e81', () => { const s=document.getElementById('partners-section'); if(s) s.scrollIntoView({behavior:'smooth'}); }],
       ['t-mega2', '🏛️ رادار الأراضي الخام والمناقصات', '#7f1d1d', () => alert('🏛️ رادار الأراضي الخام والمخططات الكبرى نشط في الرياض وجدة والمنطقة الشرقية.')],
       ['t-comp', '⚖️ مقارنة عقارين جنباً إلى جنب', '#0f766e', () => { const p1=Number(prompt('سعر العقار الأول:','1500000')||0), p2=Number(prompt('سعر العقار الثاني:','1800000')||0); if(p1&&p2) alert('⚖️ الفرق السعري بين العقارين: '+Math.abs(p1-p2).toLocaleString('ar-SA')+' ريال.'); }],
@@ -224,7 +224,7 @@
   function bindAffEvents(box) {
     const upd = () => { const k = Number(localStorage.getItem('alalami_aff_clicks') || 0); box.querySelectorAll('.vip-aff-stats').forEach(s => s.textContent = '📊 أرباح النقر وحصة المنصة: ' + k + ' نقرة | العائد: ' + (k * 0.5).toFixed(2) + ' ريال | حصة المنصة المحفوظة: 30%'); };
     upd();
-    box.querySelectorAll('.vip-aff-copy').forEach(b => b.onclick = () => { const u = 'https://onrender.com'; navigator.clipboard.writeText(u); localStorage.setItem('alalami_aff_clicks', String(Number(localStorage.getItem('alalami_aff_clicks') || 0) + 1)); upd(); alert('✅ تم نسخ الرابط الذكي: ' + u); });
+    box.querySelectorAll('.vip-aff-copy').forEach(b => b.onclick = () => { const u = 'https://railway.app'; navigator.clipboard.writeText(u); localStorage.setItem('alalami_aff_clicks', String(Number(localStorage.getItem('alalami_aff_clicks') || 0) + 1)); upd(); alert('✅ تم نسخ الرابط الذكي: ' + u); });
     box.querySelectorAll('a,button[data-cd]').forEach(el => el.onclick = () => { if (el.dataset.cd) { navigator.clipboard.writeText(el.dataset.cd); alert('✅ تم نسخ الكود: ' + el.dataset.cd); } localStorage.setItem('alalami_aff_clicks', String(Number(localStorage.getItem('alalami_aff_clicks') || 0) + 1)); upd(); });
   }
 
@@ -539,7 +539,7 @@
     if (hdr && !document.getElementById('vip-official-crest')) {
       const crest = document.createElement('div'); crest.id = 'vip-official-crest'; crest.dir = 'rtl';
       crest.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 16px;margin:8px auto;max-width:820px;background:linear-gradient(135deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:18px;box-shadow:0 8px 25px rgba(255,215,0,0.28)';
-      crest.innerHTML = '<div style="width:52px;height:52px;border-radius:14px;background:radial-gradient(circle,#1e6b4b,#060b14);border:2px solid #ffd700;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="32" height="32" viewBox="0 0 64 64" fill="none"><path d="M10 46L6 20L21 31L32 14L43 31L58 20L54 46H10Z" fill="#FFD700"/><rect x="10" y="48" width="44" height="5" rx="2.5" fill="#FFD700"/></svg></div><div style="text-align:right"><div style="font-size:18px;font-weight:900;color:#ffd700">👑 بورصة العالمي الدولية للأصول والعقارات VIP</div><div style="font-size:12.5px;color:#4ade80;font-weight:700">المنصة الموحدة للعقار والاستثمار وتداول الأصول المتعددة • https://onrender.com</div></div>';
+      crest.innerHTML = '<div style="width:52px;height:52px;border-radius:14px;background:radial-gradient(circle,#1e6b4b,#060b14);border:2px solid #ffd700;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="32" height="32" viewBox="0 0 64 64" fill="none"><path d="M10 46L6 20L21 31L32 14L43 31L58 20L54 46H10Z" fill="#FFD700"/><rect x="10" y="48" width="44" height="5" rx="2.5" fill="#FFD700"/></svg></div><div style="text-align:right"><div style="font-size:18px;font-weight:900;color:#ffd700">👑 بورصة العالمي الدولية للأصول والعقارات VIP</div><div style="font-size:12.5px;color:#4ade80;font-weight:700">المنصة الموحدة للعقار والاستثمار وتداول الأصول المتعددة • https://railway.app</div></div>';
       hdr.prepend(crest);
     }
 

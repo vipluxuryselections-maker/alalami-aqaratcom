@@ -3298,7 +3298,7 @@ app.get('/api/platform/info', (req, res) => {
   if (process.env.PLATFORM_BANK_HOLDER) platformSettings.bankHolder = process.env.PLATFORM_BANK_HOLDER;
   if (process.env.PLATFORM_BANK_IBAN) {
     platformSettings.bankAccounts = [{ bankName: process.env.PLATFORM_BANK_NAME || "مصرف الراجحي", accountHolder: process.env.PLATFORM_BANK_HOLDER || "شركة عالم الحنان للتجارة", iban: process.env.PLATFORM_BANK_IBAN }];
-    platformSettings.contactChannels = [{ label: "البوابة الإلكترونية الرسمية", url: "https://onrender.com" }, { label: "الدعم الفني وخدمة العملاء VIP", url: "https://onrender.com" }]; platformSettings.iban = process.env.PLATFORM_BANK_IBAN; platformSettings.bankIban = process.env.PLATFORM_BANK_IBAN; platformSettings.accountName = process.env.PLATFORM_BANK_HOLDER || "شركة عالم الحنان للتجارة"; }
+    platformSettings.contactChannels = [{ label: "البوابة الإلكترونية الرسمية", url: "https://railway.app" }, { label: "الدعم الفني وخدمة العملاء VIP", url: "https://railway.app" }]; platformSettings.iban = process.env.PLATFORM_BANK_IBAN; platformSettings.bankIban = process.env.PLATFORM_BANK_IBAN; platformSettings.accountName = process.env.PLATFORM_BANK_HOLDER || "شركة عالم الحنان للتجارة"; }
   res.json({
     success: true,
     settings: platformSettings,
@@ -4214,7 +4214,7 @@ if (typeof app !== "undefined" && app.post) {
         await vipFcmAdmin.messaging().send({
           topic,
           notification: { title: "🔔 طلب جديد — " + city, body: bodyText },
-          data: { city, purpose, url: "https://onrender.com" }
+          data: { city, purpose, url: "https://railway.app" }
         }).catch(() => {});
       }
 
@@ -4268,6 +4268,7 @@ module.exports = {
   io,
   server,
 };
+
 
 
 

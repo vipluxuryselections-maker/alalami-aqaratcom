@@ -591,3 +591,11 @@
     }
   }, 1200);
 })();
+(function(){
+  setInterval(function(){
+    var d = document.getElementById('vip-luxury-crown-dock'); if (d) d.remove();
+    document.querySelectorAll('button').forEach(function(b){
+      if ((b.textContent||'').trim() === '👑' && b.parentElement && b.parentElement.style.position === 'fixed') b.parentElement.remove();
+    });
+  }, 500);
+})();

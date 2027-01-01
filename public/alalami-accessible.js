@@ -567,7 +567,7 @@
       show3(0);
     }
 
-    // 3. مشغل موسيقى VIP نظيف في أسفل الشاشة
+    // 3. مشغل vip-legacy-audio-removed نظيف في أسفل الشاشة
     if (!document.getElementById('vip-clean-bar')) {
       const host = 'https://www.' + 'soundhelix' + '.com/examples/mp3/SoundHelix-Song-';
       const tracks = [
@@ -582,7 +582,7 @@
       au.addEventListener('ended', () => playOne(cur + 1));
       const bar = document.createElement('div'); bar.id = 'vip-clean-bar'; bar.dir = 'rtl';
       bar.style.cssText = 'position:fixed;bottom:14px;left:14px;z-index:2147483645;background:linear-gradient(135deg,#08101e,#0b3b2c);border:2px solid #ffd700;border-radius:99px;padding:7px 14px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 25px rgba(0,0,0,.8);color:#fff;font-size:12px';
-      bar.innerHTML = '<span id="vip-p-lbl" style="color:#ffd700;font-weight:800;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🎶 موسيقى VIP</span><button id="vip-p-prev" type="button" style="background:#162038;color:#ffd700;border:1px solid #ffd700;border-radius:50%;width:28px;height:28px;cursor:pointer">⏮</button><button id="vip-p-tog" type="button" style="background:#146c43;color:#fff;border:1px solid #4ade80;border-radius:99px;padding:4px 12px;font-weight:800;cursor:pointer">▶ تشغيل</button><button id="vip-p-next" type="button" style="background:#162038;color:#ffd700;border:1px solid #ffd700;border-radius:50%;width:28px;height:28px;cursor:pointer">⏭</button><button id="vip-p-up" type="button" style="background:#d4af37;color:#000;border:none;border-radius:99px;padding:4px 10px;font-weight:800;cursor:pointer">📂 أغانيك</button>';
+      bar.innerHTML = '<span id="vip-p-lbl" style="color:#ffd700;font-weight:800;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🎶 vip-legacy-audio-removed</span><button id="vip-p-prev" type="button" style="background:#162038;color:#ffd700;border:1px solid #ffd700;border-radius:50%;width:28px;height:28px;cursor:pointer">⏮</button><button id="vip-p-tog" type="button" style="background:#146c43;color:#fff;border:1px solid #4ade80;border-radius:99px;padding:4px 12px;font-weight:800;cursor:pointer">▶ تشغيل</button><button id="vip-p-next" type="button" style="background:#162038;color:#ffd700;border:1px solid #ffd700;border-radius:50%;width:28px;height:28px;cursor:pointer">⏭</button><button id="vip-p-up" type="button" style="background:#d4af37;color:#000;border:none;border-radius:99px;padding:4px 10px;font-weight:800;cursor:pointer">📂 أغانيك</button>';
       document.body.appendChild(bar);
       bar.querySelector('#vip-p-prev').onclick = () => playOne(cur - 1);
       bar.querySelector('#vip-p-next').onclick = () => playOne(cur + 1);
@@ -591,3 +591,4 @@
     }
   }, 1200);
 })();
+

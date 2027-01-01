@@ -43,3 +43,4 @@
   }
   setTimeout(boot,1000);
 })();
+(function(){setInterval(function(){document.querySelectorAll(".flipbook-page").forEach(function(pg){var list=Array.from(pg.querySelectorAll("section,article,div.card,div.panel,div.box")).filter(function(el){return !el.closest("details")&&el.querySelector("h2,h3")&&el.offsetHeight>120&&el.offsetWidth>260;});list.forEach(function(sec,idx){if(idx<3||sec.dataset.vDet)return;sec.dataset.vDet="1";var h=sec.querySelector("h2,h3");var title=(h.textContent||"").replace(/\s+/g," ").trim();if(title.length>52)title=title.slice(0,52)+"...";var det=document.createElement("details");det.dir="rtl";det.style.cssText="margin:8px 0!important;width:100%!important";var sum=document.createElement("summary");sum.className="vip-acc-summary";sum.textContent="▼  "+title;det.appendChild(sum);sec.parentNode.insertBefore(det,sec);det.appendChild(sec);});});},1200);})();

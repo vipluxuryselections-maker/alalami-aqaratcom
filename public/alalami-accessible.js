@@ -530,7 +530,7 @@
 ;(function(){
   if (window.__VIP_RESTORE_ALL65_AND_3P_V600__) return; window.__VIP_RESTORE_ALL65_AND_3P_V600__ = true;
   const lux = document.createElement('style');
-  lux.textContent = 'body{background:#070d19!important;color:#f8fafc!important}h1,h2,h3,h4{color:#ffd700!important}#flipbook-page-indicator,[data-flipbook-page]{display:none!important}';
+  lux.textContent = 'body{background:#070d19!important;color:#f8fafc!important}h1,h2,h3,h4{color:#ffd700!important}#flipbook-page-indicator-disabled,[data-flipbook-page]{display:none!important}';
   document.head.appendChild(lux);
 
   setTimeout(() => {

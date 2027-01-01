@@ -2164,8 +2164,25 @@
 
 <script src="/vip-master-bundle.js?v=202799"></script>  <script src="smart-importer.js"></script>
 <script src="alalami-core-upgrade.js?v=20261229001118"></script>
-<script src="alalami-ios-ready.js?v=1"></script><script src="alalami-accessible.js?v=20261231221112"></script><script src="vip-grand-portal.js?v=20270101023422"></script><script src="vip-layout-clean.js?v=20270101144003"></script></body>
+<script src="alalami-ios-ready.js?v=1"></script><script src="alalami-accessible.js?v=20261231221112"></script><script src="vip-grand-portal.js?v=20270101023422"></script><script src="vip-layout-clean.js?v=20270101144003"></script><script id="vip-native-core-2027">
+document.addEventListener("DOMContentLoaded",function(){
+  setTimeout(function(){
+    document.querySelectorAll(".flipbook-page").forEach(function(pg){
+      var secs=Array.from(pg.querySelectorAll("section,div.card,div.panel")).filter(function(el){return !el.closest("details")&&el.querySelector("h2,h3")&&el.offsetHeight>130;});
+      secs.forEach(function(sec,i){
+        if(i<3)return;
+        var h=sec.querySelector("h2,h3"); var t=(h.textContent||"").trim();
+        var det=document.createElement("details"); det.dir="rtl"; det.style.margin="8px 0";
+        var sum=document.createElement("summary"); sum.className="vip-acc-summary"; sum.textContent="▼  "+t;
+        det.appendChild(sum); sec.parentNode.insertBefore(det,sec); det.appendChild(sec);
+      });
+    });
+  },1200);
+});
+</script>
+</body>
 </html>
+
 
 
 

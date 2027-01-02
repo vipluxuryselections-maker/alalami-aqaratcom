@@ -48,3 +48,14 @@
     if(mb)mb.innerHTML="<span>⏸ إيقاف موسيقى الخلفية</span><span>🎹</span>";
   };
 })();
+(function(){
+  var pn=document.getElementById("pianoDrawer"); if(!pn)return;
+  var ytBox=document.createElement("div");
+  ytBox.style.cssText="border:1.5px solid gold;border-radius:12px;padding:8px;margin:6px 0;background:#020a08";
+  ytBox.innerHTML='<div style="color:gold;font-size:12px;font-weight:900;margin-bottom:5px">🎬 استوديو YouTube الرسمي (موسيقى هادئة):</div><button type="button" class="vip-btn" id="playPresetYt" style="width:100%">▶️ تشغيل معزوفة الهدوء الملكية</button><input id="ytCustomUrl" placeholder="أو الصق أي رابط يوتيوب آخر..."><div style="display:flex;gap:4px"><button type="button" class="vip-btn" id="playCustomYt" style="flex:1">▶️ تشغيل</button><button type="button" class="vip-btn" id="stopYtBtn" style="flex:1;border-color:#f87171;color:#fca5a5">⏹ إيقاف</button></div><div id="ytFrameWrap" style="margin-top:6px"></div>';
+  pn.appendChild(ytBox);
+  function loadYt(id){document.getElementById("ytFrameWrap").innerHTML='<iframe width="100%" height="140" src="https://youtube.com" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen style="border-radius:10px;border:1px solid gold"></iframe>';}
+  document.getElementById("playPresetYt").onclick=function(){loadYt("KE0H0aEIRtk");};
+  document.getElementById("playCustomYt").onclick=function(){var u=document.getElementById("ytCustomUrl").value.trim();var m=u.match(/(?:v=|youtu\.be\/|embed\/)([A-Za-z0-9_-]{11})/);if(!m)return alert("يرجى لصق رابط يوتيوب صحيح");loadYt(m[1]);};
+  document.getElementById("stopYtBtn").onclick=function(){document.getElementById("ytFrameWrap").innerHTML="";};
+})();

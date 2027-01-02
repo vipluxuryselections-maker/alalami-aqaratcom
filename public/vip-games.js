@@ -125,3 +125,26 @@
     },1400);
   };
 })();
+(function(){
+  var pn=document.getElementById("pianoDrawer"); if(!pn)return;
+  Array.from(pn.children).forEach(function(el,i){if(i>6)el.remove();});
+  var mb=document.getElementById("musicBtn"); if(mb)mb.style.display="none";
+  var det=document.createElement("details");
+  det.className="vip-acc"; det.open=true;
+  det.innerHTML='<summary><span>🎵 استوديو الموسيقى الخلفية (بدون نت)</span><span>▼</span></summary><div class="vip-acc-body" style="padding:10px"><select id="royalTrackSel"><option value="dose">1️⃣ جرعة من الهدوء (بيانو دافئ — بدون نت)</option><option value="calm">2️⃣ الهدوء الملكي (بيانو ناعم — بدون نت)</option><option value="rain">3️⃣ بيانو وصوت المطر الهادئ (بدون نت)</option><option value="strings">4️⃣ الوتر والتأمل الليلي (بدون نت)</option></select><div style="display:flex;gap:5px;margin-top:6px"><button type="button" class="vip-btn" id="rPlayBtn" style="flex:1">▶️ تشغيل</button><button type="button" class="vip-btn" id="rStopBtn" style="flex:1;border-color:#f87171;color:#fca5a5">⏹ إيقاف</button></div><input type="file" id="rFileIn" accept="audio/*" style="font-size:11px;margin-top:6px"><audio id="rAudEl" loop style="display:none"></audio></div>';
+  pn.appendChild(det);
+  var ac=null,iv=null,rn=null,aud=document.getElementById("rAudEl");
+  function stopAll(){if(iv){clearInterval(iv);iv=null;}if(rn){try{rn.stop();}catch(e){}rn=null;}if(ac){try{ac.close();}catch(e){}ac=null;}aud.pause();}
+  document.getElementById("rStopBtn").onclick=stopAll;
+  document.getElementById("rFileIn").onchange=function(){if(!this.files||!this.files[0])return;stopAll();aud.src=URL.createObjectURL(this.files[0]);aud.volume=0.4;aud.play();};
+  document.getElementById("rPlayBtn").onclick=function(){
+    stopAll();
+    if(aud.src&&document.getElementById("rFileIn").files.length){aud.play();return;}
+    var C=window.AudioContext||window.webkitAudioContext; if(!C)return;
+    ac=new C(); var m=document.getElementById("royalTrackSel").value,k=0;
+    if(m==="rain"){var b=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=b.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*0.015;rn=ac.createBufferSource();rn.buffer=b;rn.loop=true;rn.connect(ac.destination);rn.start();}
+    var map={dose:[[220,110],[261.6,130.8],[329.6,164.8],[293.6,146.8],[246.9,123.5],[220,110]],calm:[[261.6],[329.6],[392],[493.9],[523.2],[392]],rain:[[220],[261.6],[329.6],[392],[329.6],[261.6]],strings:[[196],[246.9],[293.6],[370],[440],[370]]};
+    var seq=map[m]||map.dose;
+    iv=setInterval(function(){if(!ac)return;var w=ac.currentTime,pr=seq[k++%seq.length];pr.forEach(function(f,ix){var o=ac.createOscillator(),g=ac.createGain();o.type=(m==="strings"?"triangle":"sine");o.frequency.value=f;g.gain.setValueAtTime(ix===0?0.06:0.03,w);g.gain.exponentialRampToValueAtTime(0.0005,w+1.6);o.connect(g);g.connect(ac.destination);o.start(w);o.stop(w+1.65);});},1250);
+  };
+})();

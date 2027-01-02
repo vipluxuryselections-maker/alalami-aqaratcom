@@ -42,3 +42,27 @@ document.addEventListener("DOMContentLoaded",function(){
     if(oc){el.removeAttribute("onclick");el.addEventListener("click",function(){if(oc.indexOf("openPage")!==-1){var m=oc.match(/openPage\((\d+)\)/);if(m)openPage(Number(m[1]));}else if(oc.indexOf("setL")!==-1){var m2=oc.match(/setL\('(\w+)'\)/);if(m2)setL(m2[1]);}else if(oc.indexOf("spk")!==-1){spk();}else if(oc.indexOf("togglePiano")!==-1){togglePiano();}else if(oc.indexOf("toggleMusic")!==-1){toggleMusic();}else if(oc.indexOf("magicPanel")!==-1){var p=document.getElementById("magicPanel");if(p)p.style.display=(p.style.display==="block"?"none":"block");}else if(oc.indexOf("welcomeGate")!==-1&&g){g.style.display="flex";}});}
   });
 });
+(function(){
+  var g=document.getElementById("welcomeGate");
+  document.querySelectorAll("button,a").forEach(function(el){
+    var oc=el.getAttribute("onclick");
+    if(!oc)return;
+    el.removeAttribute("onclick");
+    el.addEventListener("click",function(){
+      if(oc.indexOf("welcomeGate")!==-1&&g){g.style.display=(g.style.display==="none"?"flex":"none");}
+      else if(oc.indexOf("openPage")!==-1){var m=oc.match(/openPage\((\d+)\)/);if(m)openPage(Number(m[1]));}
+      else if(oc.indexOf("setL")!==-1){var m2=oc.match(/setL\('(\w+)'\)/);if(m2)setL(m2[1]);}
+      else if(oc.indexOf("spk")!==-1){spk();}
+      else if(oc.indexOf("togglePiano")!==-1){togglePiano();}
+      else if(oc.indexOf("toggleMusic")!==-1){toggleMusic();}
+      else if(oc.indexOf("magicPanel")!==-1){var p=document.getElementById("magicPanel");if(p)p.style.display=(p.style.display==="block"?"none":"block");}
+      else if(oc.indexOf("sendWaPromo")!==-1){sendWaPromo();}
+      else if(oc.indexOf("checkOwnerKey")!==-1){checkOwnerKey();}
+      else if(oc.indexOf("voiceDictate")!==-1){voiceDictate();}
+      else if(oc.indexOf("addNewListing")!==-1){addNewListing();}
+      else if(oc.indexOf("sL")!==-1){sL();}
+      else if(oc.indexOf("deal-room")!==-1){window.open("/deal-room.html","_blank");}
+      else if(oc.indexOf("alert")!==-1){var m3=oc.match(/alert\('([^']+)'\)/);if(m3)alert(m3[1]);}
+    });
+  });
+})();

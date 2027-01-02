@@ -34,3 +34,17 @@
     }
   };
 })();
+(function(){
+  var pn=document.getElementById("pianoDrawer"),aud=document.getElementById("bgAudioEl"),mb=document.getElementById("musicBtn");
+  if(!pn||!aud)return;
+  var uBox=document.createElement("div");
+  uBox.style.cssText="border:1px solid gold;border-radius:10px;padding:8px;margin:5px 0;background:#020a08";
+  uBox.innerHTML='<div style="color:gold;font-size:12px;font-weight:800;margin-bottom:4px">🌐 رابط مقطع صوتي مباشر (MP3 / بث ساعة أو ساعتين):</div><input id="bgAudioUrl" placeholder="الصق رابط MP3 المباشر هنا..."><button type="button" class="vip-btn" id="playUrlBtn" style="width:100%">▶️ تشغيل الرابط في الخلفية</button>';
+  pn.insertBefore(uBox,aud.parentElement.nextSibling);
+  document.getElementById("playUrlBtn").onclick=function(){
+    var u=document.getElementById("bgAudioUrl").value.trim();
+    if(!u)return alert("يرجى لصق رابط صوتي مباشر بصيغة MP3 أو OGG");
+    aud.src=u;aud.style.display="block";aud.volume=0.35;aud.play();
+    if(mb)mb.innerHTML="<span>⏸ إيقاف موسيقى الخلفية</span><span>🎹</span>";
+  };
+})();

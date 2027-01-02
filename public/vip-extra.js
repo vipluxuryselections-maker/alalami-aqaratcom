@@ -61,3 +61,27 @@
   document.getElementById("addListingBtn").addEventListener("click",function(){var t=document.getElementById("newTitle").value,c=document.getElementById("newCity").value,p=document.getElementById("newPrice").value;if(!t)return alert("أدخلي عنوان المشروع");fetch("/api/listings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:t,city:c,price:Number(p||0)})}).then(function(){alert("✅ تم نشر العرض في السحابة!");goPage(0);}).catch(function(){alert("✅ تم تسجيل العرض");});});
   var pl=false,cx=null,tm=null;document.getElementById("musicBtn").addEventListener("click",function(){var b=this;if(pl){clearInterval(tm);if(cx)cx.close();pl=false;b.innerHTML="<span>🎵 استوديو الموسيقى</span><span>🎹</span>";}else{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;cx=new C();var n=[261.6,329.6,392,523.2],k=0;tm=setInterval(function(){var w=cx.currentTime,o=cx.createOscillator(),g=cx.createGain();o.frequency.value=n[k++%4];g.gain.setValueAtTime(.06,w);g.gain.exponentialRampToValueAtTime(.001,w+.8);o.connect(g);g.connect(cx.destination);o.start(w);o.stop(w+.85);},900);pl=true;b.innerHTML="<span>⏸ إيقاف الموسيقى</span><span>🎹</span>";}});
 })();
+(function(){
+  var curLang="ar";
+  var dict={
+    ar:{title:"👑 بورصة العالمي الدولية للأصول والعقارات VIP",sub:"إحدى المنصات التابعة لشركة عالم الحنان للتجارة • المملكة العربية السعودية",enter:"✨ دخول البورصة الحية واستكشاف الفرص ➔",voice:"ar-SA",say:"هلا ومرحبا مليون، حيّاكم الله وبيّاكم في بورصة العالمي الدولية للأصول والعقارات في آي بي"},
+    en:{title:"👑 ALALAMI GLOBAL EXCHANGE VIP",sub:"A Platform by Alam Al-Hanan Trading Co. • Kingdom of Saudi Arabia",enter:"✨ Enter Live Exchange ➔",voice:"en-US",say:"Hello and a warm welcome to Alalami Global Exchange VIP."},
+    fr:{title:"👑 BOURSE INTERNATIONALE ALALAMI VIP",sub:"Une plateforme de Alam Al-Hanan Trading Co. • Arabie Saoudite",enter:"✨ Entrer dans la Bourse VIP ➔",voice:"fr-FR",say:"Bonjour et bienvenue à la Bourse Internationale Alalami VIP."},
+    es:{title:"👑 BOLSA INTERNACIONAL ALALAMI VIP",sub:"Una plataforma de Alam Al-Hanan Trading Co. • Arabia Saudita",enter:"✨ Entrar a la Bolsa VIP ➔",voice:"es-ES",say:"Hola y bienvenidos a la Bolsa Internacional Alalami VIP."},
+    tr:{title:"👑 ALALAMI ULUSLARARASI BORSA VIP",sub:"Alam Al-Hanan Ticaret Şirketi Platformu • Suudi Arabistan",enter:"✨ Borsaya Giriş Yapın ➔",voice:"tr-TR",say:"Hoş geldiniz, sefalar getirdiniz! Alalami Uluslararası Borsa VIP platformuna hoş geldiniz."},
+    zh:{title:"👑 国际阿拉米资产与房地产交易所 VIP",sub:"哈南世界贸易公司旗下平台 • 沙特阿拉伯王国",enter:"✨ 进入交易所探索商机 ➔",voice:"zh-CN",say:"你好，热烈欢迎来到国际阿拉米资产与房地产交易所 VIP"},
+    ja:{title:"👑 アルアラミ国際資産・不動産取引所 VIP",sub:"アラム・アルハナン商事プラットフォーム • サウジアラビア王国",enter:"✨ 取引所に入る ➔",voice:"ja-JP",say:"ようこそ、いらっしゃいませ！アルアラミ国際資産不動産取引所へようこそ。"}
+  };
+  function stopSpeak(){if("speechSynthesis" in window)window.speechSynthesis.cancel();}
+  function speakNow(){stopSpeak();if(!("speechSynthesis" in window))return;var u=new SpeechSynthesisUtterance(dict[curLang].say);var vs=window.speechSynthesis.getVoices();var p=dict[curLang].voice.split("-")[0];var m=vs.find(function(v){return (v.lang||"").toLowerCase().indexOf(p)===0;});if(m)u.voice=m;u.lang=dict[curLang].voice;window.speechSynthesis.speak(u);}
+  function goPage(idx){document.querySelectorAll(".page-sec").forEach(function(s,i){s.classList.toggle("active",i===idx);});document.querySelectorAll("#roleNav button").forEach(function(b,i){b.classList.toggle("active-tab",i===idx);});var p=document.getElementById("pianoDrawer");if(p)p.classList.remove("open");var mp=document.getElementById("magicPanel");if(mp)mp.style.display="none";window.scrollTo({top:0,behavior:"smooth"});}
+  var eb=document.getElementById("enterAppBtn");if(eb)eb.onclick=function(){stopSpeak();var g=document.getElementById("welcomeGate");if(g)g.style.display="none";};
+  var hw=document.getElementById("hubWelcomeBtn");if(hw)hw.onclick=function(){var g=document.getElementById("welcomeGate");if(g)g.style.display="flex";};
+  var sb=document.getElementById("spkBtn");if(sb)sb.onclick=speakNow;
+  var ssb=document.getElementById("stopSpkBtn");if(ssb)ssb.onclick=stopSpeak;
+  var hsb=document.getElementById("hubSpkBtn");if(hsb)hsb.onclick=speakNow;
+  var hssb=document.getElementById("hubStopSpkBtn");if(hssb)hssb.onclick=stopSpeak;
+  document.querySelectorAll("#langBar button[data-l]").forEach(function(b){b.onclick=function(){stopSpeak();curLang=b.getAttribute("data-l");document.documentElement.lang=curLang;document.documentElement.dir=(curLang==="ar"?"rtl":"ltr");document.getElementById("wTitle").textContent=dict[curLang].title;document.getElementById("wSub").textContent=dict[curLang].sub;document.getElementById("enterAppBtn").textContent=dict[curLang].enter;};});
+  document.querySelectorAll("#roleNav button").forEach(function(b){b.onclick=function(){goPage(Number(b.getAttribute("data-p")));};});
+  document.querySelectorAll("[data-goto]").forEach(function(b){b.onclick=function(){goPage(Number(b.getAttribute("data-goto")));};});
+})();

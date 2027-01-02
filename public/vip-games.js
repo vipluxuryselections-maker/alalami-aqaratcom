@@ -36,3 +36,7 @@
   btn.onclick=function(){if(origStop)origStop();aud.src="/calm-piano.mp3";aud.volume=0.45;aud.play().catch(function(){if(origPlay)origPlay();});};
   stp.onclick=function(){aud.pause();aud.currentTime=0;if(origStop)origStop();};
 })();
+(function(){
+  var sel=document.getElementById("royalTrackSel");
+  if(sel){var o=document.createElement("option");o.value="mp3";o.textContent="🎵 موسيقى الهدوء المحمّلة (MP3 مدمج 7.5MB)";sel.insertBefore(o,sel.firstChild);sel.value="mp3";}
+})();

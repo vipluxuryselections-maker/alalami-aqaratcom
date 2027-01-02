@@ -40,3 +40,11 @@
   var sel=document.getElementById("royalTrackSel");
   if(sel){var o=document.createElement("option");o.value="mp3";o.textContent="🎵 موسيقى الهدوء المحمّلة (MP3 مدمج 7.5MB)";sel.insertBefore(o,sel.firstChild);sel.value="mp3";}
 })();
+(function(){
+  var btn=document.getElementById("rPlayBtn"),stp=document.getElementById("rStopBtn"),sel=document.getElementById("royalTrackSel");
+  if(!btn)return;
+  var myAud=new Audio("/calm-piano.mp3"); myAud.loop=true; myAud.volume=0.5;
+  var oldP=btn.onclick,oldS=stp.onclick;
+  btn.onclick=function(){if(oldS)oldS();myAud.pause();if(!sel||sel.value==="mp3"){myAud.currentTime=0;myAud.play();return;}if(oldP)oldP();};
+  stp.onclick=function(){myAud.pause();myAud.currentTime=0;if(oldS)oldS();};
+})();

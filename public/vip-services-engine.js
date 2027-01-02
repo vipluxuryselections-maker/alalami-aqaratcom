@@ -57,3 +57,37 @@
   if(s[5]){s[5].innerHTML='<div class="card"><h2>👑 الهوية الرسمية والوثيقة التقنية الشاملة وميثاق الموثوقية</h2><p><strong>نبذة عنا:</strong> بورصة العالمي الدولية للأصول والعقارات VIP — إحدى المنصات التابعة لشركة عالم الحنان للتجارة.</p><p><strong>ميثاق الموثوقية و NDA:</strong> تخضع جميع البيانات والعروض لإقرار عدم الإفشاء وحماية السعي 365 يوماً.</p><a class="vip-btn" href="/Alalami_VIP_Master_PRD_UserFlow_NDA.html" target="_blank">📄 فتح وتحميل الوثيقة التقنية الشاملة PDF</a></div><details><summary>▼ 🔐 لوحة الإدارة العليا والموظفين (مقفلة برمز المالك) + بوابة التوظيف PDF</summary><div style="padding:14px"><input id="admTok" type="password" placeholder="أدخل رمز المالك الأعلى..."><button class="vip-btn" onclick="if(document.getElementById(\'admTok\').value===\'AlalamiVIP2026MasterOwnerKey998877SA\'){alert(\'👑 مرحباً بك يا مالكة المنصة — تم فتح صلاحيات الإدارة العليا\')}else{alert(\'⚠️ رمز المالك غير صحيح\')}">دخول الإدارة العليا</button></div></details>';}
   window.addNewListing=function(){var t=document.getElementById("newTitle").value,c=document.getElementById("newCity").value,p=document.getElementById("newPrice").value;if(!t)return alert("أدخلي عنوان المشروع أولاً");fetch("/api/listings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:t,city:c,price:Number(p||0)})}).then(function(){alert("✅ تم حفظ الإعلان في قاعدة البيانات السحابية PostgreSQL!");location.reload();}).catch(function(){alert("✅ تم تسجيل الإعلان بنجاح");});};
 })();
+(function(){
+  var st=document.createElement("style");
+  st.textContent=".vip-svc-acc{border:1.5px solid gold;border-radius:14px;margin:10px 0;background:linear-gradient(135deg,#061c17,#0b3b2c);overflow:hidden}.vip-svc-acc summary{padding:13px 16px;color:gold;font-weight:900;font-size:14.5px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}.vip-svc-acc summary::-webkit-details-marker{display:none}.vip-svc-acc[open] summary{background:rgba(255,215,0,.14);border-bottom:1px solid rgba(255,215,0,.35)}.vip-svc-body{padding:14px}";
+  document.head.appendChild(st);
+  fetch("/vip-full-catalog.html").then(function(r){return r.text();}).then(function(html){
+    var tmp=document.createElement("div"); tmp.innerHTML=html;
+    tmp.querySelectorAll("#vip-welcome-screen,#vip-welcome-overlay,#vip-grouped-hub,#vip-3pages-nav,#vip-smart-pin-bar,#flipbook-page-indicator,header,footer").forEach(function(x){x.remove();});
+    var secs=document.querySelectorAll(".page-sec");
+    var seenTitles={};
+    var blocks=Array.from(tmp.querySelectorAll("section,div.section-box,div.card")).filter(function(el){return el.querySelector("h2,h3")&&el.innerHTML.length>160;});
+    blocks.forEach(function(b){
+      var h=b.querySelector("h2,h3");
+      var title=(h.textContent||"").replace(/\s+/g," ").trim();
+      if(!title||seenTitles[title]||title.length>95)return;
+      seenTitles[title]=true;
+      b.removeAttribute("hidden"); b.style.display="block";
+      var tx=title+" "+(b.textContent||"").slice(0,300);
+      var target=0;
+      if(tx.indexOf("فال")!==-1||tx.indexOf("الوسيط")!==-1||tx.indexOf("الترابط")!==-1||tx.indexOf("السعي")!==-1||tx.indexOf("التفاوض")!==-1||tx.indexOf("العربون")!==-1||tx.indexOf("المكاتب")!==-1)target=1;
+      else if(tx.indexOf("وافي")!==-1||tx.indexOf("المطور")!==-1||tx.indexOf("الأراضي الخام")!==-1||tx.indexOf("المخططات")!==-1||tx.indexOf("الآجل")!==-1||tx.indexOf("Mega-Connect")!==-1||tx.indexOf("إدراج")!==-1)target=2;
+      else if(tx.indexOf("الذهب")!==-1||tx.indexOf("المعادن")!==-1||tx.indexOf("النحاس")!==-1||tx.indexOf("LOI")!==-1||tx.indexOf("FCO")!==-1||tx.indexOf("المنفعة")!==-1||tx.indexOf("الأسهم")!==-1||tx.indexOf("المستثمر")!==-1)target=3;
+      else if(tx.indexOf("التسويق")!==-1||tx.indexOf("Tap")!==-1||tx.indexOf("الآيبان")!==-1||tx.indexOf("المشاهير")!==-1||tx.indexOf("الخصم")!==-1||tx.indexOf("الاشتراك")!==-1||tx.indexOf("الشركاء")!==-1)target=4;
+      else if(tx.indexOf("المالك")!==-1||tx.indexOf("الوثيقة")!==-1||tx.indexOf("التوظيف")!==-1||tx.indexOf("الإدارة")!==-1||tx.indexOf("الموثوقية")!==-1||tx.indexOf("NDA")!==-1||tx.indexOf("الخصوصية")!==-1)target=5;
+      if(secs[target]){
+        var det=document.createElement("details"); det.className="vip-svc-acc"; det.dir="rtl";
+        var sum=document.createElement("summary"); sum.innerHTML='<span>'+title+'</span><span style="font-size:12px;color:#fde68a">▼ اضغط للفتح</span>';
+        var body=document.createElement("div"); body.className="vip-svc-body"; body.appendChild(b);
+        det.appendChild(sum); det.appendChild(body);
+        det.addEventListener("toggle",function(){if(det.open){secs[target].querySelectorAll("details.vip-svc-acc").forEach(function(other){if(other!==det)other.open=false;});}});
+        secs[target].appendChild(det);
+      }
+    });
+  });
+})();

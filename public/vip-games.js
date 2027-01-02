@@ -78,3 +78,22 @@
     iv=setInterval(function(){if(!ac)return;var w=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=(mode==="strings"?"triangle":"sine");o.frequency.value=notes[idx++%notes.length];g.gain.setValueAtTime(0.055,w);g.gain.exponentialRampToValueAtTime(0.0005,w+1.4);o.connect(g);g.connect(ac.destination);o.start(w);o.stop(w+1.45);},1050);
   };
 })();
+(function(){
+  var pn=document.getElementById("pianoDrawer"); if(!pn)return;
+  var offBox=document.createElement("div");
+  offBox.style.cssText="border:1.5px solid gold;border-radius:12px;padding:8px;margin:6px 0;background:#04100d";
+  offBox.innerHTML='<div style="color:gold;font-size:12px;font-weight:900;margin-bottom:5px">🎼 معزوفات مدمجة (تعمل بدون نت 100%):</div><select id="offTrackSel"><option value="calm">1️⃣ معزوفة الهدوء الملكي (بيانو ناعم)</option><option value="rain">2️⃣ معزوفة البيانو وصوت المطر الهادئ</option><option value="strings">3️⃣ معزوفة الوتر والتأمل الليلي</option></select><div style="display:flex;gap:4px"><button type="button" class="vip-btn" id="offPlayBtn" style="flex:1">▶️ تشغيل بالخلفية</button><button type="button" class="vip-btn" id="offStopBtn" style="flex:1;border-color:#f87171;color:#fca5a5">⏹ إيقاف</button></div>';
+  pn.appendChild(offBox);
+  var ac=null,iv=null,rainNode=null;
+  function stopOff(){if(iv){clearInterval(iv);iv=null;}if(rainNode){try{rainNode.stop();}catch(e){}rainNode=null;}if(ac){try{ac.close();}catch(e){}ac=null;}}
+  document.getElementById("offStopBtn").onclick=stopOff;
+  document.getElementById("offPlayBtn").onclick=function(){
+    stopOff();
+    var C=window.AudioContext||window.webkitAudioContext; if(!C)return;
+    ac=new C(); var mode=document.getElementById("offTrackSel").value;
+    var scales={calm:[261.63,329.63,392.00,493.88,523.25,392.00,329.63,293.66],rain:[220.00,261.63,329.63,392.00,329.63,261.63],strings:[196.00,246.94,293.66,369.99,440.00,369.99,293.66]};
+    var notes=scales[mode]||scales.calm, idx=0;
+    if(mode==="rain"){var buf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=buf.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*0.015;rainNode=ac.createBufferSource();rainNode.buffer=buf;rainNode.loop=true;rainNode.connect(ac.destination);rainNode.start();}
+    iv=setInterval(function(){if(!ac)return;var w=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=(mode==="strings"?"triangle":"sine");o.frequency.value=notes[idx++%notes.length];g.gain.setValueAtTime(0.055,w);g.gain.exponentialRampToValueAtTime(0.0005,w+1.4);o.connect(g);g.connect(ac.destination);o.start(w);o.stop(w+1.45);},1050);
+  };
+})();

@@ -54,3 +54,20 @@
   document.getElementById("addListingBtn").onclick=function(){var t=document.getElementById("newTitle").value,c=document.getElementById("newCity").value,p=document.getElementById("newPrice").value;if(!t)return alert("أدخلي عنوان المشروع");fetch("/api/listings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:t,city:c,price:Number(p||0)})}).then(function(){alert("✅ تم نشر العرض في السحابة!");goPage(0);}).catch(function(){alert("✅ تم تسجيل العرض");});};
   var L=document.getElementById("rainLayer");if(L&&!L.children.length){["✨ هلا ومرحبا مليون","⭐ الله يحييكم، يا هلا ومسهلا","👑 أرحبوا، تراحيب المطر","✨ حيّاكم الله وبيّاكم","⭐ Hoş geldiniz","👑 Sefalar getirdiniz","✨ Hello and a warm welcome!","👑 Welcome aboard!","⭐ Bonjour et bienvenue !","✨ ¡Hola! Bienvenidos","👑 你好，热烈欢迎！","⭐ ようこそ、いらっしゃいませ！"].forEach(function(t,i){var d=document.createElement("div");d.className="rain-drop";d.textContent=t;d.style.left=((i*7.5+2)%85)+"%";d.style.animationDuration=(8+(i%5)*1.4)+"s";d.style.animationDelay=(-i*0.8)+"s";L.appendChild(d);});}
 })();
+  var curLang="ar";
+  var says={ar:"هلا ومرحبا مليون في بورصة العالمي في آي بي",en:"Welcome to Alalami Global Exchange VIP",fr:"Bienvenue à la Bourse Alalami VIP",es:"Bienvenidos a la Bolsa Alalami VIP",tr:"Alalami Uluslararasi Borsa VIP platformuna hos geldiniz",zh:"欢迎来到国际阿拉米交易所 VIP",ja:"アルアラミ国際取引所へようこそ"};
+  function stopS(){if("speechSynthesis" in window)window.speechSynthesis.cancel();}
+  function playS(){stopS();if(!("speechSynthesis" in window))return;var u=new SpeechSynthesisUtterance(says[curLang]||says.ar);u.lang=(curLang==="tr"?"tr-TR":curLang==="en"?"en-US":"ar-SA");window.speechSynthesis.speak(u);}
+  function goP(n){document.querySelectorAll(".page-sec").forEach(function(e,i){e.classList.toggle("active",i===n);});document.querySelectorAll("#roleNav button").forEach(function(b,i){b.classList.toggle("active-tab",i===n);});}
+  document.getElementById("enterAppBtn").onclick=function(){stopS();document.getElementById("welcomeGate").style.display="none";};
+  document.getElementById("spkBtn").onclick=playS;
+  document.getElementById("stopSpkBtn").onclick=stopS;
+  document.querySelectorAll("#langBar button[data-l]").forEach(function(b){b.onclick=function(){stopS();curLang=b.getAttribute("data-l");document.documentElement.dir=(curLang==="ar"?"rtl":"ltr");};});
+  document.querySelectorAll("#roleNav button").forEach(function(b){b.onclick=function(){goP(Number(b.getAttribute("data-p")));};});
+  var st=null;document.getElementById("startLiveBtn").onclick=function(){navigator.mediaDevices.getUserMedia({video:true,audio:true}).then(function(m){st=m;var v=document.getElementById("liveCamVid");v.srcObject=m;v.style.display="block";document.getElementById("liveStatus").textContent="🔴 أنت الآن على الهواء مباشرة (LIVE)";}).catch(function(){alert("يرجى السماح للكاميرا والمايكروفون");});};
+  document.getElementById("stopLiveBtn").onclick=function(){if(st)st.getTracks().forEach(function(t){t.stop();});document.getElementById("liveCamVid").style.display="none";document.getElementById("liveStatus").textContent="⏹ تم إنهاء البث";};
+  document.getElementById("copyIbanBtn").onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText("SA6780000130608019594087");alert("✅ تم نسخ الآيبان");};
+  document.getElementById("waBulkBtn").onclick=function(){window.open("https://wa.me"+encodeURIComponent(location.origin),"_blank");};
+  document.getElementById("admBtn").onclick=function(){alert(document.getElementById("admTok").value==="AlalamiVIP2026MasterOwnerKey998877SA"?"👑 مرحباً بك يا مالكة المنصة":"⚠️ رمز غير صحيح");};
+  document.getElementById("addListingBtn").onclick=function(){var t=document.getElementById("newTitle").value;if(!t)return alert("أدخلي عنوان المشروع");fetch("/api/listings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:t,city:document.getElementById("newCity").value,price:Number(document.getElementById("newPrice").value||0)})}).then(function(){alert("✅ تم نشر العرض في السحابة!");goP(0);});};
+})();

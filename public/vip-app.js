@@ -24,3 +24,12 @@ function addNewListing(){var t=document.getElementById("newTitle").value,c=docum
   if(hub&&btn){btn.onmousedown=function(e){drag=true;dx=e.clientX-hub.offsetLeft;dy=e.clientY-hub.offsetTop;};document.onmousemove=function(e){if(!drag)return;hub.style.left=(e.clientX-dx)+"px";hub.style.top=(e.clientY-dy)+"px";hub.style.bottom="auto";};document.onmouseup=function(){drag=false;};}
   var b=document.getElementById("dbBanner");if(b){b.style.color="#86efac";b.textContent="🟢 تم إرسال واستقبال البيانات من قاعدة البيانات السحابية PostgreSQL بنجاح — المنصة جاهزة";}
 })();
+document.addEventListener("DOMContentLoaded",function(){
+  var g=document.getElementById("welcomeGate");
+  var enterBtn=g&&g.querySelector("button[onclick*='welcomeGate']");
+  if(enterBtn){enterBtn.removeAttribute("onclick");enterBtn.addEventListener("click",function(){g.style.display="none";});}
+  document.querySelectorAll("button,a").forEach(function(el){
+    var oc=el.getAttribute("onclick");
+    if(oc){el.removeAttribute("onclick");el.addEventListener("click",function(e){if(oc.indexOf("openPage")!==-1){var m=oc.match(/openPage\((\d+)\)/);if(m)openPage(Number(m[1]));}else if(oc.indexOf("setL")!==-1){var m2=oc.match(/setL\('(\w+)'\)/);if(m2)setL(m2[1]);}else if(oc.indexOf("spk")!==-1){spk();}else if(oc.indexOf("togglePiano")!==-1){togglePiano();}else if(oc.indexOf("toggleMusic")!==-1){toggleMusic();}else if(oc.indexOf("magicPanel")!==-1){var p=document.getElementById("magicPanel");if(p)p.style.display=(p.style.display==="block"?"none":"block");}else if(oc.indexOf("welcomeGate")!==-1&&g){g.style.display="flex";}});}
+  });
+});

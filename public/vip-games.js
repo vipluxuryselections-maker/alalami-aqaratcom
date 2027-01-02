@@ -29,3 +29,10 @@
     iv=setInterval(function(){if(!ac)return;var w=ac.currentTime,pr=seq[k++%seq.length];pr.forEach(function(f,ix){var o=ac.createOscillator(),g=ac.createGain();o.type=(m==="strings"?"triangle":"sine");o.frequency.value=f;g.gain.setValueAtTime(ix===0?0.06:0.03,w);g.gain.exponentialRampToValueAtTime(0.0005,w+1.6);o.connect(g);g.connect(ac.destination);o.start(w);o.stop(w+1.65);});},1250);
   };
 })();
+(function(){
+  var aud=document.getElementById("rAudEl"),btn=document.getElementById("rPlayBtn"),stp=document.getElementById("rStopBtn");
+  if(!aud||!btn)return;
+  var origPlay=btn.onclick,origStop=stp.onclick;
+  btn.onclick=function(){if(origStop)origStop();aud.src="/calm-piano.mp3";aud.volume=0.45;aud.play().catch(function(){if(origPlay)origPlay();});};
+  stp.onclick=function(){aud.pause();aud.currentTime=0;if(origStop)origStop();};
+})();

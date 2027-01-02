@@ -48,3 +48,19 @@
   btn.onclick=function(){if(oldS)oldS();myAud.pause();if(!sel||sel.value==="mp3"){myAud.currentTime=0;myAud.play();return;}if(oldP)oldP();};
   stp.onclick=function(){myAud.pause();myAud.currentTime=0;if(oldS)oldS();};
 })();
+(function(){
+  var sel=document.getElementById("royalTrackSel"),btn=document.getElementById("rPlayBtn"),stp=document.getElementById("rStopBtn");
+  if(!sel||!btn)return;
+  var myAud=new Audio(); myAud.loop=true; myAud.volume=0.5;
+  fetch("/audio/playlist.json?v="+Date.now()).then(function(r){return r.json();}).then(function(arr){
+    if(!Array.isArray(arr)||!arr.length)return;
+    arr.slice().reverse().forEach(function(t,i){
+      var o=document.createElement("option"); o.value=t.url; o.textContent="🎶 "+t.name;
+      sel.insertBefore(o,sel.firstChild);
+    });
+    sel.selectedIndex=0;
+  }).catch(function(){});
+  var oldP=btn.onclick,oldS=stp.onclick;
+  btn.onclick=function(){if(oldS)oldS();myAud.pause();if(sel.value.indexOf("/audio/")===0){myAud.src=sel.value;myAud.currentTime=0;myAud.play();return;}if(oldP)oldP();};
+  stp.onclick=function(){myAud.pause();myAud.currentTime=0;if(oldS)oldS();};
+})();

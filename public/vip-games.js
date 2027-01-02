@@ -97,3 +97,31 @@
     iv=setInterval(function(){if(!ac)return;var w=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=(mode==="strings"?"triangle":"sine");o.frequency.value=notes[idx++%notes.length];g.gain.setValueAtTime(0.055,w);g.gain.exponentialRampToValueAtTime(0.0005,w+1.4);o.connect(g);g.connect(ac.destination);o.start(w);o.stop(w+1.45);},1050);
   };
 })();
+(function(){
+  var sel=document.getElementById("offTrackSel");
+  if(!sel)return;
+  var opt=document.createElement("option");
+  opt.value="dose"; opt.textContent="4️⃣ جرعة من الهدوء (نفس معزوفة الرابط — بدون نت)";
+  sel.insertBefore(opt,sel.firstChild); sel.value="dose";
+  var origPlay=document.getElementById("offPlayBtn").onclick;
+  var ac2=null,iv2=null;
+  document.getElementById("offStopBtn").addEventListener("click",function(){if(iv2){clearInterval(iv2);iv2=null;}if(ac2){try{ac2.close();}catch(e){}ac2=null;}});
+  document.getElementById("offPlayBtn").onclick=function(){
+    if(iv2){clearInterval(iv2);iv2=null;}if(ac2){try{ac2.close();}catch(e){}ac2=null;}
+    if(sel.value!=="dose"){if(origPlay)origPlay();return;}
+    document.getElementById("offStopBtn").click();
+    var C=window.AudioContext||window.webkitAudioContext; if(!C)return;
+    ac2=new C();
+    var seq=[[220.00,110.00],[261.63,130.81],[329.63,164.81],[293.66,146.83],[246.94,123.47],[220.00,110.00],[196.00,98.00],[220.00,110.00]],k=0;
+    iv2=setInterval(function(){
+      if(!ac2)return; var w=ac2.currentTime,pair=seq[k++%seq.length];
+      pair.forEach(function(freq,idx){
+        var o=ac2.createOscillator(),g=ac2.createGain();
+        o.type=(idx===0?"sine":"triangle"); o.frequency.value=freq;
+        g.gain.setValueAtTime(idx===0?0.065:0.03,w);
+        g.gain.exponentialRampToValueAtTime(0.0004,w+1.9);
+        o.connect(g); g.connect(ac2.destination); o.start(w); o.stop(w+1.95);
+      });
+    },1400);
+  };
+})();
